@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local datasets
+raw_data/
+data/
+
+# Trained models
+models/
+*.keras
+*.h5
+*.joblib
+*.pkl
+*.pickle
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Notebook checkpoints and macOS files
+.ipynb_checkpoints/
+.DS_Store
