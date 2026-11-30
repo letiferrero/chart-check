@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chart Check</title>
+  <meta name="description" content="Upload a chart and check it for potential design issues.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="index.html"><img src="favicon.svg" alt="" width="28" height="28">Chart Check</a>
+      <nav aria-label="Main">
+        <a href="index.html" aria-current="page">Check a chart</a>
+        <a href="how-it-works.html">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Only shown while CONFIG.USE_MOCK is true -->
+  <div class="demo-bar" id="demo-bar" hidden>
+    <div class="wrap">
+      <p><strong>Demo mode.</strong> Results are sample data and are not based on your chart.</p>
+      <label>Sample response
+        <select id="demo-scenario">
+          <option value="warnings">Two warnings</option>
+          <option value="none">No warnings</option>
+          <option value="invalid">Error 400: invalid image</option>
+          <option value="large">Error 413: too large</option>
+          <option value="format">Error 415: wrong format</option>
+          <option value="missing">Error 422: missing file</option>
+          <option value="server">Error 500: prediction failed</option>
+          <option value="unavailable">Error 503: model unavailable</option>
+          <option value="offline">Error: no connection</option>
+          <option value="timeout">Error: timeout</option>
+          <option value="malformed">Error: unreadable response</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <main class="wrap" id="main">
+    <div class="intro">
+      <h1>Check a chart for potential design issues</h1>
+      <p>Upload an image of a chart to see design choices that may mislead its readers.</p>
+    </div>
+
+    <noscript><p class="notice notice-error">Chart Check needs JavaScript to run. Please enable it and reload the page.</p></noscript>
+
+    <div class="workspace">
+      <!-- Left: the chart -->
+      <section class="chart-pane" aria-label="Your chart">
+        <div class="notice notice-error" id="file-error" role="alert" hidden></div>
+
+        <!-- One input for every "choose a file" button. The buttons open it. -->
+        <input type="file" id="file-input" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden>
+
+        <div class="dropzone" id="dropzone">
+          <p class="dropzone-title">Drop a chart here</p>
+          <button type="button" class="button primary" id="choose-button">Choose a file</button>
+          <p class="hint">PNG or JPEG, up to <span id="max-size"></span></p>
+        </div>
+
+        <figure class="preview" id="preview" hidden>
+          <div class="preview-frame"><img id="preview-image" alt="Preview of your uploaded chart"></div>
+          <figcaption>
+            <span class="file-name" id="file-name"></span>
+            <span class="file-size" id="file-size"></span>
+          </figcaption>
+          <div class="actions" id="chart-actions">
+            <button type="button" class="button" id="replace-button">Replace chart</button>
+            <button type="button" class="button quiet" id="reset-button">Remove</button>
+          </div>
+        </figure>
+      </section>
+
+      <!-- Right: one of these panels is shown at a time (see showPanel in app.js) -->
+      <section class="panel" aria-label="Analysis" id="panel">
+        <div data-panel="empty">
+          <h2>What it looks for</h2>
+          <ul class="mini-list" id="mini-list"></ul>
+        </div>
+
+        <div data-panel="ready" hidden>
+          <h2 tabindex="-1">Ready to analyze</h2>
+          <p>Check that the whole chart is visible, including its axes and labels.</p>
+          <button type="button" class="button primary" id="analyze-button">Analyze chart</button>
+        </div>
+
+        <div data-panel="loading" hidden>
+          <h2 tabindex="-1">Analyzing your chart...</h2>
+          <p>This can take up to a minute.</p>
+          <div class="progress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <button type="button" class="button" id="cancel-button">Cancel</button>
+        </div>
+
+        <div data-panel="results" hidden>
+          <p class="sample-tag" id="sample-tag" hidden>Mock result: simulated scores</p>
+          <h2 tabindex="-1" id="results-title"></h2>
+          <p id="results-summary"></p>
+          <ul class="issues" id="issues"></ul>
+          <div class="all-scores">
+            <h3>All model scores</h3>
+            <p>Each score is independent, so they do not add up to 1. They are not calibrated probabilities.</p>
+            <ul id="all-scores"></ul>
+          </div>
+          <div class="disclaimer">
+            <p id="api-disclaimer"></p>
+            <p>
+              These results concern potential design issues. They do not say whether the data is true
+              or what the author intended. <a href="how-it-works.html#limits">Read about the limits</a>.
+            </p>
+          </div>
+          <p class="model-version">Model version: <span id="model-version"></span></p>
+          <button type="button" class="button primary" id="another-button">Check another chart</button>
+        </div>
+
+        <div data-panel="error" hidden>
+          <h2 tabindex="-1" id="error-title"></h2>
+          <p id="error-message"></p>
+          <div class="error-details" id="error-details" hidden>
+            <h3>Details from the service</h3>
+            <ul id="error-detail-list"></ul>
+          </div>
+          <div class="actions">
+            <button type="button" class="button primary" id="retry-button">Try again</button>
+            <button type="button" class="button" id="error-replace-button">Choose another chart</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Categories from the <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a> dataset by UKP Lab, annotations under CC BY-SA 4.0.</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/categories.js"></script>
+  <script src="js/mock.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

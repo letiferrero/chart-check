@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works | Chart Check</title>
+  <meta name="description" content="What Chart Check looks for, how to read its results, and what it cannot tell you.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="index.html"><img src="favicon.svg" alt="" width="28" height="28">Chart Check</a>
+      <nav aria-label="Main">
+        <a href="index.html">Check a chart</a>
+        <a href="how-it-works.html" aria-current="page">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap article" id="main">
+    <div class="intro">
+      <h1>How it works</h1>
+      <p>Chart Check compares the design of a chart with known patterns that can mislead readers.</p>
+    </div>
+
+    <section>
+      <h2>From upload to results</h2>
+      <ol class="steps">
+        <li><h3>Upload</h3><p>Choose a PNG or JPEG. The website checks the file but does not resize or edit it.</p></li>
+        <li><h3>Analyze</h3><p>The original image goes to the analysis service, where a model looks for each category.</p></li>
+        <li><h3>Review</h3><p>You see the categories the model flagged, with a score, an explanation and something to check yourself.</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>The <span id="category-count"></span> categories</h2>
+      <p>A chart can have more than one issue. The drawings below are illustrations. Results do not mark where an issue appears in your chart.</p>
+      <ul class="category-list" id="category-list"></ul>
+      <noscript><p>The category list needs JavaScript.</p></noscript>
+    </section>
+
+    <section id="limits">
+      <h2>Limits</h2>
+      <dl class="limits">
+        <div><dt>Design, not truth</dt><dd>A flagged chart may contain accurate data. Chart Check does not verify numbers or judge what the author intended.</dd></div>
+        <div><dt>Scores are not probabilities</dt><dd>A score shows how strongly the model responded to a category. A score of 0.80 does not mean an 80% chance that the issue is there.</dd></div>
+        <div><dt>No issues is not proof</dt><dd>The model can miss problems, and other kinds of misleading design are outside these categories.</dd></div>
+        <div><dt>Context matters</dt><dd>Some flagged choices are reasonable for a particular subject or audience. Use the result as a reason to look again.</dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Dataset</h2>
+      <p>The categories come from <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a>, a dataset of 2,604 real-world visualizations published by UKP Lab for research on misleading charts. Its annotations are available under CC BY-SA 4.0. Chart Check uses its 12 categories.</p>
+    </section>
+
+    <p><a class="button primary" href="index.html">Check a chart</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Categories from the <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a> dataset by UKP Lab, annotations under CC BY-SA 4.0.</p>
+    </div>
+  </footer>
+
+  <script src="js/categories.js"></script>
+  <script src="js/how-it-works.js"></script>
+</body>
+</html>
