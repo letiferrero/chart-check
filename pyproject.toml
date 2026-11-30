@@ -1,13 +1,18 @@
 [project]
 name = "chart-check"
 version = "0.1.0"
-description = "Add your description here"
+description = "Detect potentially misleading design choices in chart images."
 readme = "README.md"
 authors = [
     { name = "Letizia Ferrero", email = "letiziaferrero@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "datasets>=5.2.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.1",
+    "pillow>=13.0.0",
+]
 
 [project.scripts]
 chart-check = "chart_check:main"
