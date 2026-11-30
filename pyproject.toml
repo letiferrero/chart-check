@@ -9,8 +9,11 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "datasets>=5.2.0",
+    "fastapi>=0.165.0",
     "huggingface-hub>=2.5.0",
     "pillow>=13.0.0",
+    "python-multipart>=0.0.34",
+    "uvicorn>=0.55.0",
 ]
 
 [project.scripts]
@@ -22,7 +25,9 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "ipdb>=0.13.13",
     "ipykernel>=7.4.0",
     "ipython>=9.19.1",
+    "pytest>=9.2.0",
 ]
