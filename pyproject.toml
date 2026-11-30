@@ -7,7 +7,11 @@ authors = [
     { name = "Letizia Ferrero", email = "letiziaferrero@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "datasets>=5.2.0",
+    "huggingface-hub>=2.5.0",
+    "pillow>=13.0.0",
+]
 
 [project.scripts]
 chart-check = "chart_check:main"
