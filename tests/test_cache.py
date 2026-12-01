@@ -1,5 +1,12 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 import pytest
+from PIL import Image
 
 from chart_check.cache import (
     _extract_record_targets,
@@ -17,6 +24,10 @@ def test_extract_record_targets_reads_misleader_and_validates_unknown():
     assert y_bin == 1.0
     assert y_cat[0] == 1.0
     assert np.sum(y_cat) == 1.0
+
+    y_empty_cat, y_empty_bin = _extract_record_targets({"misleader": []})
+    assert y_empty_bin == 0.0
+    assert np.sum(y_empty_cat) == 0.0
 
     with pytest.raises(ValueError):
         _extract_record_targets({"misleader": ["nonexistent_issue_label"]})
@@ -52,8 +63,9 @@ def test_build_split_cache_respects_max_samples_and_target_values(tmp_path):
         max_samples=2,
         chunk_size=1,
     )
-    x_cache, y_cat, y_bin, _ = load_cached_split(cache_dir, mmap_images=False)
+    x_cache, y_cat, y_bin, meta = load_cached_split(cache_dir, mmap_images=False)
 
+    assert meta["status"] == "complete"
     assert x_cache.shape == (2, 16, 16, 3)
     assert y_cat.shape == (2, len(ISSUE_LABELS))
     assert y_bin.shape == (2,)
@@ -62,3 +74,101 @@ def test_build_split_cache_respects_max_samples_and_target_values(tmp_path):
     if len(ISSUE_LABELS) > 1:
         assert y_cat[1, 1] == 1.0
         assert y_bin[1] == 1.0
+
+
+def test_prepare_cache_cli_end_to_end(tmp_path, monkeypatch):
+    repo_root = Path(__file__).resolve().parents[1]
+    script_path = repo_root / "scripts" / "prepare_cache.py"
+
+    synth_dir = tmp_path / "synthetic"
+    imgs_dir = synth_dir / "images"
+    imgs_dir.mkdir(parents=True, exist_ok=True)
+
+    img_a = imgs_dir / "chart_a.png"
+    img_b = imgs_dir / "chart_b.png"
+    img_c = imgs_dir / "chart_c.png"
+    Image.fromarray(np.full((24, 24, 3), 50, dtype=np.uint8)).save(img_a)
+    Image.fromarray(np.full((24, 24, 3), 120, dtype=np.uint8)).save(img_b)
+    Image.fromarray(np.full((24, 24, 3), 210, dtype=np.uint8)).save(img_c)
+
+    first_label = ISSUE_LABELS[0]
+    synth_df = pd.DataFrame(
+        [
+            {"id": "1", "split": "train", "image_path": "images/chart_a.png", "misleader": [first_label]},
+            {"id": "2", "split": "train", "image_path": "images/chart_b.png", "misleader": []},
+            {"id": "3", "split": "train", "image_path": "images/chart_c.png", "misleader": []},
+        ]
+    )
+
+    # Stub load_data via sitecustomize in tmp_path so the subprocess uses the fixture.
+    sitecustomize = tmp_path / "sitecustomize.py"
+    fixture_pickle = tmp_path / "synth_df.pkl"
+    synth_df.to_pickle(fixture_pickle)
+    sitecustomize.write_text(
+        "import pandas as pd\n"
+        "import chart_check.data as data_mod\n"
+        f"df = pd.read_pickle({str(fixture_pickle)!r})\n"
+        "data_mod.load_data = lambda _root: (df, {})\n",
+        encoding="utf-8",
+    )
+
+    cache_root = tmp_path / "cache"
+    env = dict(**{k: v for k, v in __import__("os").environ.items()})
+    env["PYTHONPATH"] = f"{tmp_path}:{repo_root / 'src'}"
+
+    # 1. Invalid split is rejected.
+    bad_proc = subprocess.run(
+        [
+            sys.executable,
+            str(script_path),
+            "--domain",
+            "synthetic",
+            "--split",
+            "train_small",
+            "--data-root",
+            str(tmp_path),
+            "--cache-root",
+            str(cache_root),
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert bad_proc.returncode != 0
+
+    # 2. Valid run with --max-samples 2, positive and empty targets, relative image_path.
+    cmd = [
+        sys.executable,
+        str(script_path),
+        "--domain",
+        "synthetic",
+        "--split",
+        "train",
+        "--data-root",
+        str(tmp_path),
+        "--cache-root",
+        str(cache_root),
+        "--img-size",
+        "16",
+        "16",
+        "--max-samples",
+        "2",
+    ]
+    first_proc = subprocess.run(cmd, env=env, capture_output=True, text=True, check=True)
+    assert first_proc.returncode == 0
+
+    split_dir = cache_root / "synthetic" / "train" / "16x16"
+    x_cache, y_cat, y_bin, meta = load_cached_split(split_dir, mmap_images=False)
+    assert meta["status"] == "complete"
+    assert x_cache.shape == (2, 16, 16, 3)
+    assert y_bin.tolist() == [1.0, 0.0]
+    assert y_cat[0, 0] == 1.0
+    assert np.sum(y_cat[1]) == 0.0
+
+    # 3. Second invocation reuses valid cache safely.
+    meta_before = json.loads((split_dir / "meta.json").read_text(encoding="utf-8"))
+    second_proc = subprocess.run(cmd, env=env, capture_output=True, text=True, check=True)
+    assert second_proc.returncode == 0
+    meta_after = json.loads((split_dir / "meta.json").read_text(encoding="utf-8"))
+    assert meta_before == meta_after
+    _ = monkeypatch

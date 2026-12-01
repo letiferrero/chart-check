@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -25,8 +26,8 @@ def get_split_cache_dir(
 def _extract_record_targets(record: dict[str, Any]) -> tuple[np.ndarray, float]:
     """Extract multi-label vector and binary issue indicator from a single record.
 
-    Prioritizes the ``misleader`` field used by raw datasets, delegating encoding and
-    unknown-label validation to ``encode_targets``.
+    Prioritizes ``misleader`` and delegates encoding and unknown-label validation
+    to ``encode_targets``.
     """
     raw_labels: Any = None
     for key in ("misleader", "labels", "issues"):
@@ -69,10 +70,21 @@ def _synthetic_records(dataset: Any, split: str) -> list[dict[str, Any]]:
                 f"Available splits: {list(dataset.keys())}"
             )
         split_data = dataset[split]
+    elif hasattr(dataset, "columns") and "split" in dataset.columns:
+        available = sorted(
+            {str(s) for s in dataset["split"].dropna().unique()}
+        )
+        matched = dataset[dataset["split"] == split]
+        if matched.empty:
+            raise KeyError(
+                f"Requested split '{split}' not found in synthetic dataset. "
+                f"Available splits: {available}"
+            )
+        split_data = matched
     else:
         raise ValueError(
-            f"Synthetic dataset must map split names to split containers; "
-            f"cannot resolve exact split '{split}' from {type(dataset).__name__}."
+            f"Synthetic dataset does not support exact split selection for '{split}' "
+            f"from type {type(dataset).__name__}."
         )
 
     if hasattr(split_data, "to_dict"):
@@ -94,19 +106,138 @@ def _select_real_records(
     return records[:max_samples]
 
 
-def _load_record_image(record: dict[str, Any], img_size: tuple[int, int]) -> np.ndarray:
-    """Load and preprocess a single record image into uint8 (H, W, 3) in [0, 255]."""
-    raw_img = record.get("image", record.get("img"))
-    if raw_img is None and "image_path" in record:
-        raw_img = record["image_path"]
-    if isinstance(raw_img, np.ndarray):
-        raw_img = Image.fromarray(raw_img)
+def _resolve_image_candidate(
+    raw_img: Any,
+    data_root: str | Path | None = None,
+    source_domain: str | None = None,
+) -> Any:
+    """Resolve an image reference (PIL Image, ndarray, or path) into an openable source."""
+    if isinstance(raw_img, (str, Path)):
+        path_obj = Path(raw_img)
+        if not path_obj.is_absolute() and data_root is not None:
+            root_path = Path(data_root)
+            if source_domain == "synthetic":
+                candidates = [
+                    root_path / "synthetic" / path_obj,
+                    root_path / path_obj,
+                ]
+            elif source_domain is not None:
+                candidates = [
+                    root_path / source_domain / path_obj,
+                    root_path / path_obj,
+                ]
+            else:
+                candidates = [root_path / path_obj]
 
-    prepared = prepare_image(raw_img, size=img_size)
+            for cand in candidates:
+                if cand.exists():
+                    path_obj = cand
+                    break
+            else:
+                path_obj = candidates[0]
+
+        with Image.open(path_obj) as opened:
+            return opened.copy()
+
+    if isinstance(raw_img, np.ndarray):
+        return Image.fromarray(raw_img)
+
+    return raw_img
+
+
+def _load_record_image(
+    record: dict[str, Any],
+    img_size: tuple[int, int],
+    data_root: str | Path | None = None,
+    source_domain: str | None = None,
+) -> np.ndarray:
+    """Load and preprocess a single record image into uint8 (H, W, 3) in [0, 255]."""
+    raw_img: Any = None
+    for key in ("image", "img"):
+        if key in record and record[key] is not None:
+            raw_img = record[key]
+            break
+
+    if raw_img is None:
+        for path_key in ("image_path", "filepath", "file_path", "path"):
+            if path_key in record and record[path_key]:
+                raw_img = record[path_key]
+                break
+
+    if raw_img is None:
+        raise KeyError(
+            f"Record missing image or image path in keys: {list(record.keys())}"
+        )
+
+    domain = source_domain or record.get("source_domain")
+    resolved = _resolve_image_candidate(
+        raw_img=raw_img,
+        data_root=data_root,
+        source_domain=domain,
+    )
+    prepared = prepare_image(resolved, size=img_size)
     arr = np.asarray(prepared)
     if arr.dtype != np.uint8:
         arr = np.clip(np.rint(arr), 0, 255).astype(np.uint8)
     return arr
+
+
+def _records_signature(records: list[dict[str, Any]], img_size: tuple[int, int]) -> str:
+    """Build a deterministic fingerprint of selected records and target image size."""
+    digest = hashlib.sha256()
+    digest.update(f"{int(img_size[0])}x{int(img_size[1])}:{len(records)}".encode("utf-8"))
+    for rec in records:
+        rec_id = rec.get("id") or rec.get("image_path") or rec.get("filepath") or ""
+        labels = rec.get("misleader", rec.get("labels", rec.get("issues", [])))
+        if isinstance(labels, str):
+            norm_labels = [labels]
+        elif isinstance(labels, (list, tuple, set)):
+            norm_labels = sorted(str(x) for x in labels if x is not None)
+        else:
+            norm_labels = [str(labels)] if labels is not None else []
+        payload = json.dumps({"id": str(rec_id), "labels": norm_labels}, sort_keys=True)
+        digest.update(payload.encode("utf-8"))
+    return digest.hexdigest()
+
+
+def _is_valid_complete_cache(
+    out_dir: Path,
+    expected_samples: int,
+    img_size: tuple[int, int],
+    expected_signature: str,
+) -> bool:
+    """Verify existing cache artifacts, completeness flag, and record identity."""
+    meta_path = out_dir / "meta.json"
+    images_path = out_dir / "images.npy"
+    y_cat_path = out_dir / "y_cat.npy"
+    y_bin_path = out_dir / "y_bin.npy"
+
+    if not (
+        meta_path.exists()
+        and images_path.exists()
+        and y_cat_path.exists()
+        and y_bin_path.exists()
+    ):
+        return False
+
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+
+    h, w = int(img_size[0]), int(img_size[1])
+    if meta.get("status") != "complete":
+        return False
+    if meta.get("num_samples") != expected_samples:
+        return False
+    if meta.get("img_size") != [h, w]:
+        return False
+    if meta.get("issue_labels") != list(ISSUE_LABELS):
+        return False
+    if meta.get("records_signature") != expected_signature:
+        return False
+
+    return True
 
 
 def build_split_cache(
@@ -115,18 +246,49 @@ def build_split_cache(
     img_size: tuple[int, int] = (224, 224),
     max_samples: int | None = None,
     chunk_size: int = 128,
+    overwrite: bool = False,
+    data_root: str | Path | None = None,
+    source_domain: str | None = None,
+    log_every: int = 0,
 ) -> Path:
-    """Build a disk-backed split cache incrementally to avoid large RAM spikes."""
+    """Build or reuse a disk-backed split cache incrementally."""
     if chunk_size < 1:
         raise ValueError(f"chunk_size must be >= 1, got {chunk_size}.")
+    if log_every < 0:
+        raise ValueError(f"log_every must be non-negative, got {log_every}.")
 
     selected = _select_real_records(records, max_samples=max_samples)
     num_samples = len(selected)
     h, w = int(img_size[0]), int(img_size[1])
     num_labels = len(ISSUE_LABELS)
+    signature = _records_signature(selected, img_size=(h, w))
 
     out_dir = Path(output_dir)
+    if not overwrite and _is_valid_complete_cache(
+        out_dir=out_dir,
+        expected_samples=num_samples,
+        img_size=(h, w),
+        expected_signature=signature,
+    ):
+        return out_dir
+
     out_dir.mkdir(parents=True, exist_ok=True)
+    meta_path = out_dir / "meta.json"
+    # Mark incomplete while writing arrays so interrupted runs are never reused blindly.
+    meta_path.write_text(
+        json.dumps(
+            {
+                "status": "in_progress",
+                "num_samples": num_samples,
+                "img_size": [h, w],
+                "num_labels": num_labels,
+                "issue_labels": list(ISSUE_LABELS),
+                "records_signature": signature,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
     images_path = out_dir / "images.npy"
     y_cat_path = out_dir / "y_cat.npy"
@@ -146,10 +308,17 @@ def build_split_cache(
         chunk_imgs = np.empty((end - start, h, w, 3), dtype=np.uint8)
         for offset, idx in enumerate(range(start, end)):
             rec = selected[idx]
-            chunk_imgs[offset] = _load_record_image(rec, img_size=(h, w))
+            chunk_imgs[offset] = _load_record_image(
+                rec,
+                img_size=(h, w),
+                data_root=data_root,
+                source_domain=source_domain,
+            )
             cat_vec, bin_val = _extract_record_targets(rec)
             y_cat_arr[idx] = cat_vec
             y_bin_arr[idx] = bin_val
+            if log_every and ((idx + 1) % log_every == 0 or (idx + 1) == num_samples):
+                print(f"[cache] Processed {idx + 1}/{num_samples} samples in {out_dir}")
         x_memmap[start:end] = chunk_imgs
 
     x_memmap.flush()
@@ -159,12 +328,14 @@ def build_split_cache(
     np.save(y_bin_path, y_bin_arr)
 
     meta = {
+        "status": "complete",
         "num_samples": num_samples,
         "img_size": [h, w],
         "num_labels": num_labels,
         "issue_labels": list(ISSUE_LABELS),
+        "records_signature": signature,
     }
-    (out_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return out_dir
 
 
