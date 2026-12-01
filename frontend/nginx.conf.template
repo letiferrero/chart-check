@@ -1,0 +1,44 @@
+# nginx settings for the website. When the container starts, nginx replaces the
+# PORT, CHART_API_URL and NGINX_LOCAL_RESOLVERS placeholders with their values.
+
+server {
+    listen ${PORT};
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    # Slightly above MAX_FILE_BYTES in config.js, because the form adds a little.
+    client_max_body_size 11m;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Cache-Control "no-cache" always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'" always;
+
+    # The website.
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Charts are passed on to the model API.
+    location = /api/predict {
+        # A variable makes nginx look the address up again when the API restarts.
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+        set $api_url "${CHART_API_URL}";
+        proxy_pass $api_url;
+        proxy_ssl_server_name on;
+
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+
+        # Do not show internal errors to visitors.
+        proxy_intercept_errors on;
+        error_page 500 502 503 504 /api-error;
+    }
+
+    location = /api-error {
+        internal;
+        default_type application/json;
+        return 200 "{}"; # the original error code is kept
+    }
+}
