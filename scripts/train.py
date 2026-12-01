@@ -201,8 +201,8 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=None,
         help=(
-            "Optional path to a saved weights file (.weights.h5) to load before "
-            "training for continuation runs."
+            "Optional path to a saved weights file (.weights.h5) to load after "
+            "initializing model and optimizer variables for continuation runs."
         ),
     )
     parser.add_argument(
@@ -260,6 +260,19 @@ def _save_run_metadata(
     config_path = output_dir / "run_config.json"
     config_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return config_path
+
+
+def _initialize_model_and_optimizer(
+    model: tf.keras.Model,
+    train_ds: tf.data.Dataset,
+) -> None:
+    """Build model weights and optimizer state/slot variables before loading checkpoints."""
+    sample_batch = next(iter(train_ds.take(1)), None)
+    if sample_batch is not None:
+        x_batch, _ = sample_batch
+        _ = model(x_batch, training=False)
+    if model.optimizer is not None and model.trainable_variables:
+        model.optimizer.build(model.trainable_variables)
 
 
 def main() -> None:
@@ -347,9 +360,11 @@ def main() -> None:
             weights=weights,
         )
 
+    _initialize_model_and_optimizer(model, train_ds)
+
     if args.resume_from is not None:
         model.load_weights(str(args.resume_from))
-        print(f"[train] Resumed weights from {args.resume_from}")
+        print(f"[train] Resumed model & optimizer state from {args.resume_from}")
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -404,7 +419,8 @@ def main() -> None:
     history_path.write_text(json.dumps(history_serializable, indent=2), encoding="utf-8")
     print(f"[train] Saved run config to {config_path}")
     print(f"[train] Saved training history to {history_path}")
-    print(f"[train] Best weights checkpoint at {best_weights_path}")
+    print(f"[train] Best validation checkpoint at {best_weights_path}")
+    print(f"[train] Per-epoch continuation checkpoints pattern: {latest_weights_path}")
 
 
 if __name__ == "__main__":
