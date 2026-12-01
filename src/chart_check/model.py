@@ -12,6 +12,7 @@ def build_efficientnet_b0_multilabel_model(
     threshold: float = 0.5,
     base_trainable: bool = False,
     fine_tune_last_n_layers: int = 0,
+    freeze_batch_norm: bool = True,
     weights: str | None = "imagenet",
 ) -> tf.keras.Model:
     """Build and compile an ``EfficientNetB0`` model for multi-label issue detection.
@@ -27,10 +28,12 @@ def build_efficientnet_b0_multilabel_model(
         dropout_rate: Dropout probability applied after global average pooling.
         learning_rate: Learning rate passed to the ``Adam`` optimizer.
         threshold: Probability threshold used by ``BinaryAccuracy``.
-        base_trainable: Whether the ``EfficientNetB0`` backbone is initially trainable.
+        base_trainable: Whether the ``EfficientNetB0`` backbone is trainable.
         fine_tune_last_n_layers: If greater than ``0`` and ``base_trainable`` is ``True``,
-            unfreeze only the last ``fine_tune_last_n_layers`` layers of the backbone
-            (keeping ``BatchNormalization`` layers frozen for stability).
+            unfreeze only the last ``fine_tune_last_n_layers`` layers of the backbone;
+            otherwise unfreeze all non-BN backbone layers when ``base_trainable`` is ``True``.
+        freeze_batch_norm: Whether ``BatchNormalization`` layers in the backbone remain
+            frozen (``trainable = False``) when fine-tuning is enabled.
         weights: Pretrained weights identifier for ``EfficientNetB0`` (e.g., ``"imagenet"``
             or ``None`` for random initialization).
 
@@ -53,18 +56,20 @@ def build_efficientnet_b0_multilabel_model(
         base_model.trainable = False
     else:
         base_model.trainable = True
-        if fine_tune_last_n_layers > 0:
-            cutoff = max(0, len(base_model.layers) - fine_tune_last_n_layers)
-            for idx, layer in enumerate(base_model.layers):
-                # Keep BatchNormalization layers frozen during fine-tuning
-                if isinstance(layer, layers.BatchNormalization):
-                    layer.trainable = False
-                else:
-                    layer.trainable = idx >= cutoff
+        cutoff = (
+            max(0, len(base_model.layers) - fine_tune_last_n_layers)
+            if fine_tune_last_n_layers > 0
+            else 0
+        )
+        for idx, layer in enumerate(base_model.layers):
+            if isinstance(layer, layers.BatchNormalization) and freeze_batch_norm:
+                layer.trainable = False
+            else:
+                layer.trainable = idx >= cutoff
 
     inputs = layers.Input(shape=input_shape, dtype=tf.float32, name="image_0_255")
-    # Pass 0-255 float32 images directly into EfficientNetB0 without dividing by 255
-    x = base_model(inputs, training=not base_model.trainable is False and base_trainable)
+    # Let Keras propagate `training` naturally so evaluation/inference runs in eval mode
+    x = base_model(inputs)
     x = layers.GlobalAveragePooling2D(name="global_avg_pool")(x)
     if dropout_rate > 0.0:
         x = layers.Dropout(dropout_rate, name="head_dropout")(x)
