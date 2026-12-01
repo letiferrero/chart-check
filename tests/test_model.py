@@ -1,9 +1,26 @@
+import sys
+from pathlib import Path
+
 import pytest
 
 tf = pytest.importorskip("tensorflow")
 import numpy as np
 
 from chart_check.model import build_efficientnet_b0_multilabel_model
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+if SCRIPTS_DIR.exists() and str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from train import _initialize_model_and_optimizer  # noqa: E402
+
+
+def _adam_slot_arrays(optimizer) -> list[np.ndarray]:
+    """Extract sorted optimizer variable arrays (iterations + m/v slot variables)."""
+    arrays = [np.asarray(var.numpy()) for var in optimizer.variables]
+    arrays.sort(key=lambda arr: (arr.ndim, arr.size, float(np.sum(np.abs(arr))))))
+    return arrays
 
 
 def test_deterministic_inference_and_bn_eval_stability():
@@ -47,12 +64,9 @@ def test_deterministic_inference_and_bn_eval_stability():
                 idx += 1
 
 
-def test_training_continuation_restores_weights_and_optimizer_state(tmp_path):
-    tf.keras.utils.set_random_seed(7)
-
-    x = np.random.default_rng(7).uniform(0.0, 255.0, size=(4, 32, 32, 3)).astype(
-        np.float32
-    )
+def test_training_continuation_restores_full_optimizer_state_and_next_step(tmp_path):
+    rng = np.random.default_rng(7)
+    x = rng.uniform(0.0, 255.0, size=(4, 32, 32, 3)).astype(np.float32)
     y = np.array(
         [
             [1.0, 0.0, 0.0, 0.0],
@@ -63,31 +77,78 @@ def test_training_continuation_restores_weights_and_optimizer_state(tmp_path):
         dtype=np.float32,
     )
 
-    model_a = build_efficientnet_b0_multilabel_model(
+    train_ds = (
+        tf.data.Dataset.from_tensor_slices((x, y))
+        .batch(2, drop_remainder=False)
+    )
+
+    # 1. Uninterrupted reference run across 2 epochs.
+    tf.keras.utils.set_random_seed(99)
+    ref_model = build_efficientnet_b0_multilabel_model(
         num_labels=4,
         input_shape=(32, 32, 3),
         dropout_rate=0.0,
+        learning_rate=1e-3,
         weights=None,
     )
-    # Build optimizer variables before saving/restoring.
-    model_a.fit(x, y, batch_size=2, epochs=1, verbose=0)
+    ref_model.fit(train_ds, epochs=2, shuffle=False, verbose=0)
 
-    ckpt_path = tmp_path / "ckpt.weights.h5"
-    model_a.save_weights(str(ckpt_path))
-
-    iter_before = int(tf.keras.backend.get_value(model_a.optimizer.iterations))
-    assert iter_before > 0
-
-    model_b = build_efficientnet_b0_multilabel_model(
+    # 2. Interrupted run: train 1 epoch, save weights, then restore into fresh model.
+    tf.keras.utils.set_random_seed(99)
+    part_model = build_efficientnet_b0_multilabel_model(
         num_labels=4,
         input_shape=(32, 32, 3),
         dropout_rate=0.0,
+        learning_rate=1e-3,
         weights=None,
     )
-    # Trigger optimizer variable creation on a batch before loading weights.
-    model_b.fit(x[:2], y[:2], batch_size=2, epochs=1, verbose=0)
-    model_b.load_weights(str(ckpt_path))
+    part_model.fit(train_ds, epochs=1, shuffle=False, verbose=0)
 
-    assert np.allclose(model_a.predict(x, verbose=0), model_b.predict(x, verbose=0), atol=1e-6)
-    iter_after = int(tf.keras.backend.get_value(model_b.optimizer.iterations))
-    assert iter_after == iter_before
+    ckpt_path = tmp_path / "epoch_01.weights.h5"
+    part_model.save_weights(str(ckpt_path))
+
+    iter_after_ep1 = int(tf.keras.backend.get_value(part_model.optimizer.iterations))
+    slots_after_ep1 = _adam_slot_arrays(part_model.optimizer)
+    assert iter_after_ep1 > 0
+    assert len(part_model.optimizer.variables) > 1
+
+    tf.keras.utils.set_random_seed(99)
+    resumed_model = build_efficientnet_b0_multilabel_model(
+        num_labels=4,
+        input_shape=(32, 32, 3),
+        dropout_rate=0.0,
+        learning_rate=1e-3,
+        weights=None,
+    )
+    _initialize_model_and_optimizer(resumed_model, train_ds)
+    resumed_model.load_weights(str(ckpt_path))
+
+    assert int(tf.keras.backend.get_value(resumed_model.optimizer.iterations)) == iter_after_ep1
+    slots_restored = _adam_slot_arrays(resumed_model.optimizer)
+    assert len(slots_restored) == len(slots_after_ep1)
+    for before_arr, restored_arr in zip(slots_after_ep1, slots_restored):
+        assert np.allclose(before_arr, restored_arr, atol=1e-6)
+
+    # Continue epoch 2 and verify optimizer state and predictions match uninterrupted run.
+    resumed_model.fit(
+        train_ds,
+        epochs=2,
+        initial_epoch=1,
+        shuffle=False,
+        verbose=0,
+    )
+
+    assert int(tf.keras.backend.get_value(resumed_model.optimizer.iterations)) == int(
+        tf.keras.backend.get_value(ref_model.optimizer.iterations)
+    )
+    for ref_arr, res_arr in zip(
+        _adam_slot_arrays(ref_model.optimizer),
+        _adam_slot_arrays(resumed_model.optimizer),
+    ):
+        assert np.allclose(ref_arr, res_arr, atol=1e-6)
+
+    assert np.allclose(
+        ref_model.predict(x, verbose=0),
+        resumed_model.predict(x, verbose=0),
+        atol=1e-6,
+    )
