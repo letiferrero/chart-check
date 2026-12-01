@@ -5,7 +5,7 @@
 const CONFIG = {
   // true  = use the sample responses in mock.js
   // false = send the chart to the real API
-  USE_MOCK: true,
+  USE_MOCK: false,
 
   // Our own small server (frontend/server.py) receives this call, adds the secret
   // key, and passes the chart on to POST /predict of the model API.
