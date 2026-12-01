@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -10,11 +11,13 @@ from PIL import Image
 
 from chart_check.cache import (
     _extract_record_targets,
+    _records_signature,
     _synthetic_records,
     build_split_cache,
     load_cached_split,
 )
 from chart_check.preprocessing import ISSUE_LABELS
+from scripts.prepare_cache import _real_records
 
 
 def test_extract_record_targets_reads_misleader_and_validates_unknown():
@@ -76,7 +79,7 @@ def test_build_split_cache_respects_max_samples_and_target_values(tmp_path):
         assert y_bin[1] == 1.0
 
 
-def test_prepare_cache_cli_end_to_end(tmp_path, monkeypatch):
+def test_prepare_cache_cli_end_to_end(tmp_path):
     repo_root = Path(__file__).resolve().parents[1]
     script_path = repo_root / "scripts" / "prepare_cache.py"
 
@@ -100,7 +103,6 @@ def test_prepare_cache_cli_end_to_end(tmp_path, monkeypatch):
         ]
     )
 
-    # Stub load_data via sitecustomize in tmp_path so the subprocess uses the fixture.
     sitecustomize = tmp_path / "sitecustomize.py"
     fixture_pickle = tmp_path / "synth_df.pkl"
     synth_df.to_pickle(fixture_pickle)
@@ -113,10 +115,9 @@ def test_prepare_cache_cli_end_to_end(tmp_path, monkeypatch):
     )
 
     cache_root = tmp_path / "cache"
-    env = dict(**{k: v for k, v in __import__("os").environ.items()})
+    env = dict(**os.environ)
     env["PYTHONPATH"] = f"{tmp_path}:{repo_root / 'src'}"
 
-    # 1. Invalid split is rejected.
     bad_proc = subprocess.run(
         [
             sys.executable,
@@ -136,7 +137,6 @@ def test_prepare_cache_cli_end_to_end(tmp_path, monkeypatch):
     )
     assert bad_proc.returncode != 0
 
-    # 2. Valid run with --max-samples 2, positive and empty targets, relative image_path.
     cmd = [
         sys.executable,
         str(script_path),
@@ -165,10 +165,87 @@ def test_prepare_cache_cli_end_to_end(tmp_path, monkeypatch):
     assert y_cat[0, 0] == 1.0
     assert np.sum(y_cat[1]) == 0.0
 
-    # 3. Second invocation reuses valid cache safely.
     meta_before = json.loads((split_dir / "meta.json").read_text(encoding="utf-8"))
     second_proc = subprocess.run(cmd, env=env, capture_output=True, text=True, check=True)
     assert second_proc.returncode == 0
     meta_after = json.loads((split_dir / "meta.json").read_text(encoding="utf-8"))
     assert meta_before == meta_after
-    _ = monkeypatch
+
+
+def test_load_cached_split_rejects_failed_rebuild_with_in_progress_meta(tmp_path):
+    valid_label = ISSUE_LABELS[0]
+    out_dir = tmp_path / "split_cache"
+    initial_records = [
+        {"misleader": [valid_label], "image": np.full((16, 16, 3), 77, dtype=np.uint8)},
+    ]
+    build_split_cache(
+        records=initial_records,
+        output_dir=out_dir,
+        img_size=(16, 16),
+    )
+    _, initial_y_cat, _, _ = load_cached_split(out_dir, mmap_images=False)
+    assert initial_y_cat[0, 0] == 1.0
+
+    # Rebuild fails mid-way on an unknown label after overwriting images.npy and setting in_progress.
+    broken_records = [
+        {"misleader": ["invalid_label_that_breaks"], "image": np.full((16, 16, 3), 99, dtype=np.uint8)},
+    ]
+    with pytest.raises(ValueError):
+        build_split_cache(
+            records=broken_records,
+            output_dir=out_dir,
+            img_size=(16, 16),
+            overwrite=True,
+        )
+
+    meta = json.loads((out_dir / "meta.json").read_text(encoding="utf-8"))
+    assert meta["status"] == "in_progress"
+
+    with pytest.raises(ValueError, match="incomplete cache"):
+        load_cached_split(out_dir, mmap_images=False)
+
+
+def test_real_records_applies_max_samples_before_decoding():
+    decoded_indices: list[int] = []
+
+    class FakeSplitDataset:
+        def __init__(self, rows):
+            self._rows = rows
+
+        def __len__(self):
+            return len(self._rows)
+
+        def select(self, indices):
+            return FakeSplitDataset([self._rows[i] for i in indices])
+
+        def __iter__(self):
+            for idx, r in enumerate(self._rows):
+                decoded_indices.append(idx)
+                yield r
+
+    rows = [
+        {"original_index": 0, "misleader": [], "image": "row0"},
+        {"original_index": 1, "misleader": [], "image": "row1"},
+        {"original_index": 2, "misleader": [], "image": "row2"},
+        {"original_index": 3, "misleader": [], "image": "row3"},
+    ]
+    ds = {"train": FakeSplitDataset(rows)}
+
+    selected = _real_records(ds, split="train", max_samples=2)
+    assert len(selected) == 2
+    assert [r["original_index"] for r in selected] == [0, 1]
+    assert decoded_indices == [0, 1]
+
+
+def test_records_signature_includes_real_original_index_and_context():
+    rec_a = {"original_index": 10, "misleader": [], "source_domain": "real", "split": "val"}
+    rec_b = {"original_index": 99, "misleader": [], "source_domain": "real", "split": "val"}
+
+    sig_a = _records_signature([rec_a], img_size=(16, 16), source_domain="real", split="val")
+    sig_b = _records_signature([rec_b], img_size=(16, 16), source_domain="real", split="val")
+    sig_other_split = _records_signature(
+        [rec_a], img_size=(16, 16), source_domain="real", split="test"
+    )
+
+    assert sig_a != sig_b
+    assert sig_a != sig_other_split

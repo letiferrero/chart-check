@@ -182,12 +182,33 @@ def _load_record_image(
     return arr
 
 
-def _records_signature(records: list[dict[str, Any]], img_size: tuple[int, int]) -> str:
-    """Build a deterministic fingerprint of selected records and target image size."""
+def _records_signature(
+    records: list[dict[str, Any]],
+    img_size: tuple[int, int],
+    source_domain: str | None = None,
+    split: str | None = None,
+) -> str:
+    """Build a deterministic fingerprint of selected records, order, and context."""
     digest = hashlib.sha256()
-    digest.update(f"{int(img_size[0])}x{int(img_size[1])}:{len(records)}".encode("utf-8"))
-    for rec in records:
-        rec_id = rec.get("id") or rec.get("image_path") or rec.get("filepath") or ""
+    context = {
+        "img_size": [int(img_size[0]), int(img_size[1])],
+        "count": len(records),
+        "source_domain": source_domain,
+        "split": split,
+    }
+    digest.update(json.dumps(context, sort_keys=True).encode("utf-8"))
+
+    for pos, rec in enumerate(records):
+        rec_domain = rec.get("source_domain") or source_domain
+        rec_split = rec.get("split") or split
+        rec_id = (
+            rec.get("id")
+            or rec.get("image_path")
+            or rec.get("filepath")
+            or rec.get("file_path")
+            or rec.get("path")
+            or ""
+        )
         labels = rec.get("misleader", rec.get("labels", rec.get("issues", [])))
         if isinstance(labels, str):
             norm_labels = [labels]
@@ -195,8 +216,20 @@ def _records_signature(records: list[dict[str, Any]], img_size: tuple[int, int])
             norm_labels = sorted(str(x) for x in labels if x is not None)
         else:
             norm_labels = [str(labels)] if labels is not None else []
-        payload = json.dumps({"id": str(rec_id), "labels": norm_labels}, sort_keys=True)
+
+        payload = json.dumps(
+            {
+                "pos": pos,
+                "original_index": rec.get("original_index"),
+                "source_domain": rec_domain,
+                "split": rec_split,
+                "id": str(rec_id),
+                "labels": norm_labels,
+            },
+            sort_keys=True,
+        )
         digest.update(payload.encode("utf-8"))
+
     return digest.hexdigest()
 
 
@@ -222,10 +255,15 @@ def _is_valid_complete_cache(
 
     try:
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        x_arr = np.load(images_path, mmap_mode="r")
+        y_cat_arr = np.load(y_cat_path, mmap_mode="r")
+        y_bin_arr = np.load(y_bin_path, mmap_mode="r")
     except Exception:
         return False
 
     h, w = int(img_size[0]), int(img_size[1])
+    num_labels = len(ISSUE_LABELS)
+
     if meta.get("status") != "complete":
         return False
     if meta.get("num_samples") != expected_samples:
@@ -235,6 +273,13 @@ def _is_valid_complete_cache(
     if meta.get("issue_labels") != list(ISSUE_LABELS):
         return False
     if meta.get("records_signature") != expected_signature:
+        return False
+
+    if x_arr.shape != (expected_samples, h, w, 3):
+        return False
+    if y_cat_arr.shape != (expected_samples, num_labels):
+        return False
+    if y_bin_arr.shape != (expected_samples,):
         return False
 
     return True
@@ -249,6 +294,7 @@ def build_split_cache(
     overwrite: bool = False,
     data_root: str | Path | None = None,
     source_domain: str | None = None,
+    split: str | None = None,
     log_every: int = 0,
 ) -> Path:
     """Build or reuse a disk-backed split cache incrementally."""
@@ -261,7 +307,12 @@ def build_split_cache(
     num_samples = len(selected)
     h, w = int(img_size[0]), int(img_size[1])
     num_labels = len(ISSUE_LABELS)
-    signature = _records_signature(selected, img_size=(h, w))
+    signature = _records_signature(
+        selected,
+        img_size=(h, w),
+        source_domain=source_domain,
+        split=split,
+    )
 
     out_dir = Path(output_dir)
     if not overwrite and _is_valid_complete_cache(
@@ -274,7 +325,7 @@ def build_split_cache(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     meta_path = out_dir / "meta.json"
-    # Mark incomplete while writing arrays so interrupted runs are never reused blindly.
+    # Mark incomplete before touching/recreating arrays so failures cannot reuse stale state.
     meta_path.write_text(
         json.dumps(
             {
@@ -343,14 +394,61 @@ def load_cached_split(
     cache_dir: str | Path,
     mmap_images: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
-    """Load cached images, multi-label targets, binary targets, and metadata."""
+    """Load a verified complete split cache, rejecting incomplete or malformed caches."""
     cdir = Path(cache_dir)
-    mmap_mode = "r" if mmap_images else None
-    x_cache = np.load(cdir / "images.npy", mmap_mode=mmap_mode)
-    y_cat = np.load(cdir / "y_cat.npy")
-    y_bin = np.load(cdir / "y_bin.npy")
     meta_path = cdir / "meta.json"
-    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    images_path = cdir / "images.npy"
+    y_cat_path = cdir / "y_cat.npy"
+    y_bin_path = cdir / "y_bin.npy"
+
+    if not meta_path.exists():
+        raise ValueError(f"Cache metadata missing at '{meta_path}'.")
+    if not images_path.exists() or not y_cat_path.exists() or not y_bin_path.exists():
+        raise FileNotFoundError(
+            f"Missing cache array files in '{cdir}'."
+        )
+
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise ValueError(f"Invalid cache metadata JSON in '{meta_path}': {exc}") from exc
+
+    if meta.get("status") != "complete":
+        raise ValueError(
+            f"Refusing to load incomplete cache at '{cdir}' (status={meta.get('status')!r})."
+        )
+
+    num_samples = meta.get("num_samples")
+    img_size = meta.get("img_size")
+    if (
+        not isinstance(num_samples, int)
+        or num_samples < 0
+        or not isinstance(img_size, list)
+        or len(img_size) != 2
+    ):
+        raise ValueError(f"Malformed metadata dimensions in '{meta_path}'.")
+
+    h, w = int(img_size[0]), int(img_size[1])
+    num_labels = len(ISSUE_LABELS)
+
+    mmap_mode = "r" if mmap_images else None
+    x_cache = np.load(images_path, mmap_mode=mmap_mode)
+    y_cat = np.load(y_cat_path)
+    y_bin = np.load(y_bin_path)
+
+    if x_cache.shape != (num_samples, h, w, 3):
+        raise ValueError(
+            f"Unexpected images shape {x_cache.shape}; expected {(num_samples, h, w, 3)}."
+        )
+    if y_cat.shape != (num_samples, num_labels):
+        raise ValueError(
+            f"Unexpected y_cat shape {y_cat.shape}; expected {(num_samples, num_labels)}."
+        )
+    if y_bin.shape != (num_samples,):
+        raise ValueError(
+            f"Unexpected y_bin shape {y_bin.shape}; expected {(num_samples,)}."
+        )
+
     return x_cache, y_cat, y_bin, meta
 
 

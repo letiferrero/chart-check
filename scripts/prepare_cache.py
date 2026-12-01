@@ -61,7 +61,7 @@ def parse_args() -> argparse.Namespace:
         "--max-samples",
         type=int,
         default=None,
-        help="Optional cap on the number of records before image loading/encoding.",
+        help="Optional cap on the number of records before loading/decoding.",
     )
     parser.add_argument(
         "--chunk-size",
@@ -83,19 +83,49 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _real_records(real_ds: Any, split: str) -> list[dict[str, Any]]:
-    """Extract row dictionaries from the real dataset container for an exact split."""
+def _real_records(
+    real_ds: Any,
+    split: str,
+    max_samples: int | None = None,
+) -> list[dict[str, Any]]:
+    """Extract row dictionaries for an exact split, applying max_samples before iteration."""
     if split not in real_ds:
         available = list(real_ds.keys()) if hasattr(real_ds, "keys") else []
         raise KeyError(
             f"Split {split!r} not found in real dataset. Available splits: {available}"
         )
 
+    if max_samples is not None and max_samples < 0:
+        raise ValueError(f"max_samples must be non-negative, got {max_samples}.")
+
     split_data = real_ds[split]
-    records: list[dict[str, Any]] = []
-    for row in split_data:
+    total_len = len(split_data) if hasattr(split_data, "__len__") else None
+    limit = (
+        min(total_len, max_samples)
+        if (max_samples is not None and total_len is not None)
+        else max_samples
+    )
+
+    if limit is not None and hasattr(split_data, "select"):
+        indices = list(range(limit))
+        subset = split_data.select(indices)
+        records: list[dict[str, Any]] = []
+        for idx, row in enumerate(subset):
+            rec = dict(row)
+            rec.setdefault("original_index", idx)
+            rec["source_domain"] = "real"
+            rec["split"] = split
+            records.append(rec)
+        return records
+
+    records = []
+    for idx, row in enumerate(split_data):
+        if limit is not None and idx >= limit:
+            break
         rec = dict(row)
+        rec.setdefault("original_index", idx)
         rec["source_domain"] = "real"
+        rec["split"] = split
         records.append(rec)
     return records
 
@@ -110,14 +140,14 @@ def load_records(
     synthetic_df, real_ds = load_data(data_root)
     if domain == "synthetic":
         records = _synthetic_records(synthetic_df, split=split)
-        for rec in records:
+        for idx, rec in enumerate(records):
+            rec.setdefault("original_index", idx)
             rec["source_domain"] = "synthetic"
-    elif domain == "real":
-        records = _real_records(real_ds, split=split)
-    else:
-        raise ValueError(f"Unsupported domain: {domain!r}")
-
-    return _select_real_records(records, max_samples=max_samples)
+            rec["split"] = split
+        return _select_real_records(records, max_samples=max_samples)
+    if domain == "real":
+        return _real_records(real_ds, split=split, max_samples=max_samples)
+    raise ValueError(f"Unsupported domain: {domain!r}")
 
 
 def main() -> None:
@@ -148,6 +178,7 @@ def main() -> None:
         overwrite=args.overwrite,
         data_root=args.data_root,
         source_domain=args.domain,
+        split=args.split,
         log_every=args.log_every,
     )
 
