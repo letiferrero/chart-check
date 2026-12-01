@@ -1,15 +1,14 @@
-# Frontend: the website and the small server that calls the model API.
-FROM python:3.12-slim
+# Frontend: nginx serves the website and passes charts to the model API.
+FROM nginx:stable-alpine
 
-RUN useradd --create-home app
-WORKDIR /app
-COPY server.py ./
-COPY public ./public
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY public /usr/share/nginx/html
 
 # Hosts such as Cloud Run replace PORT with their own value.
-# CHART_API_URL and CHART_API_KEY are given when the container starts.
-ENV PYTHONUNBUFFERED=1 HOST=0.0.0.0 PORT=8000
+# CHART_API_URL can be changed when the container starts.
+ENV PORT=80 \
+    CHART_API_URL=http://backend:8001/predict \
+    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NGINX_ENVSUBST_FILTER="^(PORT|CHART_API_URL|NGINX_LOCAL_RESOLVERS)$"
 
-USER app
-EXPOSE 8000
-CMD ["python", "server.py"]
+EXPOSE 80

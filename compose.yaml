@@ -24,18 +24,11 @@ services:
 
   frontend:
     build: ./frontend
-    init: true # lets the server stop quickly
-    # Optional: the API key settings come from here.
-    env_file:
-      - path: ./frontend/.env
-        required: false
-    # These values win over the ones in .env.
     environment:
-      HOST: "0.0.0.0"
-      PORT: "8000"
+      PORT: "80"
       CHART_API_URL: "http://backend:8001/predict"
     ports:
-      - "127.0.0.1:8080:8000"
+      - "127.0.0.1:8080:80"
     depends_on:
       backend:
         condition: service_healthy
