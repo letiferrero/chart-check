@@ -1,0 +1,5 @@
+# Ignore everything, then allow only what the website image needs.
+# This keeps .env (the secret key) out of the image.
+*
+!server.py
+!public

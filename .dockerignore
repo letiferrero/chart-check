@@ -1,0 +1,10 @@
+# Ignore everything, then allow only what the backend image needs.
+# This keeps datasets, .env files and .git out of the image.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+**/__pycache__
+**/.env
+**/.env.*
