@@ -19,7 +19,7 @@ from train import _initialize_model_and_optimizer  # noqa: E402
 def _adam_slot_arrays(optimizer) -> list[np.ndarray]:
     """Extract sorted optimizer variable arrays (iterations + m/v slot variables)."""
     arrays = [np.asarray(var.numpy()) for var in optimizer.variables]
-    arrays.sort(key=lambda arr: (arr.ndim, arr.size, float(np.sum(np.abs(arr))))))
+    arrays.sort(key=lambda arr: (arr.ndim, arr.size, float(np.sum(np.abs(arr)))))
     return arrays
 
 
