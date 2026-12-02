@@ -17,10 +17,19 @@ from chart_check.api.schemas import (
 from fastapi.middleware.cors import CORSMiddleware
 
 
+DEFAULT_MODEL_PATH = Path("models/model_multilabel_test.keras")
+
+
 @lru_cache(maxsize=1)
 def get_model():
-    """Return the model named in MODEL_PATH, or None to use the mock."""
+    """Return the model to use, or None for the mock.
+
+    MODEL_PATH chooses the file. Without it, the default file in models/
+    is used when it exists. MODEL_PATH set to nothing forces the mock.
+    """
     path = os.environ.get("MODEL_PATH")
+    if path is None and DEFAULT_MODEL_PATH.exists():
+        path = DEFAULT_MODEL_PATH
     return ChartModel(path) if path else None
 
 
@@ -28,7 +37,11 @@ def get_model():
 async def lifespan(app):
     # Load the model at startup: a wrong path stops the server immediately,
     # and the first visitor does not wait for the loading.
-    get_model()
+    model = get_model()
+    if model is None:
+        print("Chart Check API: no model found, using the mock.", flush=True)
+    else:
+        print(f"Chart Check API: using model {model.version}.", flush=True)
     yield
 
 

@@ -20,7 +20,7 @@ REAL_MODEL = Path(__file__).parents[1] / "models" / "model_multilabel_test.keras
 @pytest.fixture(autouse=True)
 def use_mock(monkeypatch):
     """Run every test with the mock, unless the test sets a model itself."""
-    monkeypatch.delenv("MODEL_PATH", raising=False)
+    monkeypatch.setenv("MODEL_PATH", "")  # empty: mock, even if models/ has a file
     get_model.cache_clear()
     yield
     # The original function: a test may have replaced main.get_model.
@@ -167,6 +167,23 @@ def test_predict_uses_the_model(monkeypatch):
     assert data["model_version"] == "fake-v1"
     assert data["warnings"][0]["category"] == "3d"
     assert client.get("/health").json()["is_mock"] is False
+
+
+def test_default_model_is_used_without_model_path(monkeypatch, tmp_path):
+    monkeypatch.delenv("MODEL_PATH")
+    monkeypatch.setattr(main, "ChartModel", lambda path: FakeModel([0.1] * 12))
+
+    # No file in models/: the mock.
+    monkeypatch.setattr(main, "DEFAULT_MODEL_PATH", tmp_path / "missing.keras")
+    get_model.cache_clear()
+    assert get_model() is None
+
+    # A file in models/: the model.
+    present = tmp_path / "model.keras"
+    present.touch()
+    monkeypatch.setattr(main, "DEFAULT_MODEL_PATH", present)
+    get_model.cache_clear()
+    assert get_model().version == "fake-v1"
 
 
 @pytest.mark.skipif(not REAL_MODEL.exists(), reason="models/ has no trained model")
