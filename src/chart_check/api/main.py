@@ -1,20 +1,42 @@
 
 import json
+import os
+from contextlib import asynccontextmanager
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
+from chart_check.api.predictor import ChartModel, build_response
 from chart_check.api.schemas import (
     PredictionResponse,
     ErrorResponse,
 )
 from fastapi.middleware.cors import CORSMiddleware
 
+
+@lru_cache(maxsize=1)
+def get_model():
+    """Return the model named in MODEL_PATH, or None to use the mock."""
+    path = os.environ.get("MODEL_PATH")
+    return ChartModel(path) if path else None
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Load the model at startup: a wrong path stops the server immediately,
+    # and the first visitor does not wait for the loading.
+    get_model()
+    yield
+
+
 app = FastAPI(
     title="Chart Check API",
     description="Detect potential misleading chart design issues.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -44,10 +66,11 @@ def root():
 
 @app.get("/health")
 def health():
+    model = get_model()
     return {
         "status": "ok",
-        "model_version": "mock-v0.1",
-        "is_mock": True,
+        "model_version": model.version if model else "mock-v0.1",
+        "is_mock": model is None,
     }
 
 
@@ -105,8 +128,24 @@ async def predict(file: UploadFile = File(...)):
             detail="Invalid or corrupted image.",
         )
 
-    # Return simulated predictions
-    with MOCK_PATH.open(encoding="utf-8") as mock_file:
-        response = json.load(mock_file)
+    model = get_model()
 
-    return response
+    # Without a model, return simulated predictions
+    if model is None:
+        with MOCK_PATH.open(encoding="utf-8") as mock_file:
+            return json.load(mock_file)
+
+    # verify() leaves the image unusable, so it is opened and read again.
+    try:
+        image = Image.open(BytesIO(contents))
+        image.load()
+    except (UnidentifiedImageError, OSError, ValueError,
+            Image.DecompressionBombError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or corrupted image.",
+        )
+
+    # Runs in a thread, so the server keeps answering meanwhile.
+    scores = await run_in_threadpool(model.scores, image)
+    return build_response(scores, model.version)

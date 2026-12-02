@@ -22,9 +22,13 @@ FROM python:3.12-slim
 RUN useradd --create-home app
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
+COPY models/model_multilabel_test.keras /app/models/
 
 # Hosts such as Cloud Run replace PORT with their own value.
-ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001
+# Without MODEL_PATH the API returns the mock instead.
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001 \
+    MODEL_PATH=/app/models/model_multilabel_test.keras \
+    TF_CPP_MIN_LOG_LEVEL=2
 
 USER app
 EXPOSE 8001
