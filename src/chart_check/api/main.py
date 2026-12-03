@@ -15,6 +15,7 @@ from chart_check.api.model_store import (
     ModelStoreError,
     UnknownModelError,
     load_gs_model,
+    load_url_model,
 )
 from chart_check.api.predictor import build_response, load_model
 from chart_check.api.schemas import (
@@ -32,13 +33,22 @@ DEFAULT_MODEL_PATH = Path("models/model_multilabel_test.keras")
 def get_model():
     """Return the model used when a request names none, or None for the mock.
 
-    DEFAULT_MODEL names a model of the bucket (see GET /models). If the bucket
-    cannot be read, the API still starts, with the mock.
-
-    Otherwise MODEL_PATH chooses the file: a local path or a
-    gs://bucket/.../file.keras address. Without it, the default file in
-    models/ is used when it exists. MODEL_PATH set to nothing forces the mock.
+    In order:
+    1. MODEL_PATH, when not empty: a local path, a gs://bucket/.../file
+       address or an https:// link to a .keras or .pt file.
+    2. DEFAULT_MODEL: a name from GET /models. If the bucket cannot be read,
+       the API still starts, with the mock.
+    3. Without MODEL_PATH at all, the default file in models/ if it exists.
+    Otherwise (e.g. MODEL_PATH set to nothing), the mock.
     """
+    path = os.environ.get("MODEL_PATH")
+    if path:
+        if path.startswith("gs://"):
+            return load_gs_model(path)
+        if path.startswith("https://"):
+            return load_url_model(path)
+        return load_model(path)
+
     name = os.environ.get("DEFAULT_MODEL")
     store = get_store()
     if name and store is not None:
@@ -52,14 +62,9 @@ def get_model():
             print(f"Chart Check API: DEFAULT_MODEL {name} is not in the bucket, using the mock.", flush=True)
             return None
 
-    path = os.environ.get("MODEL_PATH")
     if path is None and DEFAULT_MODEL_PATH.exists():
-        path = DEFAULT_MODEL_PATH
-    if not path:
-        return None
-    if str(path).startswith("gs://"):
-        return load_gs_model(str(path))
-    return load_model(path)
+        return load_model(DEFAULT_MODEL_PATH)
+    return None
 
 
 @lru_cache(maxsize=1)

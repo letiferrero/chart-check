@@ -1,7 +1,7 @@
 """Finds the trained models in the Google Cloud Storage bucket and loads them.
 
 MODELS_BUCKET points to the folder of the bucket that holds the models, e.g.
-gs://charts_project/data-chart-check/models/. Every .keras (Keras) or .pt
+gs://charts_models/ (public: no Google login needed). Every .keras (Keras) or .pt
 (PyTorch) file under it is a model. Its name is its folder, or the file name when a folder holds several.
 
 A model is downloaded the first time it is used and kept in MODELS_CACHE_DIR,
@@ -69,10 +69,18 @@ def name_models(paths, prefix):
 
 def _client():
     # Imported here so the API and the tests run without Google Cloud.
+    import google.auth
+    import google.auth.exceptions
     from google.cloud import storage
 
     # Credentials come from "gcloud auth application-default login" on a
     # laptop, or from the service account on Cloud Run.
+    try:
+        google.auth.default()
+    except google.auth.exceptions.DefaultCredentialsError:
+        # No Google login: public buckets (such as charts_models) can still
+        # be read anonymously.
+        return storage.Client.create_anonymous_client()
     return storage.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT"))
 
 
@@ -95,11 +103,46 @@ def download(bucket_name, path, cache_dir, client=None):
     return target
 
 
+def _cache_dir(cache_dir):
+    return Path(cache_dir or os.environ.get("MODELS_CACHE_DIR") or DEFAULT_CACHE_DIR)
+
+
+def _named_after_folder(model, path):
+    """Name a model after its folder, as GET /models does, e.g.
+    .../efficientnet_b0_misviz_1708_396_500_cpu/best_efficientnet_dual.pt."""
+    folder = PurePosixPath(path).parent.name
+    if folder:
+        model.version = folder
+    return model
+
+
 def load_gs_model(uri, cache_dir=None):
     """Load a model from a full gs://bucket/path/file.keras address."""
     bucket, path = uri[len("gs://"):].split("/", 1)
-    local = download(bucket, path, cache_dir or os.environ.get("MODELS_CACHE_DIR") or DEFAULT_CACHE_DIR)
-    return load_model(local)
+    local = download(bucket, path, _cache_dir(cache_dir))
+    return _named_after_folder(load_model(local), path)
+
+
+def load_url_model(url, cache_dir=None):
+    """Load a model from a public https:// link, such as
+    https://storage.googleapis.com/charts_models/<folder>/<file>.pt."""
+    import urllib.request
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url)
+    target = _cache_dir(cache_dir) / parts.netloc / parts.path.lstrip("/")
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_suffix(target.suffix + ".part")
+        try:
+            with urllib.request.urlopen(url, timeout=120) as response, partial.open("wb") as file:
+                while chunk := response.read(1 << 20):
+                    file.write(chunk)
+        except Exception as error:
+            partial.unlink(missing_ok=True)
+            raise ModelStoreError(f"Could not download {url}: {error}") from error
+        partial.replace(target)
+    return _named_after_folder(load_model(target), parts.path)
 
 
 class ModelStore:

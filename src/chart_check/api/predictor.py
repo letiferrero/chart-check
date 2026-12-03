@@ -115,6 +115,8 @@ class TorchChartModel:
         # weights_only refuses files that would run arbitrary code when loaded.
         # strict fails if the file does not have exactly this architecture.
         state = torch.load(path, map_location="cpu", weights_only=True)
+        # Some checkpoints keep the weights under one of these keys.
+        state = state.get("model_state_dict", state.get("state_dict", state))
         self.model.load_state_dict(state, strict=True)
         self.model.eval()
 

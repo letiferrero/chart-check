@@ -381,6 +381,43 @@ def test_default_model_falls_back_to_mock(monkeypatch, tmp_path):
     assert get_model() is None
 
 
+def test_load_url_model_downloads_once(monkeypatch, tmp_path):
+    from chart_check.api import model_store
+
+    source = tmp_path / "public" / "efficientnet_b0_misviz" / "best.pt"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"weights")
+    loaded = []
+    monkeypatch.setattr(model_store, "load_model", lambda path: loaded.append(path) or FakeModel([0.1] * 12))
+
+    cache = tmp_path / "cache"
+    model = model_store.load_url_model(source.as_uri(), cache_dir=cache)
+    assert model.version == "efficientnet_b0_misviz"  # the folder, as in GET /models
+    assert loaded[0].read_bytes() == b"weights"
+
+    source.unlink()  # a second load must use the cache
+    model_store.load_url_model(source.as_uri(), cache_dir=cache)
+    assert loaded[1] == loaded[0]
+
+
+def test_model_path_wins_over_default_model(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path))
+    monkeypatch.setattr(main, "load_url_model", lambda url: FakeModel([0.1] * 12))
+    monkeypatch.setenv("DEFAULT_MODEL", "cnn_from_scratch")
+    monkeypatch.setenv("MODEL_PATH", "https://storage.googleapis.com/b/m/best.pt")
+    get_model.cache_clear()
+    assert get_model().version == "fake-v1"
+
+
+def test_pytorch_checkpoint_with_nested_weights(tmp_path):
+    torch = pytest.importorskip("torch")
+    from chart_check.api.predictor import load_model
+
+    path = tmp_path / "nested.pt"
+    torch.save({"model_state_dict": _dual_head_state(torch), "epoch": 10}, path)
+    assert len(load_model(path).scores(Image.new("RGB", (64, 64), "white"))) == 12
+
+
 def test_name_models_includes_pytorch_and_skips_checkpoints():
     folder = PREFIX + "efficientnet_b0_misviz/"
     names = name_models(
