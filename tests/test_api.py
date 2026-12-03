@@ -234,40 +234,71 @@ BUCKET_FILES = [
 
 
 class FakeBlob:
-    def __init__(self, name):
+    def __init__(self, client, name, generation):
+        self.client = client
         self.name = name
+        self.generation = generation
 
     def download_to_filename(self, path):
-        Path(path).write_bytes(b"model")
+        current, content = self.client.objects[self.name]
+        assert self.generation == current, "only the current generation exists"
+        self.client.downloads += 1
+        Path(path).write_bytes(content)
 
 
 class FakeClient:
-    """Stands in for google.cloud.storage.Client."""
+    """Stands in for google.cloud.storage.Client: {name: (generation, bytes)}."""
 
     def __init__(self):
         self.downloads = 0
+        self.objects = {name: (1, b"model") for name in BUCKET_FILES}
+
+    def replace(self, name, content):
+        """Publish new bytes under the same name, as a new generation."""
+        generation = self.objects[name][0] + 1
+        self.objects[name] = (generation, content)
 
     def list_blobs(self, bucket, prefix):
-        return [FakeBlob(name) for name in BUCKET_FILES if name.startswith(prefix)]
+        return [
+            FakeBlob(self, name, generation)
+            for name, (generation, _) in self.objects.items()
+            if name.startswith(prefix)
+        ]
 
     def bucket(self, name):
         client = self
 
         class Bucket:
-            def blob(self, path):
-                client.downloads += 1
-                return FakeBlob(path)
+            def blob(self, path, generation=None):
+                return FakeBlob(client, path, generation)
+
+            def get_blob(self, path):
+                if path not in client.objects:
+                    return None
+                return FakeBlob(client, path, client.objects[path][0])
 
         return Bucket()
 
 
-def fake_store(tmp_path, client=None):
+class BytesModel(FakeModel):
+    """A fake model that remembers the bytes of the file it was loaded from."""
+
+    def __init__(self, path):
+        super().__init__([0.9] + [0.1] * 11)
+        self.content = Path(path).read_bytes()
+
+
+ALL_TEST_MODELS = ["a", "b", "cnn_from_scratch", "efficientnet_b0_dual_real", "efficientnet_b0_frozen_best"]
+
+
+def fake_store(tmp_path, client=None, supported=ALL_TEST_MODELS):
     client = client or FakeClient()
     return ModelStore(
         "gs://charts_project/" + PREFIX,
         cache_dir=tmp_path,
         client_factory=lambda: client,
-        loader=lambda path: FakeModel([0.9] + [0.1] * 11),
+        loader=BytesModel,
+        supported=supported,
     )
 
 
@@ -296,8 +327,8 @@ def test_store_downloads_each_model_once(tmp_path):
 
     model = store.get("cnn_from_scratch")
     assert model.version == "cnn_from_scratch"
+    assert model.content == b"model"
     assert store.get("cnn_from_scratch") is model
-    assert (tmp_path / "charts_project" / BUCKET_FILES[0]).read_bytes() == b"model"
     assert client.downloads == 1
 
     # A new store (a restart) finds the file in the cache.
@@ -306,6 +337,85 @@ def test_store_downloads_each_model_once(tmp_path):
 
     with pytest.raises(UnknownModelError):
         store.get("missing")
+
+
+def test_unsupported_models_are_not_offered(monkeypatch, tmp_path):
+    # The default allowlist, with a bucket that also holds models the API
+    # cannot serve (binary-only, other architecture, newer Keras).
+    folder = "efficientnet_b0_misviz_1708_396_500_cpu/"
+    bucket = FakeClient()
+    bucket.objects = {
+        "cnn_from_scratch/cnn_from_scratch_best.keras": (1, b"binary"),
+        "efficientnet_b0_dual_real/efficientnet_b0_dual_real_best.keras": (1, b"keras 3.15"),
+        "siglip_base_224_misviz_1708_396_500_cpu/best_siglip_dual.pt": (1, b"siglip"),
+        folder + "best_efficientnet_dual.pt": (1, b"dual head"),
+    }
+    store = ModelStore(
+        "gs://charts_models/",
+        cache_dir=tmp_path,
+        client_factory=lambda: bucket,
+        loader=BytesModel,
+    )
+    monkeypatch.setattr(main, "get_store", lambda: store)
+
+    assert client.get("/models").json()["models"] == [
+        "efficientnet_b0_misviz_1708_396_500_cpu"
+    ]
+    for name in ["cnn_from_scratch", "efficientnet_b0_dual_real", "siglip_base_224_misviz_1708_396_500_cpu"]:
+        response = client.post(
+            f"/predict?model={name}",
+            files={"file": ("chart.png", create_image(), "image/png")},
+        )
+        assert response.status_code == 404
+    assert bucket.downloads == 0  # refused before downloading anything
+
+
+def test_supported_models_can_be_set(monkeypatch):
+    from chart_check.api.model_store import supported_models
+
+    monkeypatch.setenv("SUPPORTED_MODELS", " a, b ,,")
+    assert supported_models() == {"a", "b"}
+    monkeypatch.delenv("SUPPORTED_MODELS")
+    assert "efficientnet_b0_misviz_1708_396_500_cpu" in supported_models()
+
+
+def test_store_reloads_weights_replaced_in_the_bucket(tmp_path):
+    client = FakeClient()
+    store = fake_store(tmp_path, client)
+    assert store.get("cnn_from_scratch").content == b"model"
+
+    client.replace(BUCKET_FILES[0], b"new weights")
+    store._listed_at = 0  # as if the listing were a minute old
+    assert store.get("cnn_from_scratch").content == b"new weights"
+
+    # After a restart (a new store), with the same persistent cache.
+    assert fake_store(tmp_path, client).get("cnn_from_scratch").content == b"new weights"
+    assert client.downloads == 2
+    # Only the current generation is kept on disk.
+    kept = list((tmp_path / "charts_project" / BUCKET_FILES[0]).iterdir())
+    assert [folder.name for folder in kept] == ["2"]
+
+
+def test_load_gs_model_follows_the_current_generation(monkeypatch, tmp_path):
+    from chart_check.api import model_store
+
+    client = FakeClient()
+    monkeypatch.setattr(model_store, "_client", lambda: client)
+    monkeypatch.setattr(model_store, "load_model", BytesModel)
+    uri = "gs://charts_project/" + BUCKET_FILES[0]
+
+    model = model_store.load_gs_model(uri, cache_dir=tmp_path)
+    assert (model.version, model.content) == ("cnn_from_scratch", b"model")
+    client.replace(BUCKET_FILES[0], b"new weights")
+    assert model_store.load_gs_model(uri, cache_dir=tmp_path).content == b"new weights"
+
+
+def test_old_unversioned_cache_file_is_replaced(tmp_path):
+    client = FakeClient()
+    old = tmp_path / "charts_project" / BUCKET_FILES[0]
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"stale")
+    assert fake_store(tmp_path, client).get("cnn_from_scratch").content == b"model"
 
 
 def test_models_without_bucket():
@@ -381,23 +491,81 @@ def test_default_model_falls_back_to_mock(monkeypatch, tmp_path):
     assert get_model() is None
 
 
-def test_load_url_model_downloads_once(monkeypatch, tmp_path):
+@pytest.fixture
+def model_server():
+    """A local HTTP server for one file, with an ETag, like storage.googleapis.com."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    state = {"content": b"weights v1", "etag": '"v1"', "downloads": 0, "up": True}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.headers.get("If-None-Match") == state["etag"]:
+                self.send_response(304)
+                self.end_headers()
+                return
+            state["downloads"] += 1
+            self.send_response(200)
+            self.send_header("ETag", state["etag"])
+            self.send_header("Content-Length", str(len(state["content"])))
+            self.end_headers()
+            self.wfile.write(state["content"])
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    state["url"] = f"http://127.0.0.1:{server.server_port}/efficientnet_b0_misviz/best.pt"
+    yield state
+    server.shutdown()
+
+
+def test_load_url_model_revalidates_the_cache(monkeypatch, tmp_path, model_server):
     from chart_check.api import model_store
 
-    source = tmp_path / "public" / "efficientnet_b0_misviz" / "best.pt"
-    source.parent.mkdir(parents=True)
-    source.write_bytes(b"weights")
-    loaded = []
-    monkeypatch.setattr(model_store, "load_model", lambda path: loaded.append(path) or FakeModel([0.1] * 12))
-
+    monkeypatch.setattr(model_store, "load_model", BytesModel)
     cache = tmp_path / "cache"
-    model = model_store.load_url_model(source.as_uri(), cache_dir=cache)
-    assert model.version == "efficientnet_b0_misviz"  # the folder, as in GET /models
-    assert loaded[0].read_bytes() == b"weights"
+    url = model_server["url"]
 
-    source.unlink()  # a second load must use the cache
-    model_store.load_url_model(source.as_uri(), cache_dir=cache)
-    assert loaded[1] == loaded[0]
+    model = model_store.load_url_model(url, cache_dir=cache)
+    assert model.version == "efficientnet_b0_misviz"  # the folder, as in GET /models
+    assert model.content == b"weights v1"
+
+    # Unchanged on the server: answered with 304, not downloaded again.
+    assert model_store.load_url_model(url, cache_dir=cache).content == b"weights v1"
+    assert model_server["downloads"] == 1
+
+    # New weights under the same link: the copy is replaced.
+    model_server.update(content=b"weights v2", etag='"v2"')
+    assert model_store.load_url_model(url, cache_dir=cache).content == b"weights v2"
+    assert model_server["downloads"] == 2
+
+
+def test_load_url_model_uses_the_copy_when_offline(monkeypatch, tmp_path):
+    from chart_check.api import model_store
+
+    import urllib.error
+    import urllib.request
+
+    def no_network(*args, **kwargs):
+        raise urllib.error.URLError("network is unreachable")
+
+    monkeypatch.setattr(model_store, "load_model", BytesModel)
+    monkeypatch.setattr(urllib.request, "urlopen", no_network)
+    cache = tmp_path / "cache"
+    unreachable = "http://127.0.0.1:1/efficientnet_b0_misviz/best.pt"
+
+    # Without a copy: an error.
+    with pytest.raises(model_store.ModelStoreError):
+        model_store.load_url_model(unreachable, cache_dir=cache)
+
+    # With a copy downloaded earlier: the copy, and a line in the log.
+    target = cache / "127.0.0.1:1" / "efficientnet_b0_misviz" / "best.pt"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"weights v1")
+    assert model_store.load_url_model(unreachable, cache_dir=cache).content == b"weights v1"
 
 
 def test_model_path_wins_over_default_model(monkeypatch, tmp_path):

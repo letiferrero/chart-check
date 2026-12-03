@@ -1,14 +1,20 @@
 """Finds the trained models in the Google Cloud Storage bucket and loads them.
 
 MODELS_BUCKET points to the folder of the bucket that holds the models, e.g.
-gs://charts_models/ (public: no Google login needed). Every .keras (Keras) or .pt
-(PyTorch) file under it is a model. Its name is its folder, or the file name when a folder holds several.
+gs://charts_models/ (public: no Google login needed). Every .keras (Keras) or
+.pt (PyTorch) file under it is named after its folder, or after the file when
+a folder holds several. Only the names in SUPPORTED_MODELS are offered: the
+bucket also holds models this API cannot serve (binary-only models, other
+architectures).
 
-A model is downloaded the first time it is used and kept in MODELS_CACHE_DIR,
-so later starts do not download it again.
+A model is downloaded the first time it is used and kept in MODELS_CACHE_DIR.
+The cache is keyed by the object's generation, so new weights published under
+the same name are downloaded again instead of the old copy being reused.
 """
 
+import json
 import os
+import shutil
 import threading
 import time
 from collections import OrderedDict
@@ -21,13 +27,30 @@ LIST_TTL_SECONDS = 60
 # Models kept in memory at once. The oldest one used is dropped first.
 MAX_LOADED_MODELS = int(os.environ.get("MAX_LOADED_MODELS", "3"))
 
+# The models of the bucket that this API can serve: 12 issue scores, an
+# architecture it knows and a Keras version it can read. Add a name here (or
+# in the SUPPORTED_MODELS variable, comma separated) once it has been checked.
+DEFAULT_SUPPORTED_MODELS = (
+    "efficientnet_b0_frozen_best",
+    "efficientnet_b0_misviz_1708_396_500_cpu",
+    "efficientnet_b0_train_small_multilabel",
+)
+
+
+def supported_models():
+    """The allowlist: SUPPORTED_MODELS if set, else DEFAULT_SUPPORTED_MODELS."""
+    value = os.environ.get("SUPPORTED_MODELS")
+    if value is None:
+        return frozenset(DEFAULT_SUPPORTED_MODELS)
+    return frozenset(name.strip() for name in value.split(",") if name.strip())
+
 
 class UnknownModelError(LookupError):
-    """The requested model is not in the bucket."""
+    """The requested model is not in the bucket, or not one this API serves."""
 
 
 class ModelStoreError(RuntimeError):
-    """The bucket could not be read or a model could not be loaded."""
+    """The bucket could not be read or a model could not be downloaded."""
 
 
 def split_gs_uri(uri):
@@ -84,22 +107,49 @@ def _client():
     return storage.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT"))
 
 
-def download(bucket_name, path, cache_dir, client=None):
-    """Download one object unless the cache already has it. Returns the local path."""
-    target = Path(cache_dir) / bucket_name / path
-    if target.exists():
-        return target
+def _write_atomically(target, write):
+    """Run write(partial_path), then move the result to target.
 
-    client = client or _client()
+    A file appears in the cache only once it is complete.
+    """
     target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_suffix(target.suffix + ".part")
+    partial = target.with_name(target.name + ".part")
     try:
-        client.bucket(bucket_name).blob(path).download_to_filename(partial)
-    except Exception as error:
+        write(partial)
+    except BaseException:
         partial.unlink(missing_ok=True)
-        raise ModelStoreError(f"Could not download gs://{bucket_name}/{path}: {error}") from error
-    # A file appears in the cache only once it is complete.
+        raise
     partial.replace(target)
+
+
+def download(bucket_name, path, cache_dir, client=None, generation=None):
+    """Return a local copy of one generation of an object, downloading it if needed.
+
+    Without generation, the object's current generation is asked first. Each
+    generation has its own folder, so a replaced object is never served from
+    an old copy; older generations of the same object are deleted.
+    """
+    client = client or _client()
+    try:
+        if generation is None:
+            blob = client.bucket(bucket_name).get_blob(path)
+            if blob is None:
+                raise FileNotFoundError(f"gs://{bucket_name}/{path} does not exist")
+            generation = blob.generation
+
+        object_dir = Path(cache_dir) / bucket_name / path
+        if object_dir.is_file():  # a copy from the old, unversioned layout
+            object_dir.unlink()
+        target = object_dir / str(generation) / PurePosixPath(path).name
+        if not target.exists():
+            blob = client.bucket(bucket_name).blob(path, generation=generation)
+            _write_atomically(target, blob.download_to_filename)
+    except Exception as error:
+        raise ModelStoreError(f"Could not download gs://{bucket_name}/{path}: {error}") from error
+
+    for old in object_dir.iterdir():
+        if old.is_dir() and old.name != str(generation):
+            shutil.rmtree(old, ignore_errors=True)
     return target
 
 
@@ -123,40 +173,84 @@ def load_gs_model(uri, cache_dir=None):
     return _named_after_folder(load_model(local), path)
 
 
-def load_url_model(url, cache_dir=None):
-    """Load a model from a public https:// link, such as
-    https://storage.googleapis.com/charts_models/<folder>/<file>.pt."""
+def fetch_url(url, cache_dir=None):
+    """Return a local copy of a public https:// file, up to date with the server.
+
+    The ETag and Last-Modified of the copy are kept next to it and sent back
+    to the server: an unchanged file is answered with 304 and not downloaded
+    again, a changed one replaces the copy. If the server cannot be reached,
+    an existing copy is used and the fact is logged.
+    """
+    import urllib.error
     import urllib.request
     from urllib.parse import urlsplit
 
     parts = urlsplit(url)
     target = _cache_dir(cache_dir) / parts.netloc / parts.path.lstrip("/")
-    if not target.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        partial = target.with_suffix(target.suffix + ".part")
-        try:
-            with urllib.request.urlopen(url, timeout=120) as response, partial.open("wb") as file:
+    validators_file = target.with_name(target.name + ".validators.json")
+
+    headers = {}
+    if target.exists() and validators_file.exists():
+        validators = json.loads(validators_file.read_text())
+        if validators.get("etag"):
+            headers["If-None-Match"] = validators["etag"]
+        if validators.get("last_modified"):
+            headers["If-Modified-Since"] = validators["last_modified"]
+
+    try:
+        response = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=120)
+    except urllib.error.HTTPError as error:
+        if error.code == 304 and target.exists():
+            return target  # unchanged on the server
+        raise ModelStoreError(f"Could not download {url}: {error}") from error
+    except OSError as error:
+        if target.exists():
+            print(f"Chart Check API: {url} cannot be checked ({error}); "
+                  "using the copy downloaded earlier.", flush=True)
+            return target
+        raise ModelStoreError(f"Could not download {url}: {error}") from error
+
+    with response:
+        def write(partial):
+            with partial.open("wb") as file:
                 while chunk := response.read(1 << 20):
                     file.write(chunk)
-        except Exception as error:
-            partial.unlink(missing_ok=True)
+
+        try:
+            _write_atomically(target, write)
+        except OSError as error:
             raise ModelStoreError(f"Could not download {url}: {error}") from error
-        partial.replace(target)
-    return _named_after_folder(load_model(target), parts.path)
+        validators_file.write_text(json.dumps({
+            "etag": response.headers.get("ETag"),
+            "last_modified": response.headers.get("Last-Modified"),
+        }))
+    return target
+
+
+def load_url_model(url, cache_dir=None):
+    """Load a model from a public https:// link, such as
+    https://storage.googleapis.com/charts_models/<folder>/<file>.pt."""
+    from urllib.parse import urlsplit
+
+    local = fetch_url(url, cache_dir)
+    return _named_after_folder(load_model(local), urlsplit(url).path)
 
 
 class ModelStore:
-    """The models of one bucket folder, downloaded and loaded on demand."""
+    """The supported models of one bucket folder, downloaded and loaded on demand."""
 
-    def __init__(self, uri, cache_dir=DEFAULT_CACHE_DIR, client_factory=_client, loader=load_model):
+    def __init__(self, uri, cache_dir=DEFAULT_CACHE_DIR, client_factory=_client,
+                 loader=load_model, supported=None):
+        """supported: the names that may be offered; None means supported_models()."""
         self.bucket, self.prefix = split_gs_uri(uri)
         self.cache_dir = Path(cache_dir)
+        self.supported = supported_models() if supported is None else frozenset(supported)
         self._client_factory = client_factory
         self._loader = loader
         self._client = None
-        self._names = None
+        self._objects = None      # {name: (object path, generation)}
         self._listed_at = 0.0
-        self._loaded = OrderedDict()
+        self._loaded = OrderedDict()  # {name: (generation, model)}
         self._lock = threading.Lock()
 
     def client(self):
@@ -164,35 +258,51 @@ class ModelStore:
             self._client = self._client_factory()
         return self._client
 
-    def names(self):
-        """{name: object path} of the models in the bucket, refreshed every minute."""
-        if self._names is None or time.monotonic() - self._listed_at > LIST_TTL_SECONDS:
+    def _list(self):
+        """{name: (path, generation)} of the supported models, refreshed every minute."""
+        if self._objects is None or time.monotonic() - self._listed_at > LIST_TTL_SECONDS:
             try:
-                blobs = self.client().list_blobs(self.bucket, prefix=self.prefix)
-                self._names = name_models((blob.name for blob in blobs), self.prefix)
+                blobs = list(self.client().list_blobs(self.bucket, prefix=self.prefix))
             except Exception as error:
                 raise ModelStoreError(f"Could not list gs://{self.bucket}/{self.prefix}: {error}") from error
+            generations = {blob.name: blob.generation for blob in blobs}
+            named = name_models(generations, self.prefix)
+            self._objects = {
+                name: (path, generations[path])
+                for name, path in named.items()
+                if name in self.supported
+            }
             self._listed_at = time.monotonic()
-        return self._names
+        return self._objects
+
+    def names(self):
+        """{name: object path} of the supported models in the bucket."""
+        return {name: path for name, (path, _) in self._list().items()}
 
     def get(self, name):
-        """Return the loaded model called name, downloading it if needed."""
+        """Return the loaded model called name, downloading it if needed.
+
+        A model whose weights changed in the bucket is downloaded and loaded
+        again (within LIST_TTL_SECONDS of the change).
+        """
         # One load at a time: two visitors asking for a new model at once
         # must not download it twice.
         with self._lock:
-            if name in self._loaded:
-                self._loaded.move_to_end(name)
-                return self._loaded[name]
-
-            path = self.names().get(name)
-            if path is None:
+            entry = self._list().get(name)
+            if entry is None:
                 raise UnknownModelError(name)
+            path, generation = entry
 
-            local = download(self.bucket, path, self.cache_dir, self.client())
+            if name in self._loaded and self._loaded[name][0] == generation:
+                self._loaded.move_to_end(name)
+                return self._loaded[name][1]
+
+            local = download(self.bucket, path, self.cache_dir, self.client(), generation)
             model = self._loader(local)
             model.version = name
 
-            self._loaded[name] = model
+            self._loaded[name] = (generation, model)
+            self._loaded.move_to_end(name)
             while len(self._loaded) > MAX_LOADED_MODELS:
                 self._loaded.popitem(last=False)
             return model

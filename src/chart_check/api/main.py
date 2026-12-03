@@ -165,7 +165,10 @@ async def choose_model(name):
         # Downloading and loading take a while, so they run in a thread.
         return await run_in_threadpool(store.get, name)
     except UnknownModelError:
-        raise HTTPException(status_code=404, detail=f"Unknown model: {name}.")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown or unsupported model: {name}. See GET /models.",
+        )
     except ModelStoreError as error:
         print(f"Chart Check API: {error}", flush=True)
         raise HTTPException(status_code=503, detail="The model cannot be downloaded.")
