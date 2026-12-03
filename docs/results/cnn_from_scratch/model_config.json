@@ -1,0 +1,18 @@
+{
+    "model_name": "CNN_from_scratch",
+    "training_split": "train_small",
+    "training_samples": 5522,
+    "validation_split": "val",
+    "validation_samples": 1858,
+    "image_size": [
+        224,
+        224
+    ],
+    "batch_size": 32,
+    "best_epoch": 11,
+    "default_threshold": 0.5,
+    "optimized_threshold": 0.58,
+    "optimization_metric": "balanced_accuracy",
+    "roc_auc": 0.6668044206505744,
+    "average_precision": 0.7684800382157069
+}
