@@ -6,7 +6,13 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from chart_check.api import main
-from chart_check.api.main import app, get_model
+from chart_check.api.main import app, get_model, get_store
+from chart_check.api.model_store import (
+    ModelStore,
+    UnknownModelError,
+    name_models,
+    split_gs_uri,
+)
 from chart_check.api.predictor import THRESHOLD, build_response
 from chart_check.api.schemas import PredictionResponse
 from chart_check.preprocessing import ISSUE_LABELS
@@ -21,10 +27,13 @@ REAL_MODEL = Path(__file__).parents[1] / "models" / "model_multilabel_test.keras
 def use_mock(monkeypatch):
     """Run every test with the mock, unless the test sets a model itself."""
     monkeypatch.setenv("MODEL_PATH", "")  # empty: mock, even if models/ has a file
+    monkeypatch.delenv("MODELS_BUCKET", raising=False)  # no bucket unless a test sets one
     get_model.cache_clear()
+    get_store.cache_clear()
     yield
     # The original function: a test may have replaced main.get_model.
     get_model.cache_clear()
+    get_store.cache_clear()
 
 
 class FakeModel:
@@ -208,6 +217,136 @@ def test_predict_with_real_model(monkeypatch):
     data = response.json()
     assert data["is_mock"] is False
     assert len(data["issue_scores"]) == 12
+
+
+# ---------- Models from the bucket ----------
+
+PREFIX = "data-chart-check/models/"
+BUCKET_FILES = [
+    PREFIX + "cnn_from_scratch/cnn_from_scratch_best.keras",
+    PREFIX + "efficientnet_b0_dual_real/efficientnet_b0_dual_real_best.keras",
+    PREFIX + "efficientnet_b0_dual_real/val_metrics.json",
+    PREFIX + "efficientnet_b0_frozen_best.keras",
+    PREFIX + "two_models/a.keras",
+    PREFIX + "two_models/b.keras",
+]
+
+
+class FakeBlob:
+    def __init__(self, name):
+        self.name = name
+
+    def download_to_filename(self, path):
+        Path(path).write_bytes(b"model")
+
+
+class FakeClient:
+    """Stands in for google.cloud.storage.Client."""
+
+    def __init__(self):
+        self.downloads = 0
+
+    def list_blobs(self, bucket, prefix):
+        return [FakeBlob(name) for name in BUCKET_FILES if name.startswith(prefix)]
+
+    def bucket(self, name):
+        client = self
+
+        class Bucket:
+            def blob(self, path):
+                client.downloads += 1
+                return FakeBlob(path)
+
+        return Bucket()
+
+
+def fake_store(tmp_path, client=None):
+    client = client or FakeClient()
+    return ModelStore(
+        "gs://charts_project/" + PREFIX,
+        cache_dir=tmp_path,
+        client_factory=lambda: client,
+        loader=lambda path: FakeModel([0.9] + [0.1] * 11),
+    )
+
+
+def test_split_gs_uri():
+    assert split_gs_uri("gs://b/x/y") == ("b", "x/y/")
+    assert split_gs_uri("gs://b") == ("b", "")
+    with pytest.raises(ValueError):
+        split_gs_uri("/local/path")
+
+
+def test_name_models():
+    assert name_models(BUCKET_FILES, PREFIX) == {
+        "a": PREFIX + "two_models/a.keras",
+        "b": PREFIX + "two_models/b.keras",
+        "cnn_from_scratch": PREFIX + "cnn_from_scratch/cnn_from_scratch_best.keras",
+        "efficientnet_b0_dual_real": (
+            PREFIX + "efficientnet_b0_dual_real/efficientnet_b0_dual_real_best.keras"
+        ),
+        "efficientnet_b0_frozen_best": PREFIX + "efficientnet_b0_frozen_best.keras",
+    }
+
+
+def test_store_downloads_each_model_once(tmp_path):
+    client = FakeClient()
+    store = fake_store(tmp_path, client)
+
+    model = store.get("cnn_from_scratch")
+    assert model.version == "cnn_from_scratch"
+    assert store.get("cnn_from_scratch") is model
+    assert (tmp_path / "charts_project" / BUCKET_FILES[0]).read_bytes() == b"model"
+    assert client.downloads == 1
+
+    # A new store (a restart) finds the file in the cache.
+    fake_store(tmp_path, client).get("cnn_from_scratch")
+    assert client.downloads == 1
+
+    with pytest.raises(UnknownModelError):
+        store.get("missing")
+
+
+def test_models_without_bucket():
+    assert client.get("/models").json() == {"models": [], "default": None}
+
+
+def test_predict_with_unknown_bucket_model_without_bucket():
+    response = client.post(
+        "/predict?model=cnn_from_scratch",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.status_code == 404
+
+
+def test_predict_with_bucket_model(monkeypatch, tmp_path):
+    store = fake_store(tmp_path)
+    monkeypatch.setattr(main, "get_store", lambda: store)
+
+    names = client.get("/models").json()["models"]
+    assert "efficientnet_b0_dual_real" in names
+
+    response = client.post(
+        "/predict?model=efficientnet_b0_dual_real",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["model_version"] == "efficientnet_b0_dual_real"
+    assert data["is_mock"] is False
+
+    response = client.post(
+        "/predict?model=missing",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.status_code == 404
+
+    # Without "model", the default model (here the mock) is still used.
+    response = client.post(
+        "/predict",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.json()["is_mock"] is True
 
 
 def test_cors():

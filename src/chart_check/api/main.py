@@ -6,13 +6,21 @@ from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
+from chart_check.api.model_store import (
+    DEFAULT_CACHE_DIR,
+    ModelStore,
+    ModelStoreError,
+    UnknownModelError,
+    load_gs_model,
+)
 from chart_check.api.predictor import ChartModel, build_response
 from chart_check.api.schemas import (
-    PredictionResponse,
     ErrorResponse,
+    ModelsResponse,
+    PredictionResponse,
 )
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -22,15 +30,30 @@ DEFAULT_MODEL_PATH = Path("models/model_multilabel_test.keras")
 
 @lru_cache(maxsize=1)
 def get_model():
-    """Return the model to use, or None for the mock.
+    """Return the model used when a request names none, or None for the mock.
 
-    MODEL_PATH chooses the file. Without it, the default file in models/
-    is used when it exists. MODEL_PATH set to nothing forces the mock.
+    MODEL_PATH chooses the file: a local path or a gs://bucket/.../file.keras
+    address. Without it, the default file in models/ is used when it exists.
+    MODEL_PATH set to nothing forces the mock.
     """
     path = os.environ.get("MODEL_PATH")
     if path is None and DEFAULT_MODEL_PATH.exists():
         path = DEFAULT_MODEL_PATH
-    return ChartModel(path) if path else None
+    if not path:
+        return None
+    if str(path).startswith("gs://"):
+        return load_gs_model(str(path))
+    return ChartModel(path)
+
+
+@lru_cache(maxsize=1)
+def get_store():
+    """Return the models of the bucket in MODELS_BUCKET, or None without it."""
+    uri = os.environ.get("MODELS_BUCKET")
+    if not uri:
+        return None
+    cache_dir = os.environ.get("MODELS_CACHE_DIR") or DEFAULT_CACHE_DIR
+    return ModelStore(uri, cache_dir=cache_dir)
 
 
 @asynccontextmanager
@@ -87,6 +110,54 @@ def health():
     }
 
 
+@app.get(
+    "/models",
+    response_model=ModelsResponse,
+    responses={503: {"model": ErrorResponse, "description": "Bucket unreachable"}},
+)
+async def list_models():
+    """The models that /predict accepts in its "model" parameter."""
+    store = get_store()
+    default = get_model()
+    names = []
+    if store is not None:
+        try:
+            names = list(await run_in_threadpool(store.names))
+        except ModelStoreError as error:
+            print(f"Chart Check API: {error}", flush=True)
+            raise HTTPException(status_code=503, detail="The model bucket cannot be read.")
+    return {
+        "models": names,
+        "default": default.version if default else None,
+    }
+
+
+async def choose_model(name):
+    """The model a request asked for, or the default one when it named none."""
+    if not name:
+        return get_model()
+
+    store = get_store()
+    if store is None:
+        raise HTTPException(status_code=404, detail="No model bucket is configured.")
+    try:
+        # Downloading and loading take a while, so they run in a thread.
+        return await run_in_threadpool(store.get, name)
+    except UnknownModelError:
+        raise HTTPException(status_code=404, detail=f"Unknown model: {name}.")
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        raise HTTPException(status_code=503, detail="The model cannot be downloaded.")
+    except ValueError as error:  # a model that does not give 12 scores
+        raise HTTPException(status_code=500, detail=f"Model {name} cannot be used: {error}")
+    except Exception as error:  # e.g. saved with a newer Keras than ours
+        print(f"Chart Check API: model {name} cannot be loaded: {error}", flush=True)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Model {name} cannot be loaded by this version of Keras.",
+        )
+
+
 @app.post(
     "/predict",
     response_model=PredictionResponse,
@@ -99,13 +170,28 @@ def health():
             "model": ErrorResponse,
             "description": "File exceeds the maximum size",
         },
+        404: {
+            "model": ErrorResponse,
+            "description": "Unknown model",
+        },
         415: {
             "model": ErrorResponse,
             "description": "Unsupported image format",
         },
+        503: {
+            "model": ErrorResponse,
+            "description": "The model cannot be downloaded",
+        },
     },
 )
-async def predict(file: UploadFile = File(...)):
+async def predict(
+    file: UploadFile = File(...),
+    model_name: str | None = Query(
+        None,
+        alias="model",
+        description="A name from GET /models. Without it, the default model.",
+    ),
+):
 
     # Validate MIME type
     if file.content_type not in ALLOWED_TYPES:
@@ -141,7 +227,7 @@ async def predict(file: UploadFile = File(...)):
             detail="Invalid or corrupted image.",
         )
 
-    model = get_model()
+    model = await choose_model(model_name)
 
     # Without a model, return simulated predictions
     if model is None:
