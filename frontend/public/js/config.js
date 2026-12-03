@@ -11,6 +11,9 @@ const CONFIG = {
   // key, and passes the chart on to POST /predict of the model API.
   API_URL: "/api/predict",
 
+  // The models that can be chosen on the page (GET /models of the model API).
+  MODELS_URL: "/api/models",
+
   // From the API contract.
   FILE_FIELD_NAME: "file",
   MAX_FILE_BYTES: 10000000,

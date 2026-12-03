@@ -88,6 +88,12 @@
         <div data-panel="ready" hidden>
           <h2 tabindex="-1">Ready to analyze</h2>
           <p>Check that the whole chart is visible, including its axes and labels.</p>
+          <!-- Shown only when the API offers models to choose from (see app.js) -->
+          <p class="model-choice" id="model-choice" hidden>
+            <label>Model
+              <select id="model-select"><option value="">Default</option></select>
+            </label>
+          </p>
           <button type="button" class="button primary" id="analyze-button">Analyze chart</button>
         </div>
 

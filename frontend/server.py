@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 HERE = Path(__file__).resolve().parent
 # Slightly above MAX_FILE_BYTES in config.js, because the form adds a little.
@@ -64,8 +64,21 @@ class Handler(SimpleHTTPRequestHandler):
         )
         super().end_headers()
 
+    def do_GET(self):
+        if urlsplit(self.path).path != "/api/models":
+            return super().do_GET()
+
+        models_url = os.environ.get("CHART_MODELS_URL", "")
+        api_url = os.environ.get("CHART_API_URL", "")
+        if not models_url and api_url.endswith("/predict"):
+            models_url = api_url[: -len("predict")] + "models"
+        if not models_url:
+            return self.reply(501)  # API not connected yet
+        self.forward(models_url, None, "GET")
+
     def do_POST(self):
-        if self.path != "/api/predict":
+        parts = urlsplit(self.path)
+        if parts.path != "/api/predict":
             return self.reply(404)
 
         try:
@@ -82,7 +95,17 @@ class Handler(SimpleHTTPRequestHandler):
         if not api_url:
             return self.reply(501)  # API not connected yet
 
-        headers = {"Content-Type": self.headers.get("Content-Type", "")}
+        # Only the chosen model is passed on, nothing else from the address.
+        model = parse_qs(parts.query).get("model", [""])[0]
+        if model:
+            api_url += "?" + urlencode({"model": model})
+        self.forward(api_url, body, "POST")
+
+    def forward(self, url, body, method):
+        """Send the request to the model API, with the key, and reply with its answer."""
+        headers = {}
+        if body is not None:
+            headers["Content-Type"] = self.headers.get("Content-Type", "")
         key = os.environ.get("CHART_API_KEY", "")
         if key:
             header = os.environ.get("CHART_API_KEY_HEADER") or "X-API-Key"
@@ -91,7 +114,7 @@ class Handler(SimpleHTTPRequestHandler):
 
         # The upload is passed on exactly as received.
         try:
-            request = urllib.request.Request(api_url, data=body, headers=headers, method="POST")
+            request = urllib.request.Request(url, data=body, headers=headers, method=method)
             with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
                 status, answer = response.status, response.read()
         except urllib.error.HTTPError as error:
@@ -99,7 +122,7 @@ class Handler(SimpleHTTPRequestHandler):
             status, answer = (error.code if error.code >= 400 else 502), b"{}"
             # Pass on the explanation ("detail") only for problems with the upload,
             # so internal errors are not shown to visitors.
-            if status in (400, 413, 415, 422):
+            if status in (400, 404, 413, 415, 422):
                 try:
                     answer = error.read(MAX_ERROR_BYTES)
                 except OSError:
