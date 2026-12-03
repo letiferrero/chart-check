@@ -1,8 +1,8 @@
 """Finds the trained models in the Google Cloud Storage bucket and loads them.
 
 MODELS_BUCKET points to the folder of the bucket that holds the models, e.g.
-gs://charts_project/data-chart-check/models/. Every .keras file under it is a
-model. Its name is its folder, or the file name when a folder holds several.
+gs://charts_project/data-chart-check/models/. Every .keras (Keras) or .pt
+(PyTorch) file under it is a model. Its name is its folder, or the file name when a folder holds several.
 
 A model is downloaded the first time it is used and kept in MODELS_CACHE_DIR,
 so later starts do not download it again.
@@ -14,7 +14,7 @@ import time
 from collections import OrderedDict
 from pathlib import Path, PurePosixPath
 
-from chart_check.api.predictor import ChartModel
+from chart_check.api.predictor import MODEL_SUFFIXES, load_model
 
 DEFAULT_CACHE_DIR = Path("models/cache")
 LIST_TTL_SECONDS = 60
@@ -43,13 +43,14 @@ def split_gs_uri(uri):
 
 
 def name_models(paths, prefix):
-    """Give every .keras path under prefix a short, unique name.
+    """Give every model file under prefix a short, unique name.
 
     paths are object names in the bucket. Returns {name: path}, sorted by name.
     """
     by_folder = {}
     for path in paths:
-        if not path.endswith(".keras"):
+        # Notebook autosaves are copies, not models of their own.
+        if not path.endswith(MODEL_SUFFIXES) or ".ipynb_checkpoints/" in path:
             continue
         relative = PurePosixPath(path[len(prefix):])
         by_folder.setdefault(str(relative.parent), []).append(path)
@@ -98,13 +99,13 @@ def load_gs_model(uri, cache_dir=None):
     """Load a model from a full gs://bucket/path/file.keras address."""
     bucket, path = uri[len("gs://"):].split("/", 1)
     local = download(bucket, path, cache_dir or os.environ.get("MODELS_CACHE_DIR") or DEFAULT_CACHE_DIR)
-    return ChartModel(local)
+    return load_model(local)
 
 
 class ModelStore:
     """The models of one bucket folder, downloaded and loaded on demand."""
 
-    def __init__(self, uri, cache_dir=DEFAULT_CACHE_DIR, client_factory=_client, loader=ChartModel):
+    def __init__(self, uri, cache_dir=DEFAULT_CACHE_DIR, client_factory=_client, loader=load_model):
         self.bucket, self.prefix = split_gs_uri(uri)
         self.cache_dir = Path(cache_dir)
         self._client_factory = client_factory

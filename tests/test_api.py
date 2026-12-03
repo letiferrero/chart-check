@@ -180,7 +180,7 @@ def test_predict_uses_the_model(monkeypatch):
 
 def test_default_model_is_used_without_model_path(monkeypatch, tmp_path):
     monkeypatch.delenv("MODEL_PATH")
-    monkeypatch.setattr(main, "ChartModel", lambda path: FakeModel([0.1] * 12))
+    monkeypatch.setattr(main, "load_model", lambda path: FakeModel([0.1] * 12))
 
     # No file in models/: the mock.
     monkeypatch.setattr(main, "DEFAULT_MODEL_PATH", tmp_path / "missing.keras")
@@ -347,6 +347,59 @@ def test_predict_with_bucket_model(monkeypatch, tmp_path):
         files={"file": ("chart.png", create_image(), "image/png")},
     )
     assert response.json()["is_mock"] is True
+
+
+def test_name_models_includes_pytorch_and_skips_checkpoints():
+    folder = PREFIX + "efficientnet_b0_misviz/"
+    names = name_models(
+        [
+            folder + "best_efficientnet_dual.pt",
+            folder + "history.csv",
+            folder + ".ipynb_checkpoints/best_efficientnet_dual-checkpoint.pt",
+        ],
+        PREFIX,
+    )
+    assert names == {"efficientnet_b0_misviz": folder + "best_efficientnet_dual.pt"}
+
+
+def test_pytorch_model(tmp_path):
+    torch = pytest.importorskip("torch")
+    from chart_check.api.predictor import TorchChartModel, load_model
+
+    # A file with the right architecture and freshly initialized weights.
+    path = tmp_path / "dual.pt"
+    torch.save(_dual_head_state(torch), path)
+
+    model = load_model(path)
+    assert isinstance(model, TorchChartModel)
+    assert model.version == "dual"
+
+    scores = model.scores(Image.new("RGBA", (300, 120), (0, 0, 0, 0)))
+    assert len(scores) == len(ISSUE_LABELS)
+    assert all(0 <= score <= 1 for score in scores)
+    PredictionResponse(**build_response(scores, model.version))
+
+
+def _dual_head_state(torch):
+    """The weights of the architecture TorchChartModel expects."""
+    from torch import nn
+    from torchvision.models import efficientnet_b0
+
+    model = nn.Module()
+    model.features = efficientnet_b0(weights=None).features
+    model.head_binary = nn.Linear(1280, 1)
+    model.head_issues = nn.Linear(1280, 12)
+    return model.state_dict()
+
+
+def test_pytorch_model_with_another_architecture_is_refused(tmp_path):
+    torch = pytest.importorskip("torch")
+    from chart_check.api.predictor import load_model
+
+    path = tmp_path / "other.pt"
+    torch.save({"fc.weight": torch.zeros(12, 10)}, path)
+    with pytest.raises(RuntimeError):
+        load_model(path)
 
 
 def test_cors():

@@ -16,7 +16,7 @@ from chart_check.api.model_store import (
     UnknownModelError,
     load_gs_model,
 )
-from chart_check.api.predictor import ChartModel, build_response
+from chart_check.api.predictor import build_response, load_model
 from chart_check.api.schemas import (
     ErrorResponse,
     ModelsResponse,
@@ -43,7 +43,7 @@ def get_model():
         return None
     if str(path).startswith("gs://"):
         return load_gs_model(str(path))
-    return ChartModel(path)
+    return load_model(path)
 
 
 @lru_cache(maxsize=1)
@@ -150,11 +150,14 @@ async def choose_model(name):
         raise HTTPException(status_code=503, detail="The model cannot be downloaded.")
     except ValueError as error:  # a model that does not give 12 scores
         raise HTTPException(status_code=500, detail=f"Model {name} cannot be used: {error}")
-    except Exception as error:  # e.g. saved with a newer Keras than ours
+    except Exception as error:  # e.g. a newer Keras, or another architecture
         print(f"Chart Check API: model {name} cannot be loaded: {error}", flush=True)
         raise HTTPException(
             status_code=500,
-            detail=f"Model {name} cannot be loaded by this version of Keras.",
+            detail=(
+                f"Model {name} cannot be loaded: it was saved with a newer "
+                "Keras or has an architecture this API does not know."
+            ),
         )
 
 

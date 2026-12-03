@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from chart_check.preprocessing import ISSUE_LABELS, prepare_image
 
@@ -75,6 +76,74 @@ class ChartModel:
         batch = np.asarray(prepared, dtype=np.float32)[np.newaxis]
         result = np.asarray(self.model(batch, training=False))[0]
         return [float(score) for score in np.clip(result, 0.0, 1.0)]
+
+
+class TorchChartModel:
+    """A PyTorch EfficientNet-B0 with two heads, saved as a state_dict (.pt).
+
+    head_binary says whether the chart is misleading at all; head_issues
+    gives the 12 categories in the order of ISSUE_LABELS. The API reports
+    the 12 issue scores.
+    """
+
+    SIZE = (224, 224)
+    MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)  # ImageNet
+    STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+
+    def __init__(self, path):
+        # Imported here so the API runs without PyTorch when no .pt is used.
+        import torch
+        from torch import nn
+        from torchvision.models import efficientnet_b0
+
+        class DualHead(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.features = efficientnet_b0(weights=None).features
+                self.pool = nn.AdaptiveAvgPool2d(1)
+                self.head_binary = nn.Linear(1280, 1)
+                self.head_issues = nn.Linear(1280, len(ISSUE_LABELS))
+
+            def forward(self, x):
+                x = self.pool(self.features(x)).flatten(1)
+                return self.head_binary(x), self.head_issues(x)
+
+        path = Path(path)
+        self.version = path.stem
+        self._torch = torch
+        self.model = DualHead()
+        # weights_only refuses files that would run arbitrary code when loaded.
+        # strict fails if the file does not have exactly this architecture.
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        self.model.load_state_dict(state, strict=True)
+        self.model.eval()
+
+    def prepare(self, image):
+        """Same preparation as in training: white background, stretched to 224x224."""
+        rgba = image.convert("RGBA")
+        background = Image.new("RGBA", rgba.size, "white")
+        rgb = Image.alpha_composite(background, rgba).convert("RGB")
+        resized = rgb.resize(self.SIZE, Image.Resampling.BILINEAR)
+        array = (np.asarray(resized, dtype=np.float32) / 255.0 - self.MEAN) / self.STD
+        return array.transpose(2, 0, 1)  # channels first
+
+    def scores(self, image):
+        """Return the 12 scores for a PIL image, in the order of ISSUE_LABELS."""
+        torch = self._torch
+        batch = torch.from_numpy(self.prepare(image))[None]
+        with torch.no_grad():
+            _, issues = self.model(batch)
+        return [float(score) for score in torch.sigmoid(issues)[0]]
+
+
+MODEL_SUFFIXES = (".keras", ".pt")
+
+
+def load_model(path):
+    """Load a .keras (Keras) or .pt (PyTorch) model file."""
+    if Path(path).suffix == ".pt":
+        return TorchChartModel(path)
+    return ChartModel(path)
 
 
 def build_response(scores, model_version):
