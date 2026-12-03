@@ -8,6 +8,15 @@ services:
     build: .
     environment:
       PORT: "8001"
+      # Optional: the model used when a request names none, e.g.
+      # MODEL_PATH=gs://charts_project/data-chart-check/models/cnn_from_scratch/cnn_from_scratch_best.keras
+      MODEL_PATH: ${MODEL_PATH:-}
+    volumes:
+      # Your Google login, to read the bucket. Run once on this computer:
+      #   gcloud auth application-default login
+      - ${GCLOUD_CONFIG_DIR:-~/.config/gcloud}:/home/app/.config/gcloud:ro
+      # Downloaded models survive a restart of the container.
+      - model-cache:/app/models/cache
     ports:
       - "127.0.0.1:8081:8001"
     healthcheck:
@@ -27,8 +36,12 @@ services:
     environment:
       PORT: "80"
       CHART_API_URL: "http://backend:8001/predict"
+      CHART_MODELS_URL: "http://backend:8001/models"
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
       backend:
         condition: service_healthy
+
+volumes:
+  model-cache:

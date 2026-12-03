@@ -5,7 +5,6 @@
 !uv.lock
 !README.md
 !src
-!models/model_multilabel_test.keras
 **/__pycache__
 **/.env
 **/.env.*

@@ -22,12 +22,15 @@ FROM python:3.12-slim
 RUN useradd --create-home app
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
-COPY models/model_multilabel_test.keras /app/models/
+# The models are not in the image: they are downloaded from the bucket
+# (MODELS_BUCKET) into this folder the first time they are used.
+RUN mkdir -p /app/models/cache && chown -R app /app/models
 
 # Hosts such as Cloud Run replace PORT with their own value.
-# Without MODEL_PATH the API returns the mock instead.
+# Without MODEL_PATH, a request that names no model gets the mock.
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001 \
-    MODEL_PATH=/app/models/model_multilabel_test.keras \
+    MODELS_BUCKET=gs://charts_project/data-chart-check/models/ \
+    MODELS_CACHE_DIR=/app/models/cache \
     TF_CPP_MIN_LOG_LEVEL=2
 
 USER app
