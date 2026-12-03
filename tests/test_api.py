@@ -28,6 +28,7 @@ def use_mock(monkeypatch):
     """Run every test with the mock, unless the test sets a model itself."""
     monkeypatch.setenv("MODEL_PATH", "")  # empty: mock, even if models/ has a file
     monkeypatch.delenv("MODELS_BUCKET", raising=False)  # no bucket unless a test sets one
+    monkeypatch.delenv("DEFAULT_MODEL", raising=False)
     get_model.cache_clear()
     get_store.cache_clear()
     yield
@@ -347,6 +348,37 @@ def test_predict_with_bucket_model(monkeypatch, tmp_path):
         files={"file": ("chart.png", create_image(), "image/png")},
     )
     assert response.json()["is_mock"] is True
+
+
+def test_default_model_from_bucket(monkeypatch, tmp_path):
+    store = fake_store(tmp_path)
+    monkeypatch.setattr(main, "get_store", lambda: store)
+    monkeypatch.setenv("DEFAULT_MODEL", "cnn_from_scratch")
+    get_model.cache_clear()
+
+    assert client.get("/models").json()["default"] == "cnn_from_scratch"
+    response = client.post(
+        "/predict",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.json()["model_version"] == "cnn_from_scratch"
+
+
+def test_default_model_falls_back_to_mock(monkeypatch, tmp_path):
+    class BrokenClient(FakeClient):
+        def list_blobs(self, bucket, prefix):
+            raise OSError("no credentials")
+
+    monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path, BrokenClient()))
+    for name in ["cnn_from_scratch", "missing"]:
+        monkeypatch.setenv("DEFAULT_MODEL", name)
+        get_model.cache_clear()
+        assert get_model() is None
+
+    # A name that is not in the bucket, with a bucket that works.
+    monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path))
+    get_model.cache_clear()
+    assert get_model() is None
 
 
 def test_name_models_includes_pytorch_and_skips_checkpoints():

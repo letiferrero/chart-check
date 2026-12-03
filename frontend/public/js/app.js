@@ -275,10 +275,13 @@ window.addEventListener("drop", (event) => {
 // ---------- First load ----------
 
 // The model list is shown only when the API offers models to choose from.
-fetchModels().then((names) => {
+// The API's default model is chosen at first.
+fetchModels().then(({ names, default: defaultName }) => {
   if (names.length === 0) return;
   const select = get("model-select");
-  select.replaceChildren(...names.map((name) => new Option(name, name)));
+  select.replaceChildren(
+    ...names.map((name) => new Option(name, name, false, name === defaultName))
+  );
   get("model-choice").hidden = false;
 });
 

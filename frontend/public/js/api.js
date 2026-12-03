@@ -102,16 +102,19 @@ function errorFromStatus(status, body) {
 
 // ---------- Sending the chart ----------
 
-// The names of the models the API offers, or [] if it offers none or cannot say.
+// The models the API offers and its default one: { names: [...], default: name or null }.
+// names is [] if the API offers none or cannot say.
 async function fetchModels() {
-  if (CONFIG.USE_MOCK) return [];
+  const none = { names: [], default: null };
+  if (CONFIG.USE_MOCK) return none;
   try {
     const response = await fetch(CONFIG.MODELS_URL);
-    if (!response.ok) return [];
+    if (!response.ok) return none;
     const body = await response.json();
-    return Array.isArray(body.models) ? body.models.filter((name) => typeof name === "string") : [];
+    const names = Array.isArray(body.models) ? body.models.filter((name) => typeof name === "string") : [];
+    return { names, default: typeof body.default === "string" ? body.default : null };
   } catch {
-    return [];
+    return none;
   }
 }
 

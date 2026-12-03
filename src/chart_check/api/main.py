@@ -32,10 +32,26 @@ DEFAULT_MODEL_PATH = Path("models/model_multilabel_test.keras")
 def get_model():
     """Return the model used when a request names none, or None for the mock.
 
-    MODEL_PATH chooses the file: a local path or a gs://bucket/.../file.keras
-    address. Without it, the default file in models/ is used when it exists.
-    MODEL_PATH set to nothing forces the mock.
+    DEFAULT_MODEL names a model of the bucket (see GET /models). If the bucket
+    cannot be read, the API still starts, with the mock.
+
+    Otherwise MODEL_PATH chooses the file: a local path or a
+    gs://bucket/.../file.keras address. Without it, the default file in
+    models/ is used when it exists. MODEL_PATH set to nothing forces the mock.
     """
+    name = os.environ.get("DEFAULT_MODEL")
+    store = get_store()
+    if name and store is not None:
+        try:
+            return store.get(name)
+        except ModelStoreError as error:
+            print(f"Chart Check API: {error}", flush=True)
+            print("Chart Check API: the bucket cannot be read, using the mock.", flush=True)
+            return None
+        except UnknownModelError:
+            print(f"Chart Check API: DEFAULT_MODEL {name} is not in the bucket, using the mock.", flush=True)
+            return None
+
     path = os.environ.get("MODEL_PATH")
     if path is None and DEFAULT_MODEL_PATH.exists():
         path = DEFAULT_MODEL_PATH

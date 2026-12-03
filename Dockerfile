@@ -27,9 +27,11 @@ COPY --from=builder /app/.venv /app/.venv
 RUN mkdir -p /app/models/cache && chown -R app /app/models
 
 # Hosts such as Cloud Run replace PORT with their own value.
-# Without MODEL_PATH, a request that names no model gets the mock.
+# DEFAULT_MODEL is used when a request names no model; without access to
+# the bucket the API answers with the mock instead.
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001 \
     MODELS_BUCKET=gs://charts_project/data-chart-check/models/ \
+    DEFAULT_MODEL=efficientnet_b0_misviz_1708_396_500_cpu \
     MODELS_CACHE_DIR=/app/models/cache \
     TF_CPP_MIN_LOG_LEVEL=2
 
