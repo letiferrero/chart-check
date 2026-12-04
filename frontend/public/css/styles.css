@@ -187,3 +187,6 @@ nav a[aria-current] { color: var(--ink); border-bottom-color: var(--flag); }
   .issue-head { grid-template-columns: 56px minmax(0, 1fr) auto; }
   .steps { gap: 20px; }
 }
+
+/* Advisory only: remains beside the original chart after continuing. */
+.notice-quality { background: #fff6db; border: 1px solid #d6ad45; color: #604709; }
