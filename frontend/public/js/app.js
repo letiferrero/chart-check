@@ -8,6 +8,8 @@ const chartPane = document.querySelector(".chart-pane");
 let currentFile = null;      // the original file, sent to the API unchanged
 let previewUrl = null;       // temporary address used to show the preview
 let activeRequest = null;    // AbortController while an analysis is running
+let currentQuality = null;
+let qualityAcknowledged = false;
 let latestSelection = 0;     // lets us ignore an older file that loads late
 
 // ---------- Showing things ----------
@@ -76,16 +78,6 @@ async function findFileProblem(file) {
   return "";
 }
 
-// Checks that the browser can actually open the image.
-function canOpenImage(url) {
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve(true);
-    image.onerror = () => resolve(false);
-    image.src = url;
-  });
-}
-
 async function selectFiles(files) {
   if (activeRequest || files.length === 0) return;
   const selection = ++latestSelection;
@@ -104,8 +96,9 @@ async function selectFiles(files) {
   }
 
   const url = URL.createObjectURL(file);
-  const opens = await canOpenImage(url);
-  if (selection !== latestSelection || !opens) {
+  let quality = null;
+  try { quality = await inspectImageQuality(url); } catch {}
+  if (selection !== latestSelection || !quality) {
     URL.revokeObjectURL(url);
     if (selection === latestSelection) {
       showFileError("This image appears to be damaged and could not be opened. Choose another one.");
@@ -116,7 +109,20 @@ async function selectFiles(files) {
   // The file is fine: it replaces the previous chart and its results.
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = file;
+  currentQuality = quality;
+  qualityAcknowledged = false;
   previewUrl = url;
+  const qualityText = quality.needsConfirmation
+    ? "Potential image-quality issue: " + quality.issues.join(" ") +
+      " Predictions may be less reliable. The image will not be enhanced."
+    : "";
+  get("quality-notice").textContent = qualityText;
+  get("quality-notice").hidden = !qualityText;
+  get("quality-reasons").replaceChildren(...quality.issues.map((reason) => {
+    const item = document.createElement("li");
+    item.textContent = reason;
+    return item;
+  }));
   showFileError("");
   get("preview-image").src = url;
   get("file-name").textContent = file.name;
@@ -130,6 +136,11 @@ function reset() {
   latestSelection++;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = null;
+  currentQuality = null;
+  qualityAcknowledged = false;
+  get("quality-notice").hidden = true;
+  get("quality-notice").textContent = "";
+  get("quality-reasons").replaceChildren();
   previewUrl = null;
   get("preview-image").removeAttribute("src");
   get("preview").hidden = true;
@@ -143,6 +154,10 @@ function reset() {
 
 async function analyze() {
   if (!currentFile || activeRequest) return;
+  if (currentQuality?.needsConfirmation && !qualityAcknowledged) {
+    showPanel("quality");
+    return;  // No API request until the visitor chooses Continue anyway.
+  }
 
   latestSelection++;   // drop any file still being checked
   activeRequest = new AbortController();
@@ -274,7 +289,7 @@ function showAnalysisError(error) {
 
 // ---------- Buttons and drag & drop ----------
 
-for (const id of ["choose-button", "replace-button", "error-replace-button"]) {
+for (const id of ["choose-button", "replace-button", "error-replace-button", "quality-replace-button"]) {
   get(id).addEventListener("click", () => fileInput.click());
 }
 fileInput.addEventListener("change", () => {
@@ -285,6 +300,12 @@ fileInput.addEventListener("change", () => {
 get("reset-button").addEventListener("click", reset);
 get("another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
+get("quality-continue-button").addEventListener("click", () => {
+  if (!currentFile || activeRequest) return;
+  qualityAcknowledged = true;  // Applies only to this selected file.
+  analyze();
+});
+get("quality-back-button").addEventListener("click", () => showPanel("ready"));
 get("retry-button").addEventListener("click", analyze);
 get("cancel-button").addEventListener("click", () => activeRequest?.abort());
 
