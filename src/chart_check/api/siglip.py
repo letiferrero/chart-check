@@ -98,7 +98,8 @@ class SiglipChartModel:
         binary_score, scores = self.predict(image)
         result = build_response(scores, self.version)
         positive = binary_score >= 0.5
-        result.update(binary_score=binary_score, is_misleading=positive)
+        result.update(binary_score=binary_score, is_misleading=positive,
+                      category_score_type="conditional_on_misleading")
         ranked = sorted(range(12), key=lambda index: scores[index], reverse=True)
         result["top_categories"] = (
             [result["issue_scores"][index] for index in ranked[:2]] if positive else []

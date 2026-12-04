@@ -116,16 +116,21 @@
             <span>Experimental model score <strong id="verdict-score"></strong></span>
           </div>
           <div class="all-scores top-categories" id="top-categories" hidden>
-            <h3>Top-ranked categories</h3>
-            <p>The two categories the model ranked highest. A ranking, not two confirmed issues.</p>
+            <h3>Below-threshold category suggestions</h3>
+            <p>No category reached its threshold. These are only the two highest-ranked suggestions, not assigned issues.</p>
             <ul id="top-category-list"></ul>
           </div>
           <ul class="issues" id="issues"></ul>
-          <div class="all-scores">
+          <div class="all-scores" id="category-scores-panel">
             <h3>All experimental model scores</h3>
-            <p>Each score is independent, so they do not add up to 1. They are not calibrated probabilities.</p>
+            <p id="category-score-explanation">Each score is independent and is not a calibrated probability.</p>
             <ul id="all-scores"></ul>
           </div>
+          <details class="all-scores" id="inactive-category-scores" hidden>
+            <summary>Raw category scores — not applied</summary>
+            <p id="inactive-score-explanation"></p>
+            <ul id="inactive-score-list"></ul>
+          </details>
           <div class="disclaimer">
             <p id="api-disclaimer"></p>
             <p>
