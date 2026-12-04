@@ -11,6 +11,9 @@ services:
       # Optional: a model file used instead of DEFAULT_MODEL (see Dockerfile), e.g.
       # MODEL_PATH=https://storage.googleapis.com/charts_models/efficientnet_b0_misviz_1708_396_500_cpu/best_efficientnet_dual.pt
       MODEL_PATH: ${MODEL_PATH:-}
+      # Optional: the chart gate (docs/gate.md), e.g.
+      # CHART_GATE_PATH=https://storage.googleapis.com/charts_models/gate/gate.npz
+      CHART_GATE_PATH: ${CHART_GATE_PATH:-}
     volumes:
       # Optional: your Google login, only needed for private buckets.
       # The models bucket (charts_models) is public. To log in:

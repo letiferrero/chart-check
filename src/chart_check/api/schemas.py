@@ -47,18 +47,28 @@ class Warning(IssueScore):
 class PredictionResponse(BaseModel):
     model_version: str
     is_mock: bool
-    issue_scores: list[IssueScore] = Field(
-        min_length=12,
-        max_length=12,
-    )
+    # 12 scores, or none at all when the chart gate rejected the upload
+    # (checked in validate_categories).
+    issue_scores: list[IssueScore] = Field(max_length=12)
     warnings: list[Warning]
     disclaimer: str
     binary_score: float | None = Field(default=None, ge=0, le=1)
     is_misleading: bool | None = None
     top_categories: list[IssueScore] | None = Field(default=None, max_length=2)
+    # Chart gate (docs/gate.md). Absent when the gate is off.
+    is_chart: bool | None = None
+    chart_score: float | None = Field(default=None, ge=0, le=1)
+    gate_version: str | None = None
+    message: str | None = None
 
     @model_validator(mode="after")
     def validate_categories(self):
+        if self.is_chart is False:
+            # Not a chart: nothing was classified, so no score may be shown.
+            if self.issue_scores or self.warnings or self.top_categories or self.is_misleading is not None:
+                raise ValueError("A rejected upload has no issue scores.")
+            return self
+
         categories = [
             issue.category for issue in self.issue_scores
         ]
