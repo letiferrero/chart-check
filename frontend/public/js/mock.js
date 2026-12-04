@@ -48,6 +48,7 @@ const NO_WARNINGS_MOCK = {
 // A SigLIP-style response: binary decision plus the two top-ranked categories.
 const BINARY_MOCK = {
   ...CONTRACT_MOCK,
+  category_score_type: "conditional_on_misleading",
   binary_score: 0.91,
   is_misleading: true,
   top_categories: [CONTRACT_MOCK.issue_scores[11], CONTRACT_MOCK.issue_scores[10]],
@@ -56,6 +57,7 @@ const BINARY_MOCK = {
 // Negative binary decision: no warnings and no top categories, whatever the scores.
 const BINARY_NEGATIVE_MOCK = {
   ...CONTRACT_MOCK,
+  category_score_type: "conditional_on_misleading",
   binary_score: 0.12,
   is_misleading: false,
   top_categories: [],

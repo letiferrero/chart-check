@@ -172,7 +172,7 @@ def load_model(path):
 def build_response(scores, model_version):
     """Build the /predict answer described in the API contract."""
     issue_scores = [
-        {"category": category, "score": round(score, 4)}
+        {"category": category, "score": float(score)}
         for category, score in zip(ISSUE_LABELS, scores, strict=True)
     ]
 
