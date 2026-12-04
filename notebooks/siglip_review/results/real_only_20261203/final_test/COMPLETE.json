@@ -1,0 +1,13 @@
+{
+  "test_images": 500,
+  "checkpoint_sha256": {
+    "head_warmup_binary": "6d9e5ac11cce4bd664bd3f1dfb89543d48d68da103a4d936d56eff9063cd69cc",
+    "head_warmup_categories": "4f44d4f031f7b6da3eecddae9ec41374f1a3dfc2c3b523a43f3b9f98c22075f3",
+    "finetuned_last_two_binary": "fbbd9e4eaa800b4d0d75ed1ed26e85820cac33623655b531a10a06fbd37c1430",
+    "finetuned_last_two_categories": "da771c255a5ca5a43d31f826140dbe8be7b79139d5e146e22b907f9036b78633"
+  },
+  "split_sha256": "b05e23f8622f5350b5986bcf317a88ab764efddd084efa27290fdc7a4936b4fb",
+  "selection": "validation only; binary and category-selected checkpoints labeled separately",
+  "previous_test_repurposed": true,
+  "test_used_for_tuning": false
+}

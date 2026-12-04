@@ -1,0 +1,84 @@
+{
+  "mode": "frozen",
+  "batch_size": 256,
+  "gradient_accumulation": 1,
+  "learning_rate_heads": 0.001,
+  "max_epochs": 50,
+  "seed": 42,
+  "patience": 20,
+  "weight_decay": 0.0001,
+  "selection_metric": "real_validation.binary.macro_f1",
+  "thresholds": 0.5,
+  "category_loss": "BCE on true misleading training images only",
+  "category_positive_weights": [
+    5.225973129272461,
+    3.7474565505981445,
+    4.297651767730713,
+    3.864176034927368,
+    2.495809316635132,
+    5.140546798706055,
+    7.151832103729248,
+    5.3620758056640625,
+    1.6965707540512085,
+    2.0285563468933105,
+    3.1619677543640137,
+    8.988655090332031
+  ],
+  "category_order": [
+    "3d",
+    "discretized continuous variable",
+    "dual axis",
+    "inappropriate axis range",
+    "inappropriate item order",
+    "inappropriate use of line chart",
+    "inappropriate use of pie chart",
+    "inconsistent binning size",
+    "inconsistent tick intervals",
+    "inverted axis",
+    "misrepresentation",
+    "truncated axis"
+  ],
+  "protocol_sha256": "69f0be68baf9118e1843c6d3449f4eea7224e7f399484dfa7102dfd9c5766a2a",
+  "base_extraction_config": {
+    "encoder_frozen": true,
+    "feature_dimension": 768,
+    "feature_dtype": "float32",
+    "feature_output": "pooler_output",
+    "model_id": "google/siglip-base-patch16-384",
+    "model_revision": null,
+    "processor": {
+      "do_convert_rgb": true,
+      "do_normalize": true,
+      "do_rescale": true,
+      "do_resize": true,
+      "image_mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "image_processor_type": "SiglipImageProcessor",
+      "image_std": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "resample": 3,
+      "rescale_factor": 0.00392156862745098,
+      "size": {
+        "height": 384,
+        "width": 384
+      }
+    },
+    "torch_version": "2.14.1+cu130",
+    "transformers_version": "5.22.1",
+    "transparency": "Composite onto white before official processing"
+  },
+  "torch_version": "2.6.0+cu124",
+  "cudnn_enabled": false,
+  "started_at_unix": 1796214922.334445,
+  "test_used_for_selection": false,
+  "validation_domains_during_training": [
+    "real_validation"
+  ],
+  "synthetic_validation_is_diagnostic_not_selection": true
+}

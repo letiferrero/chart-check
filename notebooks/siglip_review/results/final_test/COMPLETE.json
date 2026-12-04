@@ -1,0 +1,10 @@
+{
+  "checkpoint_hashes": {
+    "frozen": "cc9dec91726800856e457f892574d20da91e0856e50660f481eed3c465326a51",
+    "finetuned": "0f23ffdda58fc4ec698ac0306e1a0cfe57feaac5763d366c59a62836436be227"
+  },
+  "test_images": 2077,
+  "protocol_sha256": "69f0be68baf9118e1843c6d3449f4eea7224e7f399484dfa7102dfd9c5766a2a",
+  "test_used_for_tuning": false,
+  "completed_at_unix": 1796253875.5736225
+}
