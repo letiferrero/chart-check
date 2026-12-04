@@ -1,0 +1,14 @@
+{
+  "frozen": {
+    "binary_macro_f1": 0.6107638873800078,
+    "binary_accuracy": 0.6677900818488204,
+    "category_macro_f1": 0.2128807648637254,
+    "category_hit_at_1": 0.24913254684247052
+  },
+  "finetuned": {
+    "binary_macro_f1": 0.6364818209128074,
+    "binary_accuracy": 0.7096774193548387,
+    "category_macro_f1": 0.2159344635391617,
+    "category_hit_at_1": 0.22692574600971546
+  }
+}

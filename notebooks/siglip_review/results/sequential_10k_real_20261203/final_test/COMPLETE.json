@@ -1,0 +1,13 @@
+{
+  "test_images": 500,
+  "checkpoint_sha256": {
+    "binary": "c36f896ce255a762dc563f835f213c48c4fb821d4a39942a6861d63512277b70",
+    "categories": "9ac81abfc53cd75affd69e7f53fb86a3ccf554b1880c77dcbd51f7ce36aa4b99"
+  },
+  "protocol_hashes": {
+    "synthetic_sha256": "89d9310cf540f18fc3bb9f69b2076c08e7e50846816a54e58e4ca894cc7d3bcf",
+    "real_split_sha256": "b05e23f8622f5350b5986bcf317a88ab764efddd084efa27290fdc7a4936b4fb"
+  },
+  "checkpoint_selection": "stage-2 real validation only; binary and category selections separate",
+  "test_used_for_tuning": false
+}
