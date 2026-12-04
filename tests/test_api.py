@@ -703,6 +703,43 @@ def test_name_models_includes_pytorch_and_skips_checkpoints():
     assert names == {"efficientnet_b0_misviz": folder + "best_efficientnet_dual.pt"}
 
 
+def test_model_in_deployment_folder_is_named_after_the_folder_above():
+    path = PREFIX + "models/efficientnet_b0_keras_synth10k_to_real/deployment/misleader_model.keras"
+    names = name_models([path], PREFIX)
+    assert names == {"efficientnet_b0_keras_synth10k_to_real": path}
+
+
+def test_keras_model_with_binary_and_issues_heads(tmp_path):
+    keras = pytest.importorskip("keras")
+    from chart_check.api.predictor import load_model
+
+    image = keras.Input((224, 224, 3), name="image")
+    pooled = keras.layers.GlobalAveragePooling2D()(image)
+    binary = keras.layers.Dense(1, activation="sigmoid", name="binary")(pooled)
+    issues = keras.layers.Dense(len(ISSUE_LABELS), activation="sigmoid", name="issues")(pooled)
+    path = tmp_path / "two_heads.keras"
+    keras.Model(image, [binary, issues]).save(path)
+
+    scores = load_model(path).scores(Image.new("RGB", (300, 120), "white"))
+    assert len(scores) == len(ISSUE_LABELS)
+    assert all(0.0 <= score <= 1.0 for score in scores)
+
+
+def test_keras_model_with_two_heads_but_no_issues_head_is_refused(tmp_path):
+    keras = pytest.importorskip("keras")
+    from chart_check.api.predictor import load_model
+
+    image = keras.Input((224, 224, 3))
+    pooled = keras.layers.GlobalAveragePooling2D()(image)
+    first = keras.layers.Dense(1, name="first")(pooled)
+    second = keras.layers.Dense(len(ISSUE_LABELS), name="second")(pooled)
+    path = tmp_path / "unnamed.keras"
+    keras.Model(image, [first, second]).save(path)
+
+    with pytest.raises(ValueError, match="issues"):
+        load_model(path)
+
+
 def test_pytorch_model(tmp_path):
     torch = pytest.importorskip("torch")
     from chart_check.api.predictor import TorchChartModel, load_model

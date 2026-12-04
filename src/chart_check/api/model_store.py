@@ -32,6 +32,7 @@ MAX_LOADED_MODELS = int(os.environ.get("MAX_LOADED_MODELS", "3"))
 # in the SUPPORTED_MODELS variable, comma separated) once it has been checked.
 DEFAULT_SUPPORTED_MODELS = (
     "efficientnet_b0_frozen_best",
+    "efficientnet_b0_keras_synth10k_to_real",
     "efficientnet_b0_misviz_1708_396_500_cpu",
     "efficientnet_b0_train_small_multilabel",
 )
@@ -65,6 +66,20 @@ def split_gs_uri(uri):
     return bucket, prefix
 
 
+# Folders that say how a model was saved, not which model it is: the model in
+# .../efficientnet_b0_keras_synth10k_to_real/deployment/ is named after the
+# folder above.
+GENERIC_FOLDERS = frozenset({"deployment"})
+
+
+def folder_name(folder):
+    """The name of the folder that says which model it holds."""
+    folder = PurePosixPath(folder)
+    while folder.name in GENERIC_FOLDERS and folder.parent.name:
+        folder = folder.parent
+    return folder.name
+
+
 def name_models(paths, prefix):
     """Give every model file under prefix a short, unique name.
 
@@ -83,7 +98,7 @@ def name_models(paths, prefix):
         for path in files:
             stem = PurePosixPath(path).stem
             # One model in its own folder: the folder says what it is.
-            name = PurePosixPath(folder).name if folder != "." and len(files) == 1 else stem
+            name = folder_name(folder) if folder != "." and len(files) == 1 else stem
             if name in names:  # same file name in two folders
                 name = f"{folder}/{stem}"
             names[name] = path
@@ -160,7 +175,7 @@ def _cache_dir(cache_dir):
 def _named_after_folder(model, path):
     """Name a model after its folder, as GET /models does, e.g.
     .../efficientnet_b0_misviz_1708_396_500_cpu/best_efficientnet_dual.pt."""
-    folder = PurePosixPath(path).parent.name
+    folder = folder_name(PurePosixPath(path).parent)
     if folder:
         model.version = folder
     return model
