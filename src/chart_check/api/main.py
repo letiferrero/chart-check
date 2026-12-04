@@ -16,7 +16,7 @@ from chart_check.api.model_store import (
     RemoteModel,
     UnknownModelError,
 )
-from chart_check.api.predictor import build_response, load_model
+from chart_check.api.predictor import load_model, predict_response
 from chart_check.api.schemas import (
     ErrorResponse,
     ModelsResponse,
@@ -203,6 +203,7 @@ async def choose_model(name):
 @app.post(
     "/predict",
     response_model=PredictionResponse,
+    response_model_exclude_none=True,
     responses={
         400: {
             "model": ErrorResponse,
@@ -288,5 +289,4 @@ async def predict(
         )
 
     # Runs in a thread, so the server keeps answering meanwhile.
-    scores = await run_in_threadpool(model.scores, image)
-    return build_response(scores, model.version)
+    return await run_in_threadpool(predict_response, model, image)

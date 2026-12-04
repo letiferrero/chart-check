@@ -144,6 +144,14 @@ MODEL_SUFFIXES = (".keras", ".pt")
 def load_model(path):
     """Load a .keras (Keras) or .pt (PyTorch) model file."""
     if Path(path).suffix == ".pt":
+        import torch
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        if isinstance(state, dict) and "format" in state:
+            from chart_check.api.siglip import FORMAT, SiglipChartModel
+            if state["format"] != FORMAT:
+                raise ValueError("Unsupported model artifact format")
+            return SiglipChartModel(path, payload=state)
+        del state
         return TorchChartModel(path)
     return ChartModel(path)
 
@@ -169,3 +177,10 @@ def build_response(scores, model_version):
         "warnings": warnings,
         "disclaimer": DISCLAIMER,
     }
+
+
+def predict_response(model, image):
+    """Keep legacy responses; dual-output models provide their binary decision."""
+    if hasattr(model, "response"):
+        return model.response(image)
+    return build_response(model.scores(image), model.version)
