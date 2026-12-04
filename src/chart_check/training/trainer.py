@@ -58,6 +58,8 @@ class TrainSettings:
         lr_factor: Learning-rate reduction factor.
         min_lr: Smallest learning rate.
         log_every: Log a progress line every this many batches.
+        keep_last: Keep the final epoch's weights: no early stopping and no
+            learning-rate reduction (the Keras reference protocol).
     """
 
     accumulation: int = 1
@@ -68,6 +70,7 @@ class TrainSettings:
     lr_factor: float = 0.5
     min_lr: float = 1e-7
     log_every: int = 50
+    keep_last: bool = False
 
 
 @dataclass
@@ -186,8 +189,10 @@ class Trainer:
             probabilities = Evaluator.predict(self.model, val_loader, self.device, self.precision)
             scores = Evaluator.quick(val_targets, probabilities)
             score = scores["binary_macro_f1"]
-            improved = score > best + 1e-8
-            scheduler.step(score)
+            # keep_last: every epoch replaces the kept weights, the rate stays constant.
+            improved = self.settings.keep_last or score > best + 1e-8
+            if not self.settings.keep_last:
+                scheduler.step(score)
             if improved:
                 best, best_epoch, stale = score, epoch, 0
                 save_atomic(self._compact(stage, epoch, score, scores), self.stage_dir / "best.pt")

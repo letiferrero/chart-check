@@ -144,7 +144,11 @@ curve splits share none. `team_official` shares 9.
   validation charts only.
 
 The best epoch is chosen on validation binary macro-F1 at threshold 0.5,
-as in the team's runs. Predictions are saved per chart
+as in the team's runs (`--selection best`, the default). The supervisor's
+Keras reference used another protocol: all training charts, every epoch at a
+constant learning rate, the final weights kept. Run it with
+`--selection last --train-on-validation` (validation scores are then only
+logged: those charts trained too). Predictions are saved per chart
 (`predictions_*.parquet`: ids, 13 targets `y_*`, 13 probabilities `p_*`).
 
 ## Comparing runs

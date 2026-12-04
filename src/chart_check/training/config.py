@@ -196,6 +196,15 @@ class ExperimentConfig:
             0 on CPU).
         validation_fold: Which grouped fold of the training charts
             validates (tracks and curve splits).
+        selection: Which weights a stage keeps: ``best`` (the epoch with
+            the best validation binary macro-F1, with early stopping and a
+            learning rate that halves on a plateau: the team's protocol) or
+            ``last`` (every epoch runs at a constant learning rate and the
+            final weights are kept: the Keras reference protocol).
+        train_on_validation: Also train on the validation charts (the
+            Keras reference trained on all 2,077 track 2 charts). The
+            validation scores are then optimistic and only logged; use it
+            with ``selection="last"``.
         data_root: Folder with the Arrow datasets (``real/``,
             ``synth_13855/``, ``synth_all/``).
         runs_root: Folder that receives one sub-folder per run.
@@ -239,6 +248,8 @@ class ExperimentConfig:
     precision: str = "auto"
     num_workers: int | None = None
     validation_fold: int = 0
+    selection: str = "best"
+    train_on_validation: bool = False
     data_root: str = "data/arrow"
     runs_root: str = "runs"
     cache_root: str | None = None
@@ -265,6 +276,11 @@ class ExperimentConfig:
             raise ValueError(f"recipe must be one of {RECIPES}, got {self.recipe!r}")
         if self.split not in SPLITS:
             raise ValueError(f"split must be one of {SPLITS}, got {self.split!r}")
+        if self.selection not in ("best", "last"):
+            raise ValueError(f"selection must be 'best' or 'last', got {self.selection!r}")
+        if self.train_on_validation and self.selection != "last":
+            # Picking an epoch on charts the model trained on would reward overfitting.
+            raise ValueError("train_on_validation needs selection='last'")
         if self.label_version not in LABEL_VERSIONS:
             raise ValueError(f"label_version must be one of {LABEL_VERSIONS}")
         if self.precision not in PRECISIONS:

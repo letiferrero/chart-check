@@ -205,6 +205,13 @@ class Experiment:
             split = SplitParts(split.mode, balanced_subsample(split.train, n, seed),
                                balanced_subsample(split.val, n, seed), balanced_subsample(split.test, n, seed),
                                split.notes + [f"smoke run: about {n} charts per part"])
+        if config.train_on_validation:
+            # Reference protocol: the validation charts train too; their scores are only logged.
+            from datasets import concatenate_datasets
+
+            split = SplitParts(split.mode, concatenate_datasets([split.train, split.val]), split.val, split.test,
+                               split.notes + ["train_on_validation: validation charts also train "
+                                              "(validation scores are optimistic, for logging only)"])
         return split
 
     def _audit(self, split: SplitParts, pool: SyntheticPool | None) -> None:
@@ -260,7 +267,8 @@ class Experiment:
             model, self.gpu.device, precision,
             TrainSettings(accumulation=settings.accumulation, grad_clip=config.grad_clip,
                           weight_decay=config.weight_decay, patience=settings.patience,
-                          lr_patience=config.lr_patience, lr_factor=config.lr_factor),
+                          lr_patience=config.lr_patience, lr_factor=config.lr_factor,
+                          keep_last=config.selection == "last"),
             stage_dir, MultiTaskLoss(pos_weight), config=config.to_dict(),
         )
         result = trainer.fit(stage, train_loader, generator, val_loader, val_sets[0].targets)
@@ -292,7 +300,9 @@ class Experiment:
             "val": evaluator.report(val_y, val_p, val_groups),
             "test": evaluator.report(test_y, test_p, test_groups, val_targets=val_y, val_probabilities=val_p),
             "charts": {"train": len(split.train), "val": len(split.val), "test": len(split.test)},
-            "selection": "best epoch on validation binary macro-F1 at threshold 0.5; test never used to choose",
+            "selection": ("final epoch, constant learning rate" if self.config.selection == "last"
+                          else "best epoch on validation binary macro-F1 at threshold 0.5")
+                         + "; test never used to choose",
         }
 
     # Files ----------------------------------------------------------------------

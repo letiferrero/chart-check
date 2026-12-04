@@ -82,14 +82,15 @@ def _toy_loaders(seed: int):
     return train, generator, val, targets.numpy()
 
 
-def _fit(stage_dir, epochs: int, model_seed: int = 0):
+def _fit(stage_dir, epochs: int, model_seed: int = 0, keep_last: bool = False):
     """Train a small CNN for ``epochs`` epochs in ``stage_dir``."""
     seed_everything(model_seed)
     model = SmallCNN(image_size=32)
     seed_everything(0)
     train, generator, val, val_targets = _toy_loaders(0)
     stage = Stage("real", [DataPart(train.dataset, False)], DataPart(val.dataset, False), epochs, 1e-3, 1e-3)
-    trainer = Trainer(model, "cpu", "fp32", TrainSettings(patience=10), stage_dir, MultiTaskLoss())
+    trainer = Trainer(model, "cpu", "fp32", TrainSettings(patience=10 if not keep_last else 1, keep_last=keep_last), stage_dir,
+                      MultiTaskLoss())
     return trainer.fit(stage, train, generator, val, val_targets)
 
 
@@ -224,3 +225,29 @@ def test_compare_and_ensemble(tiny_arrow, tmp_path):
     metrics = ensemble(tmp_path / "runs", names, "ens")
     assert metrics["members"] == names
     assert "ens" in [r.name for r in RunComparison(tmp_path / "runs").runs()]
+
+
+def test_keep_last_runs_every_epoch_and_keeps_the_final_weights(tmp_path):
+    # patience 1 would stop a "best" run early; keep_last must ignore it.
+    result = _fit(tmp_path / "k", epochs=4, keep_last=True)
+    assert result.epochs_run == 4 and result.best_epoch == 4 and not result.stopped_early
+    best = torch.load(tmp_path / "k" / "best.pt", weights_only=True)
+    last = torch.load(tmp_path / "k" / "last.pt", weights_only=True)
+    for key, value in best["model_state"].items():
+        torch.testing.assert_close(value, last["model_state"][key], rtol=0, atol=0)
+    assert len({row["learning_rates"] for row in last["history"]}) == 1  # constant rate
+
+
+def test_train_on_validation_needs_last_and_adds_the_validation_charts(tiny_arrow, tmp_path):
+    from chart_check.training.experiment import Experiment
+
+    with pytest.raises(ValueError, match="selection='last'"):
+        _config(tiny_arrow, tmp_path, model="cnn", train_on_validation=True)
+    plain = _config(tiny_arrow, tmp_path, model="cnn", recipe="real")
+    reference = _config(tiny_arrow, tmp_path, model="cnn", recipe="real", selection="last", train_on_validation=True)
+    assert plain.run_name != reference.run_name
+    run_dir = Experiment(reference, CPU).run()
+    metrics = json.loads((run_dir / "metrics.json").read_text())
+    split = Experiment(plain, CPU)._split()
+    assert metrics["charts"]["train"] == len(split.train) + len(split.val)
+    assert metrics["selection"].startswith("final epoch")

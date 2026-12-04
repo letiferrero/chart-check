@@ -82,6 +82,11 @@ def _add_experiment(parser: argparse.ArgumentParser) -> None:
                        ("validation-fold", int), ("smoke-charts", int)):
         parser.add_argument(f"--{name}", type=kind, default=None)
     parser.add_argument("--category-pos-weight", action="store_true", help="weight rare issues more")
+    parser.add_argument("--selection", choices=["best", "last"], default=None,
+                        help="best = best validation epoch (default, the team's protocol); "
+                             "last = all epochs at a constant rate, final weights (the Keras reference)")
+    parser.add_argument("--train-on-validation", action="store_true",
+                        help="also train on the validation charts (needs --selection last)")
     parser.add_argument("--no-pretrained", action="store_true", help="random initial weights (tests)")
     parser.add_argument("--smoke", action="store_true", help="a few charts, 1 epoch: test the code on a CPU")
     parser.add_argument("--name", default=None, help="run folder name instead of the automatic one")
@@ -104,6 +109,8 @@ def _config_from_args(args: argparse.Namespace) -> ExperimentConfig:
         values["pretrained"] = False
     if getattr(args, "smoke", False):
         values["smoke"] = True
+    if getattr(args, "train_on_validation", False):
+        values["train_on_validation"] = True
     if getattr(args, "category_pos_weight", False):
         values["category_pos_weight"] = True
     return ExperimentConfig(**values)
