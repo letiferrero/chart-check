@@ -30,11 +30,11 @@ MAX_LOADED_MODELS = int(os.environ.get("MAX_LOADED_MODELS", "3"))
 # The models of the bucket that this API can serve: 12 issue scores, an
 # architecture it knows and a Keras version it can read. Add a name here (or
 # in the SUPPORTED_MODELS variable, comma separated) once it has been checked.
+# efficientnet_b0_frozen_best, efficientnet_b0_misviz_1708_396_500_cpu and
+# efficientnet_b0_train_small_multilabel were removed on 2026-12-04: on the
+# site they did not give useful results.
 DEFAULT_SUPPORTED_MODELS = (
-    "efficientnet_b0_frozen_best",
     "efficientnet_b0_keras_synth10k_to_real",
-    "efficientnet_b0_misviz_1708_396_500_cpu",
-    "efficientnet_b0_train_small_multilabel",
     # Smoke-tested on Cloud Run on 2026-12-04 (see docs/siglip_deployment.md).
     "siglip_sequential_10k_real_binary",
 )

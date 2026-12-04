@@ -341,13 +341,15 @@ def test_store_downloads_each_model_once(tmp_path):
 def test_unsupported_models_are_not_offered(monkeypatch, tmp_path):
     # The default allowlist, with a bucket that also holds models the API
     # cannot serve (binary-only, other architecture, newer Keras).
-    folder = "efficientnet_b0_misviz_1708_396_500_cpu/"
+    folder = "efficientnet_b0_keras_synth10k_to_real/deployment/"
     bucket = FakeClient()
     bucket.objects = {
         "cnn_from_scratch/cnn_from_scratch_best.keras": (1, b"binary"),
         "efficientnet_b0_dual_real/efficientnet_b0_dual_real_best.keras": (1, b"keras 3.15"),
         "siglip_base_224_misviz_1708_396_500_cpu/best_siglip_dual.pt": (1, b"siglip"),
-        folder + "best_efficientnet_dual.pt": (1, b"dual head"),
+        # Removed from the site: it did not give useful results.
+        "efficientnet_b0_misviz_1708_396_500_cpu/best_efficientnet_dual.pt": (1, b"removed"),
+        folder + "model.keras": (1, b"synth10k"),
     }
     store = ModelStore(
         "gs://charts_models/",
@@ -358,9 +360,10 @@ def test_unsupported_models_are_not_offered(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "get_store", lambda: store)
 
     assert client.get("/models").json()["models"] == [
-        "efficientnet_b0_misviz_1708_396_500_cpu"
+        "efficientnet_b0_keras_synth10k_to_real"
     ]
-    for name in ["cnn_from_scratch", "efficientnet_b0_dual_real", "siglip_base_224_misviz_1708_396_500_cpu"]:
+    for name in ["cnn_from_scratch", "efficientnet_b0_dual_real", "siglip_base_224_misviz_1708_396_500_cpu",
+                 "efficientnet_b0_misviz_1708_396_500_cpu"]:
         response = client.post(
             f"/predict?model={name}",
             files={"file": ("chart.png", create_image(), "image/png")},
@@ -375,7 +378,10 @@ def test_supported_models_can_be_set(monkeypatch):
     monkeypatch.setenv("SUPPORTED_MODELS", " a, b ,,")
     assert supported_models() == {"a", "b"}
     monkeypatch.delenv("SUPPORTED_MODELS")
-    assert "efficientnet_b0_misviz_1708_396_500_cpu" in supported_models()
+    assert "efficientnet_b0_keras_synth10k_to_real" in supported_models()
+    for removed in ["efficientnet_b0_frozen_best", "efficientnet_b0_misviz_1708_396_500_cpu",
+                    "efficientnet_b0_train_small_multilabel"]:
+        assert removed not in supported_models()
 
 
 def test_store_reloads_weights_replaced_in_the_bucket(tmp_path):

@@ -83,6 +83,11 @@ nav a[aria-current] { color: var(--ink); border-bottom-color: var(--flag); }
 .intro { max-width: 46rem; margin-bottom: 32px; }
 .intro p { margin-top: 10px; color: var(--muted); font-size: 1.125rem; }
 
+.model-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 24px; padding: 14px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.model-box label { font-weight: 700; }
+.model-box select { min-height: 44px; max-width: 100%; padding: 0 10px; font: inherit; color: inherit; background: var(--surface); border: 1px solid #8fa0b6; border-radius: 6px; }
+.model-box .hint-text { flex-basis: 100%; color: var(--muted); font-size: 0.875rem; }
+
 .workspace { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
 .chart-pane { position: sticky; top: 24px; }
 

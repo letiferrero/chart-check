@@ -39,7 +39,7 @@ RUN mkdir -p /app/models/cache && chown -R app /app/models
 # the bucket the API answers with the mock instead.
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001 \
     MODELS_BUCKET=gs://charts_models/ \
-    DEFAULT_MODEL=efficientnet_b0_misviz_1708_396_500_cpu \
+    DEFAULT_MODEL=efficientnet_b0_keras_synth10k_to_real \
     MODELS_CACHE_DIR=/app/models/cache \
     TF_CPP_MIN_LOG_LEVEL=2     HF_HOME=/app/hf     HF_HUB_OFFLINE=1
 

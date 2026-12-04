@@ -53,6 +53,14 @@
 
     <noscript><p class="notice notice-error">Chart Check needs JavaScript to run. Please enable it and reload the page.</p></noscript>
 
+    <!-- Shown only when the API offers models to choose from (see app.js).
+         It stays on screen, so the same chart can be analyzed with another model. -->
+    <section class="model-box" id="model-choice" aria-label="Model" hidden>
+      <label for="model-select">Model</label>
+      <select id="model-select"><option value="">Default</option></select>
+      <p class="hint-text">Change the model at any time: the chart stays loaded, so you can analyze it again.</p>
+    </section>
+
     <div class="workspace">
       <!-- Left: the chart -->
       <section class="chart-pane" aria-label="Your chart">
@@ -90,12 +98,6 @@
         <div data-panel="ready" hidden>
           <h2 tabindex="-1">Ready to analyze</h2>
           <p>Check that the whole chart is visible, including its axes and labels.</p>
-          <!-- Shown only when the API offers models to choose from (see app.js) -->
-          <p class="model-choice" id="model-choice" hidden>
-            <label>Model
-              <select id="model-select"><option value="">Default</option></select>
-            </label>
-          </p>
           <button type="button" class="button primary" id="analyze-button">Analyze chart</button>
         </div>
 

@@ -40,6 +40,12 @@ function showFileError(message) {
   if (message) box.scrollIntoView({ block: "nearest" });
 }
 
+// Scores are shown between 0.01 and 0.99: the model can never be sure that a
+// chart is (or is not) misleading, so 0.00 and 1.00 would claim too much.
+function formatScore(score) {
+  return Math.min(Math.max(score, 0.01), 0.99).toFixed(2);
+}
+
 function formatSize(bytes) {
   if (bytes < 1000) return `${bytes} B`;
   if (bytes < 1000000) return `${Math.round(bytes / 1000)} KB`;
@@ -198,7 +204,7 @@ function showBinaryDecision(isMisleading, binaryScore, topCategories) {
 
   get("verdict").className = isMisleading ? "verdict positive" : "verdict negative";
   get("verdict-label").textContent = isMisleading ? "Misleading" : "Not misleading";
-  get("verdict-score").textContent = binaryScore.toFixed(2);
+  get("verdict-score").textContent = formatScore(binaryScore);
   get("top-category-list").replaceChildren(
     ...topCategories.map((item) => createScoreRow(item, false))
   );
@@ -210,7 +216,7 @@ function createScoreRow({ category, score }, isFlagged) {
   const name = document.createElement("span");
   const value = document.createElement("span");
   name.textContent = isFlagged ? `${category.name} (flagged)` : category.name;
-  value.textContent = score.toFixed(2);
+  value.textContent = formatScore(score);
   row.className = isFlagged ? "flagged" : "";
   row.append(name, value);
   return row;
@@ -230,7 +236,7 @@ function createWarning({ category, score, explanation: explanationText }) {
   head.className = "issue-head";
   name.textContent = category.name;
   scoreBox.className = "score";
-  scoreValue.textContent = score.toFixed(2);
+  scoreValue.textContent = formatScore(score);
   scoreBox.append("Model score", scoreValue);
   head.append(createDrawing(category), name, scoreBox);
 
@@ -281,6 +287,11 @@ get("another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
 get("retry-button").addEventListener("click", analyze);
 get("cancel-button").addEventListener("click", () => activeRequest?.abort());
+
+// Another model for the same chart: back to "Ready to analyze", chart kept.
+get("model-select").addEventListener("change", () => {
+  if (currentFile && !activeRequest) showPanel("ready");
+});
 
 // Accept drops anywhere, so a missed drop does not leave the page.
 window.addEventListener("dragover", (event) => {
