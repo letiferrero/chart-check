@@ -35,6 +35,8 @@ DEFAULT_SUPPORTED_MODELS = (
     "efficientnet_b0_keras_synth10k_to_real",
     "efficientnet_b0_misviz_1708_396_500_cpu",
     "efficientnet_b0_train_small_multilabel",
+    # Smoke-tested on Cloud Run on 2026-12-04 (see docs/siglip_deployment.md).
+    "siglip_sequential_10k_real_binary",
 )
 
 
