@@ -156,11 +156,12 @@ async function analyze() {
   }
 }
 
-function showResults({ modelVersion, isMock, scores, warnings, disclaimer }) {
+function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, binaryScore, topCategories }) {
   const count = warnings.length;
   const flagged = warnings.map((warning) => warning.category);
 
   get("sample-tag").hidden = !isMock;
+  showBinaryDecision(isMisleading, binaryScore, topCategories);
   get("issues").replaceChildren(...warnings.map(createWarning));
   get("all-scores").replaceChildren(
     ...scores.map((item) => createScoreRow(item, flagged.includes(item.category)))
@@ -168,7 +169,15 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer }) {
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
 
-  if (count === 0) {
+  if (isMisleading !== null) {
+    // The binary decision comes from its own head: never infer it from the warnings.
+    get("results-title").textContent = isMisleading ? "Likely misleading" : "Not flagged as misleading";
+    get("results-summary").textContent = isMisleading
+      ? (count === 0
+        ? "The model flagged the chart as a whole, but no single category reached its threshold."
+        : `The model flagged the chart as a whole, with ${count === 1 ? "1 category warning" : `${count} category warnings`}.`)
+      : "The model did not flag the chart. This does not prove that the chart is correct or free of design issues.";
+  } else if (count === 0) {
     get("results-title").textContent = "No issues flagged";
     get("results-summary").textContent =
       `None of the ${scores.length} categories was flagged. This does not prove that the chart is correct or free of design issues.`;
@@ -178,6 +187,21 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer }) {
       "A score shows how strongly the model responded to a category. It is not a probability.";
   }
   showPanel("results");
+}
+
+// The overall decision and the two top-ranked categories (SigLIP models only).
+function showBinaryDecision(isMisleading, binaryScore, topCategories) {
+  const hasBinary = isMisleading !== null;
+  get("verdict").hidden = !hasBinary;
+  get("top-categories").hidden = !hasBinary || topCategories.length === 0;
+  if (!hasBinary) return;
+
+  get("verdict").className = isMisleading ? "verdict positive" : "verdict negative";
+  get("verdict-label").textContent = isMisleading ? "Misleading" : "Not misleading";
+  get("verdict-score").textContent = binaryScore.toFixed(2);
+  get("top-category-list").replaceChildren(
+    ...topCategories.map((item) => createScoreRow(item, false))
+  );
 }
 
 // One line in the list of all scores.

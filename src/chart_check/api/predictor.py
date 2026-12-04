@@ -61,7 +61,17 @@ class ChartModel:
         # safe_mode refuses files that would run arbitrary code when loaded.
         self.model = keras.saving.load_model(path, compile=False, safe_mode=True)
 
-        outputs = self.model.output_shape[-1]
+        # A model with two heads gives "binary" (misleading at all) and
+        # "issues" (the 12 categories): only "issues" is used.
+        self.output = None
+        if len(self.model.outputs) > 1:
+            if "issues" not in self.model.output_names:
+                raise ValueError(
+                    f"The model has the outputs {self.model.output_names}, "
+                    'but none is called "issues".'
+                )
+            self.output = self.model.output_names.index("issues")
+        outputs = self.model.outputs[self.output or 0].shape[-1]
         if outputs != len(ISSUE_LABELS):
             raise ValueError(
                 f"The model gives {outputs} scores, "
@@ -74,7 +84,10 @@ class ChartModel:
         # because the model normalizes them itself.
         prepared = prepare_image(image)
         batch = np.asarray(prepared, dtype=np.float32)[np.newaxis]
-        result = np.asarray(self.model(batch, training=False))[0]
+        result = self.model(batch, training=False)
+        if self.output is not None:
+            result = result["issues"] if isinstance(result, dict) else result[self.output]
+        result = np.asarray(result)[0]
         return [float(score) for score in np.clip(result, 0.0, 1.0)]
 
 
@@ -144,6 +157,14 @@ MODEL_SUFFIXES = (".keras", ".pt")
 def load_model(path):
     """Load a .keras (Keras) or .pt (PyTorch) model file."""
     if Path(path).suffix == ".pt":
+        import torch
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        if isinstance(state, dict) and "format" in state:
+            from chart_check.api.siglip import FORMAT, SiglipChartModel
+            if state["format"] != FORMAT:
+                raise ValueError("Unsupported model artifact format")
+            return SiglipChartModel(path, payload=state)
+        del state
         return TorchChartModel(path)
     return ChartModel(path)
 
@@ -169,3 +190,10 @@ def build_response(scores, model_version):
         "warnings": warnings,
         "disclaimer": DISCLAIMER,
     }
+
+
+def predict_response(model, image):
+    """Keep legacy responses; dual-output models provide their binary decision."""
+    if hasattr(model, "response"):
+        return model.response(image)
+    return build_response(model.scores(image), model.version)

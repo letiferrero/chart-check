@@ -45,8 +45,27 @@ const NO_WARNINGS_MOCK = {
   warnings: [],
 };
 
+// A SigLIP-style response: binary decision plus the two top-ranked categories.
+const BINARY_MOCK = {
+  ...CONTRACT_MOCK,
+  binary_score: 0.91,
+  is_misleading: true,
+  top_categories: [CONTRACT_MOCK.issue_scores[11], CONTRACT_MOCK.issue_scores[10]],
+};
+
+// Negative binary decision: no warnings and no top categories, whatever the scores.
+const BINARY_NEGATIVE_MOCK = {
+  ...CONTRACT_MOCK,
+  binary_score: 0.12,
+  is_misleading: false,
+  top_categories: [],
+  warnings: [],
+};
+
 const MOCK_REPLIES = {
   warnings: { status: 200, body: CONTRACT_MOCK },
+  binary: { status: 200, body: BINARY_MOCK },
+  binaryNegative: { status: 200, body: BINARY_NEGATIVE_MOCK },
   none: { status: 200, body: NO_WARNINGS_MOCK },
   malformed: { status: 200, body: { unexpected: "this is not a valid response" } },
   invalid: { status: 400, body: { detail: "Invalid or corrupted image." } },

@@ -53,6 +53,9 @@ class PredictionResponse(BaseModel):
     )
     warnings: list[Warning]
     disclaimer: str
+    binary_score: float | None = Field(default=None, ge=0, le=1)
+    is_misleading: bool | None = None
+    top_categories: list[IssueScore] | None = Field(default=None, max_length=2)
 
     @model_validator(mode="after")
     def validate_categories(self):
