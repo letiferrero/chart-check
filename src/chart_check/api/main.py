@@ -2,7 +2,7 @@
 import json
 import os
 from contextlib import asynccontextmanager
-from functools import lru_cache
+from functools import lru_cache, partial
 from io import BytesIO
 from pathlib import Path
 
@@ -13,9 +13,8 @@ from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
     ModelStore,
     ModelStoreError,
+    RemoteModel,
     UnknownModelError,
-    load_gs_model,
-    load_url_model,
 )
 from chart_check.api.predictor import build_response, load_model
 from chart_check.api.schemas import (
@@ -29,41 +28,56 @@ from fastapi.middleware.cors import CORSMiddleware
 DEFAULT_MODEL_PATH = Path("models/model_multilabel_test.keras")
 
 
-@lru_cache(maxsize=1)
 def get_model():
     """Return the model used when a request names none, or None for the mock.
 
-    In order:
-    1. MODEL_PATH, when not empty: a local path, a gs://bucket/.../file
-       address or an https:// link to a .keras or .pt file.
+    Not cached here: a model from the bucket or from a link is checked again
+    by its own cache (ModelStore, RemoteModel), so new weights published
+    under the same name reach the requests without a model too.
+    """
+    return get_default_source()()
+
+
+@lru_cache(maxsize=1)
+def get_default_source():
+    """Return a function giving the default model, chosen once, in order:
+
+    1. MODEL_PATH, when not empty: a gs://bucket/.../file address or an
+       https:// link (kept up to date), or a local .keras or .pt file.
     2. DEFAULT_MODEL: a name from GET /models. If the bucket cannot be read,
-       the API still starts, with the mock.
+       the mock is used meanwhile.
     3. Without MODEL_PATH at all, the default file in models/ if it exists.
     Otherwise (e.g. MODEL_PATH set to nothing), the mock.
     """
     path = os.environ.get("MODEL_PATH")
     if path:
-        if path.startswith("gs://"):
-            return load_gs_model(path)
-        if path.startswith("https://"):
-            return load_url_model(path)
-        return load_model(path)
+        if path.startswith(("gs://", "https://")):
+            return RemoteModel(path).get
+        return _fixed(load_model(path))
 
     name = os.environ.get("DEFAULT_MODEL")
     store = get_store()
     if name and store is not None:
-        try:
-            return store.get(name)
-        except ModelStoreError as error:
-            print(f"Chart Check API: {error}", flush=True)
-            print("Chart Check API: the bucket cannot be read, using the mock.", flush=True)
-            return None
-        except UnknownModelError:
-            print(f"Chart Check API: DEFAULT_MODEL {name} is not in the bucket, using the mock.", flush=True)
-            return None
+        return partial(_model_from_store, store, name)
 
     if path is None and DEFAULT_MODEL_PATH.exists():
-        return load_model(DEFAULT_MODEL_PATH)
+        return _fixed(load_model(DEFAULT_MODEL_PATH))
+    return _fixed(None)
+
+
+def _fixed(model):
+    """A local file does not change while the API runs: loaded once."""
+    return lambda: model
+
+
+def _model_from_store(store, name):
+    try:
+        return store.get(name)
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        print("Chart Check API: the bucket cannot be read, using the mock.", flush=True)
+    except UnknownModelError:
+        print(f"Chart Check API: DEFAULT_MODEL {name} is not in the bucket, using the mock.", flush=True)
     return None
 
 
@@ -139,7 +153,8 @@ def health():
 async def list_models():
     """The models that /predict accepts in its "model" parameter."""
     store = get_store()
-    default = get_model()
+    # May check the bucket or the link again: in a thread, like /predict.
+    default = await run_in_threadpool(get_model)
     names = []
     if store is not None:
         try:
@@ -156,7 +171,7 @@ async def list_models():
 async def choose_model(name):
     """The model a request asked for, or the default one when it named none."""
     if not name:
-        return get_model()
+        return await run_in_threadpool(get_model)
 
     store = get_store()
     if store is None:

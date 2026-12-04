@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from chart_check.api import main
-from chart_check.api.main import app, get_model, get_store
+from chart_check.api.main import app, get_default_source, get_model, get_store
 from chart_check.api.model_store import (
     ModelStore,
     UnknownModelError,
@@ -29,11 +29,10 @@ def use_mock(monkeypatch):
     monkeypatch.setenv("MODEL_PATH", "")  # empty: mock, even if models/ has a file
     monkeypatch.delenv("MODELS_BUCKET", raising=False)  # no bucket unless a test sets one
     monkeypatch.delenv("DEFAULT_MODEL", raising=False)
-    get_model.cache_clear()
+    get_default_source.cache_clear()
     get_store.cache_clear()
     yield
-    # The original function: a test may have replaced main.get_model.
-    get_model.cache_clear()
+    get_default_source.cache_clear()
     get_store.cache_clear()
 
 
@@ -185,21 +184,21 @@ def test_default_model_is_used_without_model_path(monkeypatch, tmp_path):
 
     # No file in models/: the mock.
     monkeypatch.setattr(main, "DEFAULT_MODEL_PATH", tmp_path / "missing.keras")
-    get_model.cache_clear()
+    get_default_source.cache_clear()
     assert get_model() is None
 
     # A file in models/: the model.
     present = tmp_path / "model.keras"
     present.touch()
     monkeypatch.setattr(main, "DEFAULT_MODEL_PATH", present)
-    get_model.cache_clear()
+    get_default_source.cache_clear()
     assert get_model().version == "fake-v1"
 
 
 @pytest.mark.skipif(not REAL_MODEL.exists(), reason="models/ has no trained model")
 def test_predict_with_real_model(monkeypatch):
     monkeypatch.setenv("MODEL_PATH", str(REAL_MODEL))
-    get_model.cache_clear()
+    get_default_source.cache_clear()
 
     # The "with" block runs the startup, which loads the model.
     with TestClient(app) as real_client:
@@ -464,7 +463,7 @@ def test_default_model_from_bucket(monkeypatch, tmp_path):
     store = fake_store(tmp_path)
     monkeypatch.setattr(main, "get_store", lambda: store)
     monkeypatch.setenv("DEFAULT_MODEL", "cnn_from_scratch")
-    get_model.cache_clear()
+    get_default_source.cache_clear()
 
     assert client.get("/models").json()["default"] == "cnn_from_scratch"
     response = client.post(
@@ -482,12 +481,12 @@ def test_default_model_falls_back_to_mock(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path, BrokenClient()))
     for name in ["cnn_from_scratch", "missing"]:
         monkeypatch.setenv("DEFAULT_MODEL", name)
-        get_model.cache_clear()
+        get_default_source.cache_clear()
         assert get_model() is None
 
     # A name that is not in the bucket, with a bucket that works.
     monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path))
-    get_model.cache_clear()
+    get_default_source.cache_clear()
     assert get_model() is None
 
 
@@ -570,11 +569,116 @@ def test_load_url_model_uses_the_copy_when_offline(monkeypatch, tmp_path):
 
 def test_model_path_wins_over_default_model(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path))
-    monkeypatch.setattr(main, "load_url_model", lambda url: FakeModel([0.1] * 12))
+    class FakeRemote:
+        def __init__(self, url):
+            self.url = url
+
+        def get(self):
+            return FakeModel([0.1] * 12)
+
+    monkeypatch.setattr(main, "RemoteModel", FakeRemote)
     monkeypatch.setenv("DEFAULT_MODEL", "cnn_from_scratch")
     monkeypatch.setenv("MODEL_PATH", "https://storage.googleapis.com/b/m/best.pt")
-    get_model.cache_clear()
+    get_default_source.cache_clear()
     assert get_model().version == "fake-v1"
+
+
+class ContentModel(BytesModel):
+    """Scores that tell old weights (no warning) from new ones (one warning)."""
+
+    def scores(self, image):
+        return [0.9 if self.content == b"new weights" else 0.1] + [0.1] * 11
+
+
+def predict_default():
+    """POST /predict without a model: the default one."""
+    response = client.post(
+        "/predict",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_default_model_requests_follow_replaced_weights(monkeypatch, tmp_path):
+    bucket = FakeClient()
+    store = ModelStore(
+        "gs://charts_project/" + PREFIX,
+        cache_dir=tmp_path,
+        client_factory=lambda: bucket,
+        loader=ContentModel,
+        supported=ALL_TEST_MODELS,
+    )
+    monkeypatch.setattr(main, "get_store", lambda: store)
+    monkeypatch.setenv("DEFAULT_MODEL", "cnn_from_scratch")
+
+    assert predict_default()["warnings"] == []
+    assert get_model() is get_model()  # loaded once, not on every request
+
+    bucket.replace(BUCKET_FILES[0], b"new weights")
+    store._listed_at = 0  # as if the listing were a minute old
+    data = predict_default()
+    assert data["model_version"] == "cnn_from_scratch"
+    assert [warning["category"] for warning in data["warnings"]] == ["3d"]
+    assert get_model().content == b"new weights"
+    assert bucket.downloads == 2
+
+
+def test_gs_model_path_follows_replaced_weights(monkeypatch, tmp_path):
+    from chart_check.api import model_store
+
+    bucket = FakeClient()
+    monkeypatch.setattr(model_store, "_client", lambda: bucket)
+    monkeypatch.setattr(model_store, "load_model", ContentModel)
+    monkeypatch.setenv("MODELS_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("MODEL_PATH", "gs://charts_project/" + BUCKET_FILES[0])
+
+    assert predict_default()["warnings"] == []
+    remote = get_default_source().__self__
+    bucket.replace(BUCKET_FILES[0], b"new weights")
+
+    # Within the minute, the loaded weights are used without asking the bucket.
+    assert predict_default()["warnings"] == []
+    remote._checked_at = 0  # as if the last check were a minute old
+    assert predict_default()["warnings"] != []
+    assert bucket.downloads == 2
+
+
+def test_url_model_path_is_revalidated(monkeypatch, tmp_path, model_server):
+    from chart_check.api import model_store
+
+    monkeypatch.setattr(model_store, "load_model", ContentModel)
+    monkeypatch.setenv("MODELS_CACHE_DIR", str(tmp_path))
+    # The local test server speaks http: the https link is answered by it.
+    monkeypatch.setenv("MODEL_PATH", "https://storage.googleapis.com/b/efficientnet_b0_misviz/best.pt")
+    remote = model_store.RemoteModel(model_server["url"])
+    monkeypatch.setattr(main, "RemoteModel", lambda url: remote)
+
+    first = get_model()
+    assert first.content == b"weights v1"
+
+    # Unchanged on the server (304): the same model, not loaded again.
+    remote._checked_at = 0
+    assert get_model() is first
+    assert model_server["downloads"] == 1
+
+    model_server.update(content=b"new weights", etag='"v2"')
+    remote._checked_at = 0
+    assert predict_default()["warnings"] != []
+    assert model_server["downloads"] == 2
+
+
+def test_store_keeps_the_previous_list_when_the_bucket_fails(tmp_path):
+    bucket = FakeClient()
+    store = fake_store(tmp_path, bucket)
+    model = store.get("cnn_from_scratch")
+
+    def broken(bucket_name, prefix):
+        raise OSError("network is unreachable")
+
+    bucket.list_blobs = broken
+    store._listed_at = 0
+    assert store.get("cnn_from_scratch") is model
 
 
 def test_pytorch_checkpoint_with_nested_weights(tmp_path):

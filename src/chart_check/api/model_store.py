@@ -168,9 +168,7 @@ def _named_after_folder(model, path):
 
 def load_gs_model(uri, cache_dir=None):
     """Load a model from a full gs://bucket/path/file.keras address."""
-    bucket, path = uri[len("gs://"):].split("/", 1)
-    local = download(bucket, path, _cache_dir(cache_dir))
-    return _named_after_folder(load_model(local), path)
+    return RemoteModel(uri, cache_dir).get()
 
 
 def fetch_url(url, cache_dir=None):
@@ -230,10 +228,59 @@ def fetch_url(url, cache_dir=None):
 def load_url_model(url, cache_dir=None):
     """Load a model from a public https:// link, such as
     https://storage.googleapis.com/charts_models/<folder>/<file>.pt."""
-    from urllib.parse import urlsplit
+    return RemoteModel(url, cache_dir).get()
 
-    local = fetch_url(url, cache_dir)
-    return _named_after_folder(load_model(local), urlsplit(url).path)
+
+class RemoteModel:
+    """One model at a gs:// or https:// address, kept loaded and up to date.
+
+    get() checks the address again at most every LIST_TTL_SECONDS (the
+    object's generation, or the link's ETag / Last-Modified) and loads the
+    weights again only when they changed. If the check fails, the weights
+    already loaded are kept.
+    """
+
+    def __init__(self, source, cache_dir=None):
+        if not source.startswith(("gs://", "https://", "http://")):
+            raise ValueError(f"Not a gs:// or https:// address: {source}")
+        self.source = source
+        self.cache_dir = cache_dir
+        self._model = None
+        self._version = None   # what identifies the weights loaded
+        self._checked_at = 0.0
+        self._lock = threading.Lock()
+
+    def _fetch(self):
+        """(local copy of the current weights, object path, version)."""
+        from urllib.parse import urlsplit
+
+        if self.source.startswith("gs://"):
+            bucket, path = self.source[len("gs://"):].split("/", 1)
+            # The copy's folder is the object's generation.
+            local = download(bucket, path, _cache_dir(self.cache_dir))
+            return local, path, str(local)
+        local = fetch_url(self.source, self.cache_dir)
+        # fetch_url rewrites the copy only when the server sends new weights.
+        stat = local.stat()
+        return local, urlsplit(self.source).path, (stat.st_mtime_ns, stat.st_size)
+
+    def get(self):
+        with self._lock:
+            fresh = time.monotonic() - self._checked_at <= LIST_TTL_SECONDS
+            if self._model is not None and fresh:
+                return self._model
+            try:
+                local, path, version = self._fetch()
+            except ModelStoreError as error:
+                if self._model is None:
+                    raise
+                print(f"Chart Check API: {error}; keeping the weights already loaded.", flush=True)
+            else:
+                if self._model is None or version != self._version:
+                    self._model = _named_after_folder(load_model(local), path)
+                    self._version = version
+            self._checked_at = time.monotonic()
+            return self._model
 
 
 class ModelStore:
@@ -250,6 +297,7 @@ class ModelStore:
         self._client = None
         self._objects = None      # {name: (object path, generation)}
         self._listed_at = 0.0
+        self._list_error = None
         self._loaded = OrderedDict()  # {name: (generation, model)}
         self._lock = threading.Lock()
 
@@ -259,20 +307,33 @@ class ModelStore:
         return self._client
 
     def _list(self):
-        """{name: (path, generation)} of the supported models, refreshed every minute."""
-        if self._objects is None or time.monotonic() - self._listed_at > LIST_TTL_SECONDS:
-            try:
-                blobs = list(self.client().list_blobs(self.bucket, prefix=self.prefix))
-            except Exception as error:
-                raise ModelStoreError(f"Could not list gs://{self.bucket}/{self.prefix}: {error}") from error
-            generations = {blob.name: blob.generation for blob in blobs}
-            named = name_models(generations, self.prefix)
-            self._objects = {
-                name: (path, generations[path])
-                for name, path in named.items()
-                if name in self.supported
-            }
-            self._listed_at = time.monotonic()
+        """{name: (path, generation)} of the supported models, refreshed every minute.
+
+        If the bucket cannot be read, the previous list is kept; without one,
+        the error is raised again for a minute instead of asking the bucket
+        on every request.
+        """
+        if self._listed_at and time.monotonic() - self._listed_at <= LIST_TTL_SECONDS:
+            if self._objects is None:
+                raise ModelStoreError(self._list_error)
+            return self._objects
+
+        self._listed_at = time.monotonic()
+        try:
+            blobs = list(self.client().list_blobs(self.bucket, prefix=self.prefix))
+        except Exception as error:
+            self._list_error = f"Could not list gs://{self.bucket}/{self.prefix}: {error}"
+            if self._objects is None:
+                raise ModelStoreError(self._list_error) from error
+            print(f"Chart Check API: {self._list_error}; using the previous list.", flush=True)
+            return self._objects
+        generations = {blob.name: blob.generation for blob in blobs}
+        named = name_models(generations, self.prefix)
+        self._objects = {
+            name: (path, generations[path])
+            for name, path in named.items()
+            if name in self.supported
+        }
         return self._objects
 
     def names(self):
