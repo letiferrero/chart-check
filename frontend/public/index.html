@@ -29,6 +29,8 @@
         <select id="demo-scenario">
           <option value="warnings">Two warnings</option>
           <option value="none">No warnings</option>
+          <option value="binary">SigLIP: misleading</option>
+          <option value="binaryNegative">SigLIP: not misleading</option>
           <option value="invalid">Error 400: invalid image</option>
           <option value="large">Error 413: too large</option>
           <option value="format">Error 415: wrong format</option>
@@ -108,9 +110,19 @@
           <p class="sample-tag" id="sample-tag" hidden>Mock result: simulated scores</p>
           <h2 tabindex="-1" id="results-title"></h2>
           <p id="results-summary"></p>
+          <!-- Only for models with a binary decision (SigLIP); see app.js -->
+          <div class="verdict" id="verdict" hidden>
+            <span>Overall decision: <strong id="verdict-label"></strong></span>
+            <span>Experimental model score <strong id="verdict-score"></strong></span>
+          </div>
+          <div class="all-scores top-categories" id="top-categories" hidden>
+            <h3>Top-ranked categories</h3>
+            <p>The two categories the model ranked highest. A ranking, not two confirmed issues.</p>
+            <ul id="top-category-list"></ul>
+          </div>
           <ul class="issues" id="issues"></ul>
           <div class="all-scores">
-            <h3>All model scores</h3>
+            <h3>All experimental model scores</h3>
             <p>Each score is independent, so they do not add up to 1. They are not calibrated probabilities.</p>
             <ul id="all-scores"></ul>
           </div>

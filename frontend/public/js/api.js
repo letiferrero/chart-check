@@ -30,6 +30,26 @@ function parseResponse(body) {
     scores: body.issue_scores.map(parseScore),
     warnings: body.warnings.map(parseWarning),   // the API already chose and sorted them
     disclaimer: body.disclaimer,
+    ...parseBinary(body),
+  };
+}
+
+// Models with a separate binary head (SigLIP) also say whether the chart as a
+// whole looks misleading. Older models leave these fields out: then null / [].
+function parseBinary(body) {
+  if (body.is_misleading === undefined || body.is_misleading === null) {
+    return { isMisleading: null, binaryScore: null, topCategories: [] };
+  }
+  const score = body.binary_score;
+  const looksRight =
+    typeof body.is_misleading === "boolean" &&
+    Number.isFinite(score) && score >= 0 && score <= 1 &&
+    (body.top_categories === undefined || Array.isArray(body.top_categories));
+  if (!looksRight) throw unreadableResponse();
+  return {
+    isMisleading: body.is_misleading,
+    binaryScore: score,
+    topCategories: (body.top_categories || []).map(parseScore),
   };
 }
 
