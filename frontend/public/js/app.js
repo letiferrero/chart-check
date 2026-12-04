@@ -18,7 +18,7 @@ function showPanel(name) {
     panel.hidden = panel.dataset.panel !== name;
   }
   get("chart-actions").hidden = name === "loading";
-  for (const id of ["demo-scenario", "analyze-button", "retry-button"]) {
+  for (const id of ["demo-scenario", "model-select", "analyze-button", "retry-button"]) {
     get(id).disabled = name === "loading";
   }
 
@@ -144,7 +144,9 @@ async function analyze() {
   showPanel("loading");
 
   try {
-    const result = await analyzeChart(currentFile, activeRequest, get("demo-scenario").value);
+    const result = await analyzeChart(
+      currentFile, activeRequest, get("demo-scenario").value, get("model-select").value
+    );
     showResults(result);
   } catch (error) {
     if (error.name === "AbortError") showPanel("ready");
@@ -271,6 +273,17 @@ window.addEventListener("drop", (event) => {
 });
 
 // ---------- First load ----------
+
+// The model list is shown only when the API offers models to choose from.
+// The API's default model is chosen at first.
+fetchModels().then(({ names, default: defaultName }) => {
+  if (names.length === 0) return;
+  const select = get("model-select");
+  select.replaceChildren(
+    ...names.map((name) => new Option(name, name, false, name === defaultName))
+  );
+  get("model-choice").hidden = false;
+});
 
 get("max-size").textContent = formatSize(CONFIG.MAX_FILE_BYTES);
 get("demo-bar").hidden = !CONFIG.USE_MOCK;

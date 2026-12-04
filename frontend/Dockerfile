@@ -8,7 +8,8 @@ COPY public /usr/share/nginx/html
 # CHART_API_URL can be changed when the container starts.
 ENV PORT=80 \
     CHART_API_URL=http://backend:8001/predict \
+    CHART_MODELS_URL=http://backend:8001/models \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
-    NGINX_ENVSUBST_FILTER="^(PORT|CHART_API_URL|NGINX_LOCAL_RESOLVERS)$"
+    NGINX_ENVSUBST_FILTER="^(PORT|CHART_API_URL|CHART_MODELS_URL|NGINX_LOCAL_RESOLVERS)$"
 
 EXPOSE 80

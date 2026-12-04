@@ -70,3 +70,10 @@ class PredictionResponse(BaseModel):
 
 class ErrorResponse(BaseModel):
     detail: str
+
+
+class ModelsResponse(BaseModel):
+    # Names accepted by the "model" parameter of /predict.
+    models: list[str]
+    # The model used when a request names none; None means the mock.
+    default: str | None

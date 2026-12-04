@@ -10,11 +10,16 @@ requires-python = ">=3.12"
 dependencies = [
     "datasets>=5.2.0",
     "fastapi>=0.165.0",
+    "google-cloud-storage>=3.0.0",
     "huggingface-hub>=2.5.0",
+    "keras==3.13.2",
     "matplotlib>=3.11.2",
     "pandas>=3.1.1",
     "pillow>=13.0.0",
     "python-multipart>=0.0.34",
+    "tensorflow>=2.22.0",
+    "torch>=2.6",
+    "torchvision>=0.21",
     "uvicorn>=0.55.0",
 ]
 
@@ -33,3 +38,18 @@ dev = [
     "ipython>=9.19.1",
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+# Lets the tests import scripts/ (e.g. scripts.prepare_cache).
+pythonpath = ["."]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+# CPU-only PyTorch: much smaller than the default build, which includes CUDA.
+# explicit: only torch and torchvision come from this index.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

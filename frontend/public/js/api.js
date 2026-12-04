@@ -102,12 +102,30 @@ function errorFromStatus(status, body) {
 
 // ---------- Sending the chart ----------
 
-// Sends the original, unmodified file.
-async function apiRequest(file, signal) {
+// The models the API offers and its default one: { names: [...], default: name or null }.
+// names is [] if the API offers none or cannot say.
+async function fetchModels() {
+  const none = { names: [], default: null };
+  if (CONFIG.USE_MOCK) return none;
+  try {
+    const response = await fetch(CONFIG.MODELS_URL);
+    if (!response.ok) return none;
+    const body = await response.json();
+    const names = Array.isArray(body.models) ? body.models.filter((name) => typeof name === "string") : [];
+    return { names, default: typeof body.default === "string" ? body.default : null };
+  } catch {
+    return none;
+  }
+}
+
+// Sends the original, unmodified file. model is a name from fetchModels(),
+// or "" for the API's default model.
+async function apiRequest(file, signal, model) {
   const form = new FormData();
   form.append(CONFIG.FILE_FIELD_NAME, file, file.name);
 
-  const response = await fetch(CONFIG.API_URL, { method: "POST", body: form, signal });
+  const url = model ? `${CONFIG.API_URL}?model=${encodeURIComponent(model)}` : CONFIG.API_URL;
+  const response = await fetch(url, { method: "POST", body: form, signal });
   const text = await response.text();
   let body = null;   // stays null if the answer is not JSON
   try {
@@ -118,7 +136,7 @@ async function apiRequest(file, signal) {
 
 // Analyzes a chart. Rejects with an AnalysisError, or with an AbortError if the
 // visitor pressed Cancel (through the given AbortController).
-async function analyzeChart(file, controller, mockScenario) {
+async function analyzeChart(file, controller, mockScenario, model = "") {
   const timer = setTimeout(
     () => controller.abort(new DOMException("Timed out", "TimeoutError")),
     CONFIG.TIMEOUT_MS
@@ -127,7 +145,7 @@ async function analyzeChart(file, controller, mockScenario) {
   try {
     const { status, body } = CONFIG.USE_MOCK
       ? await mockRequest(mockScenario, controller.signal)
-      : await apiRequest(file, controller.signal);
+      : await apiRequest(file, controller.signal, model);
 
     if (status !== 200) throw errorFromStatus(status, body);
     return parseResponse(body);

@@ -8,6 +8,16 @@ services:
     build: .
     environment:
       PORT: "8001"
+      # Optional: a model file used instead of DEFAULT_MODEL (see Dockerfile), e.g.
+      # MODEL_PATH=https://storage.googleapis.com/charts_models/efficientnet_b0_misviz_1708_396_500_cpu/best_efficientnet_dual.pt
+      MODEL_PATH: ${MODEL_PATH:-}
+    volumes:
+      # Optional: your Google login, only needed for private buckets.
+      # The models bucket (charts_models) is public. To log in:
+      #   gcloud auth application-default login
+      - ${GCLOUD_CONFIG_DIR:-~/.config/gcloud}:/home/app/.config/gcloud:ro
+      # Downloaded models survive a restart of the container.
+      - model-cache:/app/models/cache
     ports:
       - "127.0.0.1:8081:8001"
     healthcheck:
@@ -19,7 +29,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 90s # loading TensorFlow and the model takes a while
       start_interval: 1s
 
   frontend:
@@ -27,8 +37,12 @@ services:
     environment:
       PORT: "80"
       CHART_API_URL: "http://backend:8001/predict"
+      CHART_MODELS_URL: "http://backend:8001/models"
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
       backend:
         condition: service_healthy
+
+volumes:
+  model-cache:

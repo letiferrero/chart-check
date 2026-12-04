@@ -24,7 +24,9 @@ server {
         # A variable makes nginx look the address up again when the API restarts.
         resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
         set $api_url "${CHART_API_URL}";
-        proxy_pass $api_url;
+        # With a variable, nginx does not add the query itself: "?model=..." is
+        # added here.
+        proxy_pass $api_url$is_args$args;
         proxy_ssl_server_name on;
 
         proxy_connect_timeout 60s;
@@ -32,6 +34,19 @@ server {
         proxy_read_timeout 60s;
 
         # Do not show internal errors to visitors.
+        proxy_intercept_errors on;
+        error_page 500 502 503 504 /api-error;
+    }
+
+    # The list of models the visitor can choose from.
+    location = /api/models {
+        limit_except GET { deny all; }
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+        set $models_url "${CHART_MODELS_URL}";
+        proxy_pass $models_url;
+        proxy_ssl_server_name on;
+        proxy_read_timeout 30s;
+
         proxy_intercept_errors on;
         error_page 500 502 503 504 /api-error;
     }

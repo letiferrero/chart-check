@@ -1,20 +1,113 @@
 
 import json
+import os
+from contextlib import asynccontextmanager
+from functools import lru_cache, partial
 from io import BytesIO
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
+from chart_check.api.model_store import (
+    DEFAULT_CACHE_DIR,
+    ModelStore,
+    ModelStoreError,
+    RemoteModel,
+    UnknownModelError,
+)
+from chart_check.api.predictor import build_response, load_model
 from chart_check.api.schemas import (
-    PredictionResponse,
     ErrorResponse,
+    ModelsResponse,
+    PredictionResponse,
 )
 from fastapi.middleware.cors import CORSMiddleware
+
+
+DEFAULT_MODEL_PATH = Path("models/model_multilabel_test.keras")
+
+
+def get_model():
+    """Return the model used when a request names none, or None for the mock.
+
+    Not cached here: a model from the bucket or from a link is checked again
+    by its own cache (ModelStore, RemoteModel), so new weights published
+    under the same name reach the requests without a model too.
+    """
+    return get_default_source()()
+
+
+@lru_cache(maxsize=1)
+def get_default_source():
+    """Return a function giving the default model, chosen once, in order:
+
+    1. MODEL_PATH, when not empty: a gs://bucket/.../file address or an
+       https:// link (kept up to date), or a local .keras or .pt file.
+    2. DEFAULT_MODEL: a name from GET /models. If the bucket cannot be read,
+       the mock is used meanwhile.
+    3. Without MODEL_PATH at all, the default file in models/ if it exists.
+    Otherwise (e.g. MODEL_PATH set to nothing), the mock.
+    """
+    path = os.environ.get("MODEL_PATH")
+    if path:
+        if path.startswith(("gs://", "https://")):
+            return RemoteModel(path).get
+        return _fixed(load_model(path))
+
+    name = os.environ.get("DEFAULT_MODEL")
+    store = get_store()
+    if name and store is not None:
+        return partial(_model_from_store, store, name)
+
+    if path is None and DEFAULT_MODEL_PATH.exists():
+        return _fixed(load_model(DEFAULT_MODEL_PATH))
+    return _fixed(None)
+
+
+def _fixed(model):
+    """A local file does not change while the API runs: loaded once."""
+    return lambda: model
+
+
+def _model_from_store(store, name):
+    try:
+        return store.get(name)
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        print("Chart Check API: the bucket cannot be read, using the mock.", flush=True)
+    except UnknownModelError:
+        print(f"Chart Check API: DEFAULT_MODEL {name} is not in the bucket, using the mock.", flush=True)
+    return None
+
+
+@lru_cache(maxsize=1)
+def get_store():
+    """Return the models of the bucket in MODELS_BUCKET, or None without it."""
+    uri = os.environ.get("MODELS_BUCKET")
+    if not uri:
+        return None
+    cache_dir = os.environ.get("MODELS_CACHE_DIR") or DEFAULT_CACHE_DIR
+    return ModelStore(uri, cache_dir=cache_dir)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Load the model at startup: a wrong path stops the server immediately,
+    # and the first visitor does not wait for the loading.
+    model = get_model()
+    if model is None:
+        print("Chart Check API: no model found, using the mock.", flush=True)
+    else:
+        print(f"Chart Check API: using model {model.version}.", flush=True)
+    yield
+
 
 app = FastAPI(
     title="Chart Check API",
     description="Detect potential misleading chart design issues.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -44,11 +137,67 @@ def root():
 
 @app.get("/health")
 def health():
+    model = get_model()
     return {
         "status": "ok",
-        "model_version": "mock-v0.1",
-        "is_mock": True,
+        "model_version": model.version if model else "mock-v0.1",
+        "is_mock": model is None,
     }
+
+
+@app.get(
+    "/models",
+    response_model=ModelsResponse,
+    responses={503: {"model": ErrorResponse, "description": "Bucket unreachable"}},
+)
+async def list_models():
+    """The models that /predict accepts in its "model" parameter."""
+    store = get_store()
+    # May check the bucket or the link again: in a thread, like /predict.
+    default = await run_in_threadpool(get_model)
+    names = []
+    if store is not None:
+        try:
+            names = list(await run_in_threadpool(store.names))
+        except ModelStoreError as error:
+            print(f"Chart Check API: {error}", flush=True)
+            raise HTTPException(status_code=503, detail="The model bucket cannot be read.")
+    return {
+        "models": names,
+        "default": default.version if default else None,
+    }
+
+
+async def choose_model(name):
+    """The model a request asked for, or the default one when it named none."""
+    if not name:
+        return await run_in_threadpool(get_model)
+
+    store = get_store()
+    if store is None:
+        raise HTTPException(status_code=404, detail="No model bucket is configured.")
+    try:
+        # Downloading and loading take a while, so they run in a thread.
+        return await run_in_threadpool(store.get, name)
+    except UnknownModelError:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown or unsupported model: {name}. See GET /models.",
+        )
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        raise HTTPException(status_code=503, detail="The model cannot be downloaded.")
+    except ValueError as error:  # a model that does not give 12 scores
+        raise HTTPException(status_code=500, detail=f"Model {name} cannot be used: {error}")
+    except Exception as error:  # e.g. a newer Keras, or another architecture
+        print(f"Chart Check API: model {name} cannot be loaded: {error}", flush=True)
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                f"Model {name} cannot be loaded: it was saved with a newer "
+                "Keras or has an architecture this API does not know."
+            ),
+        )
 
 
 @app.post(
@@ -63,13 +212,28 @@ def health():
             "model": ErrorResponse,
             "description": "File exceeds the maximum size",
         },
+        404: {
+            "model": ErrorResponse,
+            "description": "Unknown model",
+        },
         415: {
             "model": ErrorResponse,
             "description": "Unsupported image format",
         },
+        503: {
+            "model": ErrorResponse,
+            "description": "The model cannot be downloaded",
+        },
     },
 )
-async def predict(file: UploadFile = File(...)):
+async def predict(
+    file: UploadFile = File(...),
+    model_name: str | None = Query(
+        None,
+        alias="model",
+        description="A name from GET /models. Without it, the default model.",
+    ),
+):
 
     # Validate MIME type
     if file.content_type not in ALLOWED_TYPES:
@@ -105,8 +269,24 @@ async def predict(file: UploadFile = File(...)):
             detail="Invalid or corrupted image.",
         )
 
-    # Return simulated predictions
-    with MOCK_PATH.open(encoding="utf-8") as mock_file:
-        response = json.load(mock_file)
+    model = await choose_model(model_name)
 
-    return response
+    # Without a model, return simulated predictions
+    if model is None:
+        with MOCK_PATH.open(encoding="utf-8") as mock_file:
+            return json.load(mock_file)
+
+    # verify() leaves the image unusable, so it is opened and read again.
+    try:
+        image = Image.open(BytesIO(contents))
+        image.load()
+    except (UnidentifiedImageError, OSError, ValueError,
+            Image.DecompressionBombError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or corrupted image.",
+        )
+
+    # Runs in a thread, so the server keeps answering meanwhile.
+    scores = await run_in_threadpool(model.scores, image)
+    return build_response(scores, model.version)

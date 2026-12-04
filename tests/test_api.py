@@ -1,12 +1,49 @@
 from io import BytesIO
+from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from chart_check.api.main import app
+from chart_check.api import main
+from chart_check.api.main import app, get_default_source, get_model, get_store
+from chart_check.api.model_store import (
+    ModelStore,
+    UnknownModelError,
+    name_models,
+    split_gs_uri,
+)
+from chart_check.api.predictor import THRESHOLD, build_response
+from chart_check.api.schemas import PredictionResponse
+from chart_check.preprocessing import ISSUE_LABELS
 
 
 client = TestClient(app)
+
+REAL_MODEL = Path(__file__).parents[1] / "models" / "model_multilabel_test.keras"
+
+
+@pytest.fixture(autouse=True)
+def use_mock(monkeypatch):
+    """Run every test with the mock, unless the test sets a model itself."""
+    monkeypatch.setenv("MODEL_PATH", "")  # empty: mock, even if models/ has a file
+    monkeypatch.delenv("MODELS_BUCKET", raising=False)  # no bucket unless a test sets one
+    monkeypatch.delenv("DEFAULT_MODEL", raising=False)
+    get_default_source.cache_clear()
+    get_store.cache_clear()
+    yield
+    get_default_source.cache_clear()
+    get_store.cache_clear()
+
+
+class FakeModel:
+    version = "fake-v1"
+
+    def __init__(self, scores):
+        self._scores = scores
+
+    def scores(self, image):
+        return self._scores
 
 
 def create_image(image_format="PNG"):
@@ -99,6 +136,611 @@ def test_predict_missing_file():
     response = client.post("/predict")
 
     assert response.status_code == 422
+
+
+def test_build_response_follows_contract():
+    scores = [0.1] * 12
+    scores[ISSUE_LABELS.index("truncated axis")] = 0.9
+    scores[ISSUE_LABELS.index("3d")] = THRESHOLD  # exactly at the threshold
+    scores[ISSUE_LABELS.index("dual axis")] = 0.49
+
+    response = build_response(scores, "fake-v1")
+    PredictionResponse(**response)  # raises if the contract is broken
+
+    assert response["is_mock"] is False
+    assert [item["category"] for item in response["issue_scores"]] == ISSUE_LABELS
+    assert [item["category"] for item in response["warnings"]] == [
+        "truncated axis",
+        "3d",
+    ]
+    assert all(item["explanation"] for item in response["warnings"])
+
+
+def test_build_response_without_warnings():
+    response = build_response([0.2] * 12, "fake-v1")
+
+    assert response["warnings"] == []
+
+
+def test_predict_uses_the_model(monkeypatch):
+    monkeypatch.setattr(main, "get_model", lambda: FakeModel([0.7] + [0.1] * 11))
+
+    response = client.post(
+        "/predict",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["is_mock"] is False
+    assert data["model_version"] == "fake-v1"
+    assert data["warnings"][0]["category"] == "3d"
+    assert client.get("/health").json()["is_mock"] is False
+
+
+def test_default_model_is_used_without_model_path(monkeypatch, tmp_path):
+    monkeypatch.delenv("MODEL_PATH")
+    monkeypatch.setattr(main, "load_model", lambda path: FakeModel([0.1] * 12))
+
+    # No file in models/: the mock.
+    monkeypatch.setattr(main, "DEFAULT_MODEL_PATH", tmp_path / "missing.keras")
+    get_default_source.cache_clear()
+    assert get_model() is None
+
+    # A file in models/: the model.
+    present = tmp_path / "model.keras"
+    present.touch()
+    monkeypatch.setattr(main, "DEFAULT_MODEL_PATH", present)
+    get_default_source.cache_clear()
+    assert get_model().version == "fake-v1"
+
+
+@pytest.mark.skipif(not REAL_MODEL.exists(), reason="models/ has no trained model")
+def test_predict_with_real_model(monkeypatch):
+    monkeypatch.setenv("MODEL_PATH", str(REAL_MODEL))
+    get_default_source.cache_clear()
+
+    # The "with" block runs the startup, which loads the model.
+    with TestClient(app) as real_client:
+        health = real_client.get("/health").json()
+        response = real_client.post(
+            "/predict",
+            files={"file": ("chart.jpg", create_image("JPEG"), "image/jpeg")},
+        )
+
+    assert health == {
+        "status": "ok",
+        "model_version": "model_multilabel_test",
+        "is_mock": False,
+    }
+    assert response.status_code == 200
+    data = response.json()
+    assert data["is_mock"] is False
+    assert len(data["issue_scores"]) == 12
+
+
+# ---------- Models from the bucket ----------
+
+PREFIX = "data-chart-check/models/"
+BUCKET_FILES = [
+    PREFIX + "cnn_from_scratch/cnn_from_scratch_best.keras",
+    PREFIX + "efficientnet_b0_dual_real/efficientnet_b0_dual_real_best.keras",
+    PREFIX + "efficientnet_b0_dual_real/val_metrics.json",
+    PREFIX + "efficientnet_b0_frozen_best.keras",
+    PREFIX + "two_models/a.keras",
+    PREFIX + "two_models/b.keras",
+]
+
+
+class FakeBlob:
+    def __init__(self, client, name, generation):
+        self.client = client
+        self.name = name
+        self.generation = generation
+
+    def download_to_filename(self, path):
+        current, content = self.client.objects[self.name]
+        assert self.generation == current, "only the current generation exists"
+        self.client.downloads += 1
+        Path(path).write_bytes(content)
+
+
+class FakeClient:
+    """Stands in for google.cloud.storage.Client: {name: (generation, bytes)}."""
+
+    def __init__(self):
+        self.downloads = 0
+        self.objects = {name: (1, b"model") for name in BUCKET_FILES}
+
+    def replace(self, name, content):
+        """Publish new bytes under the same name, as a new generation."""
+        generation = self.objects[name][0] + 1
+        self.objects[name] = (generation, content)
+
+    def list_blobs(self, bucket, prefix):
+        return [
+            FakeBlob(self, name, generation)
+            for name, (generation, _) in self.objects.items()
+            if name.startswith(prefix)
+        ]
+
+    def bucket(self, name):
+        client = self
+
+        class Bucket:
+            def blob(self, path, generation=None):
+                return FakeBlob(client, path, generation)
+
+            def get_blob(self, path):
+                if path not in client.objects:
+                    return None
+                return FakeBlob(client, path, client.objects[path][0])
+
+        return Bucket()
+
+
+class BytesModel(FakeModel):
+    """A fake model that remembers the bytes of the file it was loaded from."""
+
+    def __init__(self, path):
+        super().__init__([0.9] + [0.1] * 11)
+        self.content = Path(path).read_bytes()
+
+
+ALL_TEST_MODELS = ["a", "b", "cnn_from_scratch", "efficientnet_b0_dual_real", "efficientnet_b0_frozen_best"]
+
+
+def fake_store(tmp_path, client=None, supported=ALL_TEST_MODELS):
+    client = client or FakeClient()
+    return ModelStore(
+        "gs://charts_project/" + PREFIX,
+        cache_dir=tmp_path,
+        client_factory=lambda: client,
+        loader=BytesModel,
+        supported=supported,
+    )
+
+
+def test_split_gs_uri():
+    assert split_gs_uri("gs://b/x/y") == ("b", "x/y/")
+    assert split_gs_uri("gs://b") == ("b", "")
+    with pytest.raises(ValueError):
+        split_gs_uri("/local/path")
+
+
+def test_name_models():
+    assert name_models(BUCKET_FILES, PREFIX) == {
+        "a": PREFIX + "two_models/a.keras",
+        "b": PREFIX + "two_models/b.keras",
+        "cnn_from_scratch": PREFIX + "cnn_from_scratch/cnn_from_scratch_best.keras",
+        "efficientnet_b0_dual_real": (
+            PREFIX + "efficientnet_b0_dual_real/efficientnet_b0_dual_real_best.keras"
+        ),
+        "efficientnet_b0_frozen_best": PREFIX + "efficientnet_b0_frozen_best.keras",
+    }
+
+
+def test_store_downloads_each_model_once(tmp_path):
+    client = FakeClient()
+    store = fake_store(tmp_path, client)
+
+    model = store.get("cnn_from_scratch")
+    assert model.version == "cnn_from_scratch"
+    assert model.content == b"model"
+    assert store.get("cnn_from_scratch") is model
+    assert client.downloads == 1
+
+    # A new store (a restart) finds the file in the cache.
+    fake_store(tmp_path, client).get("cnn_from_scratch")
+    assert client.downloads == 1
+
+    with pytest.raises(UnknownModelError):
+        store.get("missing")
+
+
+def test_unsupported_models_are_not_offered(monkeypatch, tmp_path):
+    # The default allowlist, with a bucket that also holds models the API
+    # cannot serve (binary-only, other architecture, newer Keras).
+    folder = "efficientnet_b0_misviz_1708_396_500_cpu/"
+    bucket = FakeClient()
+    bucket.objects = {
+        "cnn_from_scratch/cnn_from_scratch_best.keras": (1, b"binary"),
+        "efficientnet_b0_dual_real/efficientnet_b0_dual_real_best.keras": (1, b"keras 3.15"),
+        "siglip_base_224_misviz_1708_396_500_cpu/best_siglip_dual.pt": (1, b"siglip"),
+        folder + "best_efficientnet_dual.pt": (1, b"dual head"),
+    }
+    store = ModelStore(
+        "gs://charts_models/",
+        cache_dir=tmp_path,
+        client_factory=lambda: bucket,
+        loader=BytesModel,
+    )
+    monkeypatch.setattr(main, "get_store", lambda: store)
+
+    assert client.get("/models").json()["models"] == [
+        "efficientnet_b0_misviz_1708_396_500_cpu"
+    ]
+    for name in ["cnn_from_scratch", "efficientnet_b0_dual_real", "siglip_base_224_misviz_1708_396_500_cpu"]:
+        response = client.post(
+            f"/predict?model={name}",
+            files={"file": ("chart.png", create_image(), "image/png")},
+        )
+        assert response.status_code == 404
+    assert bucket.downloads == 0  # refused before downloading anything
+
+
+def test_supported_models_can_be_set(monkeypatch):
+    from chart_check.api.model_store import supported_models
+
+    monkeypatch.setenv("SUPPORTED_MODELS", " a, b ,,")
+    assert supported_models() == {"a", "b"}
+    monkeypatch.delenv("SUPPORTED_MODELS")
+    assert "efficientnet_b0_misviz_1708_396_500_cpu" in supported_models()
+
+
+def test_store_reloads_weights_replaced_in_the_bucket(tmp_path):
+    client = FakeClient()
+    store = fake_store(tmp_path, client)
+    assert store.get("cnn_from_scratch").content == b"model"
+
+    client.replace(BUCKET_FILES[0], b"new weights")
+    store._listed_at = 0  # as if the listing were a minute old
+    assert store.get("cnn_from_scratch").content == b"new weights"
+
+    # After a restart (a new store), with the same persistent cache.
+    assert fake_store(tmp_path, client).get("cnn_from_scratch").content == b"new weights"
+    assert client.downloads == 2
+    # Only the current generation is kept on disk.
+    kept = list((tmp_path / "charts_project" / BUCKET_FILES[0]).iterdir())
+    assert [folder.name for folder in kept] == ["2"]
+
+
+def test_load_gs_model_follows_the_current_generation(monkeypatch, tmp_path):
+    from chart_check.api import model_store
+
+    client = FakeClient()
+    monkeypatch.setattr(model_store, "_client", lambda: client)
+    monkeypatch.setattr(model_store, "load_model", BytesModel)
+    uri = "gs://charts_project/" + BUCKET_FILES[0]
+
+    model = model_store.load_gs_model(uri, cache_dir=tmp_path)
+    assert (model.version, model.content) == ("cnn_from_scratch", b"model")
+    client.replace(BUCKET_FILES[0], b"new weights")
+    assert model_store.load_gs_model(uri, cache_dir=tmp_path).content == b"new weights"
+
+
+def test_old_unversioned_cache_file_is_replaced(tmp_path):
+    client = FakeClient()
+    old = tmp_path / "charts_project" / BUCKET_FILES[0]
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"stale")
+    assert fake_store(tmp_path, client).get("cnn_from_scratch").content == b"model"
+
+
+def test_models_without_bucket():
+    assert client.get("/models").json() == {"models": [], "default": None}
+
+
+def test_predict_with_unknown_bucket_model_without_bucket():
+    response = client.post(
+        "/predict?model=cnn_from_scratch",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.status_code == 404
+
+
+def test_predict_with_bucket_model(monkeypatch, tmp_path):
+    store = fake_store(tmp_path)
+    monkeypatch.setattr(main, "get_store", lambda: store)
+
+    names = client.get("/models").json()["models"]
+    assert "efficientnet_b0_dual_real" in names
+
+    response = client.post(
+        "/predict?model=efficientnet_b0_dual_real",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["model_version"] == "efficientnet_b0_dual_real"
+    assert data["is_mock"] is False
+
+    response = client.post(
+        "/predict?model=missing",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.status_code == 404
+
+    # Without "model", the default model (here the mock) is still used.
+    response = client.post(
+        "/predict",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.json()["is_mock"] is True
+
+
+def test_default_model_from_bucket(monkeypatch, tmp_path):
+    store = fake_store(tmp_path)
+    monkeypatch.setattr(main, "get_store", lambda: store)
+    monkeypatch.setenv("DEFAULT_MODEL", "cnn_from_scratch")
+    get_default_source.cache_clear()
+
+    assert client.get("/models").json()["default"] == "cnn_from_scratch"
+    response = client.post(
+        "/predict",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.json()["model_version"] == "cnn_from_scratch"
+
+
+def test_default_model_falls_back_to_mock(monkeypatch, tmp_path):
+    class BrokenClient(FakeClient):
+        def list_blobs(self, bucket, prefix):
+            raise OSError("no credentials")
+
+    monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path, BrokenClient()))
+    for name in ["cnn_from_scratch", "missing"]:
+        monkeypatch.setenv("DEFAULT_MODEL", name)
+        get_default_source.cache_clear()
+        assert get_model() is None
+
+    # A name that is not in the bucket, with a bucket that works.
+    monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path))
+    get_default_source.cache_clear()
+    assert get_model() is None
+
+
+@pytest.fixture
+def model_server():
+    """A local HTTP server for one file, with an ETag, like storage.googleapis.com."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    state = {"content": b"weights v1", "etag": '"v1"', "downloads": 0, "up": True}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.headers.get("If-None-Match") == state["etag"]:
+                self.send_response(304)
+                self.end_headers()
+                return
+            state["downloads"] += 1
+            self.send_response(200)
+            self.send_header("ETag", state["etag"])
+            self.send_header("Content-Length", str(len(state["content"])))
+            self.end_headers()
+            self.wfile.write(state["content"])
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    state["url"] = f"http://127.0.0.1:{server.server_port}/efficientnet_b0_misviz/best.pt"
+    yield state
+    server.shutdown()
+
+
+def test_load_url_model_revalidates_the_cache(monkeypatch, tmp_path, model_server):
+    from chart_check.api import model_store
+
+    monkeypatch.setattr(model_store, "load_model", BytesModel)
+    cache = tmp_path / "cache"
+    url = model_server["url"]
+
+    model = model_store.load_url_model(url, cache_dir=cache)
+    assert model.version == "efficientnet_b0_misviz"  # the folder, as in GET /models
+    assert model.content == b"weights v1"
+
+    # Unchanged on the server: answered with 304, not downloaded again.
+    assert model_store.load_url_model(url, cache_dir=cache).content == b"weights v1"
+    assert model_server["downloads"] == 1
+
+    # New weights under the same link: the copy is replaced.
+    model_server.update(content=b"weights v2", etag='"v2"')
+    assert model_store.load_url_model(url, cache_dir=cache).content == b"weights v2"
+    assert model_server["downloads"] == 2
+
+
+def test_load_url_model_uses_the_copy_when_offline(monkeypatch, tmp_path):
+    from chart_check.api import model_store
+
+    import urllib.error
+    import urllib.request
+
+    def no_network(*args, **kwargs):
+        raise urllib.error.URLError("network is unreachable")
+
+    monkeypatch.setattr(model_store, "load_model", BytesModel)
+    monkeypatch.setattr(urllib.request, "urlopen", no_network)
+    cache = tmp_path / "cache"
+    unreachable = "http://127.0.0.1:1/efficientnet_b0_misviz/best.pt"
+
+    # Without a copy: an error.
+    with pytest.raises(model_store.ModelStoreError):
+        model_store.load_url_model(unreachable, cache_dir=cache)
+
+    # With a copy downloaded earlier: the copy, and a line in the log.
+    target = cache / "127.0.0.1:1" / "efficientnet_b0_misviz" / "best.pt"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"weights v1")
+    assert model_store.load_url_model(unreachable, cache_dir=cache).content == b"weights v1"
+
+
+def test_model_path_wins_over_default_model(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path))
+    class FakeRemote:
+        def __init__(self, url):
+            self.url = url
+
+        def get(self):
+            return FakeModel([0.1] * 12)
+
+    monkeypatch.setattr(main, "RemoteModel", FakeRemote)
+    monkeypatch.setenv("DEFAULT_MODEL", "cnn_from_scratch")
+    monkeypatch.setenv("MODEL_PATH", "https://storage.googleapis.com/b/m/best.pt")
+    get_default_source.cache_clear()
+    assert get_model().version == "fake-v1"
+
+
+class ContentModel(BytesModel):
+    """Scores that tell old weights (no warning) from new ones (one warning)."""
+
+    def scores(self, image):
+        return [0.9 if self.content == b"new weights" else 0.1] + [0.1] * 11
+
+
+def predict_default():
+    """POST /predict without a model: the default one."""
+    response = client.post(
+        "/predict",
+        files={"file": ("chart.png", create_image(), "image/png")},
+    )
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_default_model_requests_follow_replaced_weights(monkeypatch, tmp_path):
+    bucket = FakeClient()
+    store = ModelStore(
+        "gs://charts_project/" + PREFIX,
+        cache_dir=tmp_path,
+        client_factory=lambda: bucket,
+        loader=ContentModel,
+        supported=ALL_TEST_MODELS,
+    )
+    monkeypatch.setattr(main, "get_store", lambda: store)
+    monkeypatch.setenv("DEFAULT_MODEL", "cnn_from_scratch")
+
+    assert predict_default()["warnings"] == []
+    assert get_model() is get_model()  # loaded once, not on every request
+
+    bucket.replace(BUCKET_FILES[0], b"new weights")
+    store._listed_at = 0  # as if the listing were a minute old
+    data = predict_default()
+    assert data["model_version"] == "cnn_from_scratch"
+    assert [warning["category"] for warning in data["warnings"]] == ["3d"]
+    assert get_model().content == b"new weights"
+    assert bucket.downloads == 2
+
+
+def test_gs_model_path_follows_replaced_weights(monkeypatch, tmp_path):
+    from chart_check.api import model_store
+
+    bucket = FakeClient()
+    monkeypatch.setattr(model_store, "_client", lambda: bucket)
+    monkeypatch.setattr(model_store, "load_model", ContentModel)
+    monkeypatch.setenv("MODELS_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("MODEL_PATH", "gs://charts_project/" + BUCKET_FILES[0])
+
+    assert predict_default()["warnings"] == []
+    remote = get_default_source().__self__
+    bucket.replace(BUCKET_FILES[0], b"new weights")
+
+    # Within the minute, the loaded weights are used without asking the bucket.
+    assert predict_default()["warnings"] == []
+    remote._checked_at = 0  # as if the last check were a minute old
+    assert predict_default()["warnings"] != []
+    assert bucket.downloads == 2
+
+
+def test_url_model_path_is_revalidated(monkeypatch, tmp_path, model_server):
+    from chart_check.api import model_store
+
+    monkeypatch.setattr(model_store, "load_model", ContentModel)
+    monkeypatch.setenv("MODELS_CACHE_DIR", str(tmp_path))
+    # The local test server speaks http: the https link is answered by it.
+    monkeypatch.setenv("MODEL_PATH", "https://storage.googleapis.com/b/efficientnet_b0_misviz/best.pt")
+    remote = model_store.RemoteModel(model_server["url"])
+    monkeypatch.setattr(main, "RemoteModel", lambda url: remote)
+
+    first = get_model()
+    assert first.content == b"weights v1"
+
+    # Unchanged on the server (304): the same model, not loaded again.
+    remote._checked_at = 0
+    assert get_model() is first
+    assert model_server["downloads"] == 1
+
+    model_server.update(content=b"new weights", etag='"v2"')
+    remote._checked_at = 0
+    assert predict_default()["warnings"] != []
+    assert model_server["downloads"] == 2
+
+
+def test_store_keeps_the_previous_list_when_the_bucket_fails(tmp_path):
+    bucket = FakeClient()
+    store = fake_store(tmp_path, bucket)
+    model = store.get("cnn_from_scratch")
+
+    def broken(bucket_name, prefix):
+        raise OSError("network is unreachable")
+
+    bucket.list_blobs = broken
+    store._listed_at = 0
+    assert store.get("cnn_from_scratch") is model
+
+
+def test_pytorch_checkpoint_with_nested_weights(tmp_path):
+    torch = pytest.importorskip("torch")
+    from chart_check.api.predictor import load_model
+
+    path = tmp_path / "nested.pt"
+    torch.save({"model_state_dict": _dual_head_state(torch), "epoch": 10}, path)
+    assert len(load_model(path).scores(Image.new("RGB", (64, 64), "white"))) == 12
+
+
+def test_name_models_includes_pytorch_and_skips_checkpoints():
+    folder = PREFIX + "efficientnet_b0_misviz/"
+    names = name_models(
+        [
+            folder + "best_efficientnet_dual.pt",
+            folder + "history.csv",
+            folder + ".ipynb_checkpoints/best_efficientnet_dual-checkpoint.pt",
+        ],
+        PREFIX,
+    )
+    assert names == {"efficientnet_b0_misviz": folder + "best_efficientnet_dual.pt"}
+
+
+def test_pytorch_model(tmp_path):
+    torch = pytest.importorskip("torch")
+    from chart_check.api.predictor import TorchChartModel, load_model
+
+    # A file with the right architecture and freshly initialized weights.
+    path = tmp_path / "dual.pt"
+    torch.save(_dual_head_state(torch), path)
+
+    model = load_model(path)
+    assert isinstance(model, TorchChartModel)
+    assert model.version == "dual"
+
+    scores = model.scores(Image.new("RGBA", (300, 120), (0, 0, 0, 0)))
+    assert len(scores) == len(ISSUE_LABELS)
+    assert all(0 <= score <= 1 for score in scores)
+    PredictionResponse(**build_response(scores, model.version))
+
+
+def _dual_head_state(torch):
+    """The weights of the architecture TorchChartModel expects."""
+    from torch import nn
+    from torchvision.models import efficientnet_b0
+
+    model = nn.Module()
+    model.features = efficientnet_b0(weights=None).features
+    model.head_binary = nn.Linear(1280, 1)
+    model.head_issues = nn.Linear(1280, 12)
+    return model.state_dict()
+
+
+def test_pytorch_model_with_another_architecture_is_refused(tmp_path):
+    torch = pytest.importorskip("torch")
+    from chart_check.api.predictor import load_model
+
+    path = tmp_path / "other.pt"
+    torch.save({"fc.weight": torch.zeros(12, 10)}, path)
+    with pytest.raises(RuntimeError):
+        load_model(path)
 
 
 def test_cors():
