@@ -3,6 +3,7 @@
 #
 #   bash scripts/workbench/sync_data.sh            # real + synth_13855 (~4 GB)
 #   bash scripts/workbench/sync_data.sh --all      # + synth_all (all 46k synthetic charts)
+#   bash scripts/workbench/sync_data.sh --real     # real charts only (~350 MB: enough for --recipe real)
 #
 # Training reads every picture once per epoch: a local copy is much faster
 # than the gcsfuse mount. rsync only copies what changed, so running it
@@ -17,6 +18,8 @@ DATA_ROOT=${DATA_ROOT:-data/arrow}
 FOLDERS=(real synth_13855)
 if [[ "${1:-}" == "--all" ]]; then
     FOLDERS+=(synth_all)
+elif [[ "${1:-}" == "--real" ]]; then
+    FOLDERS=(real)
 fi
 
 for folder in "${FOLDERS[@]}"; do

@@ -33,6 +33,16 @@ truly misleading charts (as in the team's runs).
 
 ## On the Workbench VM
 
+**Quickest check, no setup:** upload `notebooks/07_run_on_workbench.ipynb`
+alone to the VM's JupyterLab, open it with any Python 3 kernel and *Run All*.
+It clones this branch into `~/chart-check-run`, runs the two scripts below
+there (its own `.venv`; the kernel it runs in is never changed), copies only
+the real charts (`sync_data.sh --real`, ~350 MB), trains EfficientNetB0 on
+track 2 with the reference protocol and puts the test results next to the
+numbers below. Without a GPU it runs the smoke version (setup check only).
+
+By hand:
+
 ```bash
 bash scripts/workbench/setup_env.sh       # PyTorch for this GPU + training libraries
 source .venv/bin/activate

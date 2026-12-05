@@ -13,22 +13,27 @@
 #     include it, so torch 2.6.0 + torchvision 0.21.0 built for CUDA 12.4.
 #   Any newer GPU (T4, L4, A100...): the current PyTorch for CUDA 12.8
 #     (needs an NVIDIA driver for CUDA >= 12.8; override with TORCH_INDEX).
+#   No GPU: the CPU build (smoke runs only; useful to test the setup).
 # Override: TORCH_SPEC="torch==X torchvision==Y" TORCH_INDEX=https://download.pytorch.org/whl/cuXYZ
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
 # Step 1: which GPU and which driver?
-if ! command -v nvidia-smi >/dev/null; then
-    echo "nvidia-smi not found: this VM has no NVIDIA GPU driver." >&2
-    exit 1
+if command -v nvidia-smi >/dev/null; then
+    GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
+    DRIVER_CUDA=$(nvidia-smi | grep -o "CUDA Version: [0-9.]*" | awk '{print $3}')
+    echo "GPU: ${GPU_NAME} | driver supports CUDA ${DRIVER_CUDA}"
+else
+    GPU_NAME="none"
+    echo "No NVIDIA GPU: the CPU build of PyTorch (only --smoke runs work on a CPU)."
 fi
-GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
-DRIVER_CUDA=$(nvidia-smi | grep -o "CUDA Version: [0-9.]*" | awk '{print $3}')
-echo "GPU: ${GPU_NAME} | driver supports CUDA ${DRIVER_CUDA}"
 
 # Step 2: the matching PyTorch build.
-if [[ "${GPU_NAME}" == *"P4"* ]]; then
+if [[ "${GPU_NAME}" == "none" ]]; then
+    DEFAULT_SPEC="torch torchvision"
+    DEFAULT_INDEX="https://download.pytorch.org/whl/cpu"
+elif [[ "${GPU_NAME}" == *"P4"* ]]; then
     DEFAULT_SPEC="torch==2.6.0 torchvision==0.21.0"
     DEFAULT_INDEX="https://download.pytorch.org/whl/cu124"
 else

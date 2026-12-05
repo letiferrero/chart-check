@@ -5,6 +5,10 @@
 - ``notebooks/06_training_demo.ipynb``: a walk through one experiment with
   the Python API, step by step (data, settings, leak check, training, curves,
   metrics, scoring your own charts, comparing, export).
+- ``notebooks/07_run_on_workbench.ipynb``: self-contained. Upload this one
+  file to any Workbench VM, open it with any Python 3 kernel, Run All: it
+  clones the branch, builds its own environment, copies the data, trains and
+  shows the results. The kernel it runs in is never changed.
 
 Both only call the package (``chart_check.training``): all logic lives in
 ``src/``, so the notebooks stay short and their outputs are the only thing
@@ -21,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DRIVER = ROOT / "notebooks" / "05_training_workbench.ipynb"
 DEMO = ROOT / "notebooks" / "06_training_demo.ipynb"
+RUN = ROOT / "notebooks" / "07_run_on_workbench.ipynb"
 
 DRIVER_CELLS: list[tuple[str, str]] = [
     ("markdown", """# Chart Check: training on the Workbench GPU
@@ -324,7 +329,140 @@ if not SMOKE:
 ]
 
 
-def build(cells: list[tuple[str, str]]) -> dict:
+RUN_CELLS: list[tuple[str, str]] = [
+    ("markdown", """# Chart Check: train and test from scratch on Workbench
+
+**Upload only this file** to the Workbench JupyterLab, open it with any
+Python 3 kernel and choose *Run > Run All Cells*. It:
+
+1. clones the repository's training branch into its own folder (`~/chart-check-run`);
+2. builds a separate PyTorch environment there (`scripts/workbench/setup_env.sh`):
+   **the kernel this notebook runs in, and every other environment, stay untouched**;
+3. copies the real charts from the bucket (~350 MB);
+4. trains one model (default: EfficientNetB0, track 2, the Keras reference protocol);
+5. shows the test results next to the numbers reported in the pull request.
+
+On a GPU the run is real (a Tesla P4 takes roughly 20-40 minutes for
+EfficientNetB0). Without a GPU it runs the few-chart *smoke* version, which
+only proves the setup works.
+
+The trained network stays in `~/chart-check-run/runs/<run>/`. To remove
+everything afterwards: `rm -rf ~/chart-check-run` and
+`jupyter kernelspec uninstall chart-check-train`."""),
+    ("markdown", "## Settings"),
+    ("code", """import json
+import os
+import subprocess
+from pathlib import Path
+
+REPO = "https://github.com/letiferrero/chart-check.git"
+BRANCH = os.environ.get("CHART_CHECK_BRANCH", "feat/training-package")
+WORKDIR = Path(os.environ.get("CHART_CHECK_WORKDIR", Path.home() / "chart-check-run"))
+
+MODEL = "efficientnet_b0"     # efficientnet_b0 | siglip_base (slow on a P4) | cnn
+SPLIT, RECIPE, SEED = "track2", "real", 42
+REFERENCE_PROTOCOL = True     # every training chart, final weights (as the Keras runs)
+
+VENV_PYTHON = WORKDIR / ".venv" / "bin" / "python"
+
+
+def sh(command: str, cwd: Path = WORKDIR) -> str:
+    # Show the output live; stop the notebook if the command fails.
+    process = subprocess.Popen(["bash", "-c", command], cwd=cwd, text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               env=dict(os.environ, PYTHONUNBUFFERED="1"))
+    lines = []
+    for line in process.stdout:
+        print(line, end="")
+        lines.append(line)
+    if process.wait() != 0:
+        raise RuntimeError(f"Command failed (exit {process.returncode}): {command}")
+    return "".join(lines)"""),
+    ("markdown", "## 1. The code\n\nA fresh clone the first time; afterwards the branch is updated to its latest commit."),
+    ("code", """if (WORKDIR / ".git").exists():
+    sh(f"git fetch --quiet origin {BRANCH} && git checkout --quiet -B {BRANCH} origin/{BRANCH}")
+else:
+    sh(f"git clone --quiet --branch {BRANCH} {REPO} {WORKDIR}", cwd=Path.home())
+sh("git log --oneline -1")"""),
+    ("markdown", """## 2. Its own PyTorch environment
+
+`setup_env.sh` picks the PyTorch build for this GPU (Tesla P4: torch 2.6.0
+for CUDA 12.4), installs it in `~/chart-check-run/.venv` and registers the
+kernel *Chart Check (PyTorch GPU)* for the other notebooks. Skipped when the
+environment is already there (5-10 minutes the first time)."""),
+    ("code", """ready = VENV_PYTHON.exists() and subprocess.run(
+    [VENV_PYTHON, "-c", "import torch, chart_check.training"], capture_output=True).returncode == 0
+if ready:
+    print("Environment already built:", VENV_PYTHON)
+else:
+    sh("bash scripts/workbench/setup_env.sh")"""),
+    ("markdown", "## 3. The data\n\nThe real charts from `gs://charts_project/data-chart-check/arrow/real`, then a count check."),
+    ("code", """sh("source .venv/bin/activate && bash scripts/workbench/sync_data.sh --real")"""),
+    ("markdown", "## 4. Train\n\nThe package's own command line, run with the new environment. The whole log is shown here and kept in `runs/<run>/train.log`."),
+    ("code", """ON_GPU = subprocess.run([VENV_PYTHON, "-c", "import torch; print(torch.cuda.is_available())"],
+                        capture_output=True, text=True, check=True).stdout.strip() == "True"
+print("GPU:", ON_GPU)
+
+flags = f"--model {MODEL} --split {SPLIT} --recipe {RECIPE} --seed {SEED}"
+if REFERENCE_PROTOCOL:
+    flags += " --selection last --train-on-validation"
+if not ON_GPU:
+    flags += " --smoke"
+    print("No GPU: smoke run (a few charts, one epoch). Its scores mean nothing.")
+log = sh(f"{VENV_PYTHON} -m chart_check.training train {flags}")
+# The command prints the run folder as its last line.
+run_dir = WORKDIR / log.strip().splitlines()[-1].strip()
+print("run folder:", run_dir)"""),
+    ("markdown", "## 5. Results\n\nRead from the run's files (`metrics.json`, `history.csv`): plain pandas and matplotlib, any kernel."),
+    ("code", """import matplotlib.pyplot as plt
+import pandas as pd
+
+metrics = json.loads((run_dir / "metrics.json").read_text())
+ours, team = metrics["test"]["ours"], metrics["test"]["team"]
+pd.Series({
+    "test charts": ours["charts"],
+    "caught at 10% false warnings": ours["caught_at_10pct_false_warnings"],
+    "Hit@2": ours["hit_at_2"],
+    "binary macro-F1 at 0.5 (team metric)": team["binary"]["macro_f1"],
+    "ROC-AUC (team metric)": team["binary"]["roc_auc"],
+    "minutes": round(metrics.get("seconds", 0) / 60, 1),
+}, name=run_dir.name).to_frame()"""),
+    ("code", """history = pd.read_csv(run_dir / "history.csv")
+fig, (left, right) = plt.subplots(1, 2, figsize=(12, 3.5))
+history.plot(x="epoch", y="train_loss", ax=left, marker="o", legend=False)
+left.set_title("training loss")
+history.plot(x="epoch", y=["val_binary_macro_f1", "val_roc_auc"], ax=right, marker="o")
+right.set_title("validation" + (" (these charts trained too)" if REFERENCE_PROTOCOL else ""))
+plt.show()"""),
+    ("markdown", "How well each issue is ranked on the truly misleading test charts (average precision; chance = how common the issue is):"),
+    ("code", """pd.DataFrame(ours["per_issue_average_precision"]).T.sort_values("average_precision")"""),
+    ("markdown", """## 6. Same numbers as the pull request?
+
+The pull request's GPU runs (RTX A5000 / RTX 4090, torch 2.14) against this
+machine. Expect a point or two of difference (another GPU, another torch,
+non-deterministic GPU kernels); a big gap means something is wrong."""),
+    ("code", """REPORTED = {  # track 2, real only, reference protocol, seed 42 (docs/training.md)
+    "efficientnet_b0": {"caught at 10% false warnings": 0.728, "Hit@2": 0.791},
+    "siglip_so400m": {"caught at 10% false warnings": 0.918, "Hit@2": 0.874},
+}
+here = {"caught at 10% false warnings": ours["caught_at_10pct_false_warnings"], "Hit@2": ours["hit_at_2"]}
+if not ON_GPU:
+    print("Smoke run: nothing to compare, the setup works.")
+elif MODEL in REPORTED and REFERENCE_PROTOCOL and SPLIT == "track2" and RECIPE == "real" and SEED == 42:
+    print(pd.DataFrame({"pull request": REPORTED[MODEL], "this machine": here}).round(3))
+else:
+    print("No reported number for this setup yet: this run is the first one.", here)"""),
+    ("markdown", "## 7. The trained network\n\n`best.pt` is the trained model; `export/<run>.pt` is the same network in the format the API loads. Nothing is uploaded."),
+    ("code", """for path in sorted([run_dir / "best.pt", *(run_dir / "export").glob("*.pt")]):
+    print(f"{path.stat().st_size / 1e6:7.1f} MB  {path}")
+print()
+print("Next: open notebooks/06_training_demo.ipynb in", WORKDIR, "with the kernel 'Chart Check (PyTorch GPU)'")
+print("Upload, only when the team agrees:")
+print(f"  {VENV_PYTHON} -m chart_check.training export --run {run_dir} --upload gs://charts_models/<folder>/")"""),
+]
+
+
+def build(cells: list[tuple[str, str]], kernel: dict[str, str] | None = None) -> dict:
     """The notebook as nbformat 4 JSON."""
     built = []
     for number, (kind, source) in enumerate(cells):
@@ -336,8 +474,8 @@ def build(cells: list[tuple[str, str]]) -> dict:
     return {
         "cells": built,
         "metadata": {
-            "kernelspec": {"display_name": "Chart Check (PyTorch GPU)", "language": "python",
-                           "name": "chart-check-train"},
+            "kernelspec": kernel or {"display_name": "Chart Check (PyTorch GPU)", "language": "python",
+                                     "name": "chart-check-train"},
             "language_info": {"name": "python"},
         },
         "nbformat": 4,
@@ -345,19 +483,21 @@ def build(cells: list[tuple[str, str]]) -> dict:
     }
 
 
-def write(target: Path, cells: list[tuple[str, str]]) -> None:
+def write(target: Path, cells: list[tuple[str, str]], kernel: dict[str, str] | None = None) -> None:
     """Write one notebook (atomically)."""
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_suffix(".ipynb.part")
-    partial.write_text(json.dumps(build(cells), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    partial.write_text(json.dumps(build(cells, kernel), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     partial.replace(target)
     print(f"Wrote {target}")
 
 
 def main() -> None:
-    """Write both notebooks."""
+    """Write the three notebooks."""
     write(DRIVER, DRIVER_CELLS)
     write(DEMO, DEMO_CELLS)
+    # Any Python 3 kernel: this notebook builds the training environment itself.
+    write(RUN, RUN_CELLS, {"display_name": "Python 3", "language": "python", "name": "python3"})
 
 
 if __name__ == "__main__":
