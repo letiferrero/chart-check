@@ -156,7 +156,7 @@ logged: those charts trained too). Predictions are saved per chart
 
 ## Results so far (parity with the Keras reference)
 
-Track 2, real charts only, the 522 test charts. Run on RunPod GPUs
+Track 2, real charts only, the 522 test charts. Measured on 24 GB GPUs
 (RTX A5000 / RTX 4090, torch 2.14.1 + CUDA 12.6) from this branch.
 
 With the reference protocol (`--selection last --train-on-validation`,
