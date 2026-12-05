@@ -343,9 +343,11 @@ Python 3 kernel and choose *Run > Run All Cells*. It:
    the small CNN and SigLIP base; track 2, the Keras reference protocol);
 5. shows them side by side, next to the numbers reported in the pull request.
 
-On a GPU the runs are real: on a Tesla P4 roughly 20-40 minutes for
-EfficientNetB0, 10-20 for the CNN, 1-2 hours for SigLIP base. Without a GPU
-it runs the few-chart *smoke* version, which only proves the setup works.
+On a GPU the runs are real. On an RTX A5000 EfficientNetB0 took 1 minute and
+SigLIP base 5; on a Tesla P4 expect a few minutes for EfficientNetB0 and the
+CNN and up to about an hour for SigLIP base (estimates: never measured on a
+P4), plus ~15 minutes of setup the first time. Without a GPU it runs the
+few-chart *smoke* version, which only proves the setup works.
 
 The trained networks stay in `~/chart-check-run/runs/<run>/`. To remove
 everything afterwards: `rm -rf ~/chart-check-run` and
