@@ -12,6 +12,9 @@ mix             mix 0.25 / 1 / 4 on track 2 (more synthetic than real?)
 team_protocol   the team's split (team_1708) with their 10k synthetic
                 manifest: real vs synth_then_real
 model_size      siglip_base vs siglip_so400m on track 2
+reference       efficientnet_b0 / siglip_base / siglip_so400m, track 2, real
+                only, with the Keras reference protocol (every training
+                chart, final weights): the parity check
 smoke           every code path on a few charts (CPU is enough)
 ==============  ===============================================================
 
@@ -57,6 +60,8 @@ class GridPreset:
     mix_ratios: tuple[float, ...] = (1.0,)
     team_manifest: bool = False
     smoke: bool = False
+    # Extra ExperimentConfig settings for every run of the grid.
+    settings: tuple[tuple[str, Any], ...] = ()
 
 
 class ExperimentGrid:
@@ -78,6 +83,8 @@ class ExperimentGrid:
         "mix": GridPreset(("efficientnet_b0", "siglip_base"), ("mix",), ("track2",), mix_ratios=(0.25, 1.0, 4.0)),
         "team_protocol": GridPreset(("siglip_base",), ("real", "synth_then_real"), ("team_1708",), team_manifest=True),
         "model_size": GridPreset(("siglip_base", "siglip_so400m"), ("real",), ("track2",)),
+        "reference": GridPreset(("efficientnet_b0", "siglip_base", "siglip_so400m"), ("real",), ("track2",),
+                                settings=(("selection", "last"), ("train_on_validation", True))),
         "smoke": GridPreset(("cnn", "efficientnet_b0", "siglip_base"), ("real", "synth_then_real", "mix"),
                             ("track2",), seeds=(42,), mix_ratios=(4.0,), smoke=True),
     }
@@ -109,6 +116,7 @@ class ExperimentGrid:
             ratios = self.preset.mix_ratios if recipe == "mix" else (1.0,)
             for ratio in ratios:
                 values = dict(self.base, model=model, recipe=recipe, split=split, seed=seed, mix_ratio=ratio)
+                values.update(self.preset.settings)
                 if self.preset.smoke:
                     values["smoke"] = True
                 if self.preset.team_manifest:

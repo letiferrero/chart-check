@@ -100,6 +100,7 @@ bash scripts/workbench/run_grid.sh status setups
 | `mix`           | efficientnet_b0, siglip_base x mix 0.25 / 1 / 4 on track 2                              |
 | `team_protocol` | siglip_base on the team's split with their 10k synthetic manifest (`--team-manifest`)  |
 | `model_size`    | siglip_base vs siglip_so400m on track 2                                                |
+| `reference`     | efficientnet_b0, siglip_base, siglip_so400m on track 2, real only, Keras protocol (parity) |
 | `smoke`         | every code path on a few charts                                                        |
 
 `--dry-run` prints each run with a rough upper bound of its time on this
@@ -150,6 +151,39 @@ constant learning rate, the final weights kept. Run it with
 `--selection last --train-on-validation` (validation scores are then only
 logged: those charts trained too). Predictions are saved per chart
 (`predictions_*.parquet`: ids, 13 targets `y_*`, 13 probabilities `p_*`).
+
+## Results so far (parity with the Keras reference)
+
+Track 2, real charts only, the 522 test charts. Run on RunPod GPUs
+(RTX A5000 / RTX 4090, torch 2.14.1 + CUDA 12.6) from this branch.
+
+With the reference protocol (`--selection last --train-on-validation`,
+`grid --preset reference`), the PyTorch package lands on the Keras numbers:
+
+| model                   | caught at 10% false warnings, Keras → PyTorch | Hit@2, Keras → PyTorch |
+|-------------------------|-----------------------------------------------|------------------------|
+| efficientnet_b0, seed 42 | 73.1% → 72.8%                                | 77.2% → 79.1%          |
+| efficientnet_b0, seed 7  | 75.5% → 78.6%                                | 78.6% → 79.4%          |
+| siglip_so400m, seed 42   | 92.9% → 91.8%                                | 83.8% → 87.4%          |
+
+Every gap is within the difference between two seeds.
+
+With the default protocol (validation fold 0 held out, best epoch on
+validation macro-F1 at 0.5), seed 42:
+
+| model           | caught at 10% false warnings | Hit@2 |
+|-----------------|------------------------------|-------|
+| efficientnet_b0 | 69.5%                        | 72.3% |
+| siglip_base     | 88.7%                        | 83.8% |
+| siglip_so400m   | 87.9%                        | 79.1% |
+
+The default protocol scores 3–5 points lower for two reasons: about 400
+fewer training charts, and a noisy choice of epoch (macro-F1 at a fixed
+0.5 threshold on 416 charts; for so400m it kept epoch 1 of 4). For final
+numbers, use the reference protocol with settings fixed in advance; use
+the default one to compare settings, never to report a test score that was
+also used to pick them. SigLIP base vs so400m under the reference protocol
+is not measured yet (`grid --preset reference --models siglip_base`).
 
 ## Comparing runs
 

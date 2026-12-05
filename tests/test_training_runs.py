@@ -251,3 +251,13 @@ def test_train_on_validation_needs_last_and_adds_the_validation_charts(tiny_arro
     split = Experiment(plain, CPU)._split()
     assert metrics["charts"]["train"] == len(split.train) + len(split.val)
     assert metrics["selection"].startswith("final epoch")
+
+
+def test_reference_grid_uses_the_keras_protocol_and_readable_names():
+    from chart_check.training.grid import ExperimentGrid
+
+    configs = ExperimentGrid("reference").configs()
+    assert len(configs) == 6  # 3 models x seeds 42, 7
+    assert all(c.selection == "last" and c.train_on_validation for c in configs)
+    assert configs[0].run_name == "efficientnet_b0_track2_real_trainval_s42"
+    assert ExperimentConfig(model="cnn", recipe="real", split="track2").run_name == "cnn_track2_real_s42"

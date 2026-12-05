@@ -403,6 +403,10 @@ class ExperimentConfig:
             parts.append(pool)
         if self.label_version != "v1":
             parts.append(f"labels-{self.label_version}")
+        if self.selection == "last":
+            # The reference protocol: "last" (final weights), "trainval" when
+            # the validation charts trained too.
+            parts.append("trainval" if self.train_on_validation else "last")
         parts.append(f"s{self.seed}")
         # Any other setting changed from its default: add the hash.
         defaults = ExperimentConfig(
@@ -410,6 +414,7 @@ class ExperimentConfig:
             synthetic_pool=self.synthetic_pool, mix_ratio=self.mix_ratio,
             seed=self.seed, label_version=self.label_version,
             team_split_csv=self.team_split_csv, smoke=self.smoke,
+            selection=self.selection, train_on_validation=self.train_on_validation,
         )
         if defaults.config_hash != self.config_hash:
             parts.append(f"h{self.config_hash[:6]}")
