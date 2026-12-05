@@ -38,6 +38,22 @@ dev = [
     "ipython>=9.19.1",
     "pytest>=9.2.0",
 ]
+# PyTorch training package (src/chart_check/training): uv sync --group train
+train = [
+    "datasets>=5.2.0",
+    "pandas>=3.1.1",
+    "pillow>=13.0.0",
+    "pyarrow>=21.0.0",
+    "scikit-learn>=1.7.0",
+    # Same pin as the SigLIP API branch, so exported weights load there.
+    "transformers==5.22.1",
+]
+# Real vs synthetic distribution analysis (src/chart_check/analysis): uv sync --group analysis
+analysis = [
+    "matplotlib>=3.11.2",
+    "plotly>=6.0.0",
+    "umap-learn>=0.5.7",
+]
 
 [tool.pytest.ini_options]
 # Lets the tests import scripts/ (e.g. scripts.prepare_cache).
