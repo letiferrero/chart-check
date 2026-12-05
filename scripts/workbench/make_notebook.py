@@ -1,8 +1,14 @@
-"""Write notebooks/05_training_workbench.ipynb, the thin driver of the training package.
+"""Write the two Workbench notebooks of the training package.
 
-The notebook only calls the package (``chart_check.training``): all logic
-lives in ``src/``, so the notebook stays short and its outputs are the only
-thing that changes between runs. Rebuild it after editing the cells here::
+- ``notebooks/05_training_workbench.ipynb``: the thin driver (command lines,
+  grids in the background, the comparison table).
+- ``notebooks/06_training_demo.ipynb``: a walk through one experiment with
+  the Python API, step by step (data, settings, leak check, training, curves,
+  metrics, scoring your own charts, comparing, export).
+
+Both only call the package (``chart_check.training``): all logic lives in
+``src/``, so the notebooks stay short and their outputs are the only thing
+that changes between runs. Rebuild them after editing the cells here::
 
     python scripts/workbench/make_notebook.py
 """
@@ -13,9 +19,10 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGET = ROOT / "notebooks" / "05_training_workbench.ipynb"
+DRIVER = ROOT / "notebooks" / "05_training_workbench.ipynb"
+DEMO = ROOT / "notebooks" / "06_training_demo.ipynb"
 
-CELLS: list[tuple[str, str]] = [
+DRIVER_CELLS: list[tuple[str, str]] = [
     ("markdown", """# Chart Check: training on the Workbench GPU
 
 This notebook drives the PyTorch training package (`src/chart_check/training`).
@@ -100,17 +107,234 @@ SigLIP tail file). Upload only when the team agrees on the model."""),
 ]
 
 
-def build() -> dict:
+DEMO_CELLS: list[tuple[str, str]] = [
+    ("markdown", """# Chart Check: one experiment, step by step
+
+A demo of the training package from a Workbench notebook: everything below
+is a call to `chart_check.training`, nothing is re-implemented here.
+
+1. the machine and the data
+2. one experiment's settings
+3. the leak check of its split
+4. training (resumable: run the cell again after a crash)
+5. learning curves and test metrics
+6. scoring your own charts with the trained model
+7. comparing runs, exporting for the API
+
+On a GPU it trains for real (EfficientNetB0 on track 2: about 10 minutes
+on an L4). On a CPU the same cells run the *smoke* version (a few charts,
+one epoch), so the notebook can be tried anywhere.
+
+Before the first run, in a Workbench terminal:
+
+```bash
+bash scripts/workbench/setup_env.sh      # PyTorch for this GPU + training libraries
+bash scripts/workbench/sync_data.sh      # Arrow data from the bucket to data/arrow
+```
+
+Then pick the kernel **Chart Check (PyTorch GPU)**."""),
+    ("markdown", "## 1. The machine"),
+    ("code", """import logging
+import os
+from pathlib import Path
+
+# The notebook lives in notebooks/: work from the project folder.
+if Path.cwd().name == "notebooks":
+    os.chdir("..")
+
+import json
+
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from chart_check.training.config import GpuProfile
+
+# The package logs every step (epochs, scores, files written): show them here.
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s", force=True)
+for noisy in ("httpx", "urllib3", "datasets", "filelock", "PIL"):
+    logging.getLogger(noisy).setLevel(logging.WARNING)
+
+gpu = GpuProfile.detect()
+print(gpu.describe())"""),
+    ("markdown", """## 2. The data
+
+`data/arrow/` holds three Arrow folders: `real` (the 2,599 Misviz charts with
+every split ready), `synth_13855` (our balanced synthetic sample) and
+`synth_all` (all of Misviz-synth). `check()` counts every split and compares
+with the expected counts."""),
+    ("code", """from chart_check.training.data.sources import ArrowChartStore
+
+store = ArrowChartStore("data/arrow")
+report = store.check()
+print("problems:", report["problems"] or "none")
+pd.DataFrame(report["counts"]).fillna("").T"""),
+    ("markdown", "A few test charts with their labels (`misleader` = the issues, empty when the chart is fine):"),
+    ("code", """test_charts = store.real["track2_test"]
+fig, axes = plt.subplots(1, 4, figsize=(16, 4))
+for ax, i in zip(axes, [0, 1, 2, 3]):
+    chart = test_charts[i]
+    ax.imshow(chart["image"])
+    ax.set_title(f"{chart['key']}: " + (", ".join(chart["misleader"]) or "not misleading"), fontsize=9)
+    ax.axis("off")
+plt.show()"""),
+    ("markdown", """## 3. One experiment's settings
+
+An experiment = one model, one split, one recipe, one seed. Everything else
+comes from the model's preset (`MODEL_PRESETS` in `config.py`) and can be
+changed here (`epochs=`, `encoder_lr=`, `batch_size=`, ...).
+
+`REFERENCE_PROTOCOL = True` trains as the Keras reference runs did (every
+training chart, the final weights); `False` keeps a validation fold aside and
+the epoch with the best validation score (see `docs/training.md`, *Results so far*)."""),
+    ("code", """from chart_check.training.config import ExperimentConfig
+
+MODEL = "efficientnet_b0"     # cnn | efficientnet_b0 | siglip_base | siglip_so400m (L4/A100 only)
+SPLIT = "track2"              # track1 | track2 | curve_1026 | ... | team_official | team_1708
+RECIPE = "real"               # real | synth_only | synth_then_real | mix
+SEED = 42
+REFERENCE_PROTOCOL = True
+SMOKE = not gpu.is_gpu        # a CPU only runs the few-chart smoke version
+
+config = ExperimentConfig(
+    model=MODEL, split=SPLIT, recipe=RECIPE, seed=SEED, smoke=SMOKE,
+    selection="last" if REFERENCE_PROTOCOL else "best",
+    train_on_validation=REFERENCE_PROTOCOL,
+)
+print("run folder: runs/" + config.run_name)
+pd.Series(vars(config.resolve(on_gpu=gpu.is_gpu)), name="resolved settings").to_frame()"""),
+    ("markdown", """## 4. The leak check
+
+What do the training, validation and test charts share? Chart keys must be 0.
+Near-duplicate groups (the same chart posted twice) and websites shared with
+the test charts make the test score too optimistic. Track 2 shares no group;
+track 1 (the paper's split) shares 10. Every run saves this as `audit.json`."""),
+    ("code", """from chart_check.training.data.splits import SplitAudit, SplitPlan
+
+split = SplitPlan(SPLIT, config.validation_fold).resolve(store)
+audit = SplitAudit({"train": split.train, "val": split.val, "test": split.test}).run()
+print("verdict:", audit["verdict"], audit["problems"])
+pd.DataFrame(audit["pairs"]).T[["shared_keys", "shared_groups", "shared_websites"]]"""),
+    ("markdown", """## 5. Train
+
+`Experiment(config).run()` does every step and writes `runs/<run_name>/`.
+A finished run is skipped; an interrupted one resumes from its last epoch,
+so this cell can simply be run again. For long jobs that must survive a
+closed browser tab, use `scripts/workbench/run_grid.sh` (section 9)."""),
+    ("code", """from chart_check.training.experiment import Experiment
+
+run_dir = Experiment(config, gpu).run()
+sorted(p.name for p in run_dir.iterdir())"""),
+    ("markdown", "## 6. Learning curves\n\nOne row per epoch and stage (`stages/*/history.csv`)."),
+    ("code", """history = pd.concat(pd.read_csv(path) for path in sorted(run_dir.glob("stages/*/history.csv")))
+fig, (left, right) = plt.subplots(1, 2, figsize=(12, 3.5))
+history.plot(x="epoch", y=[c for c in history if c.startswith("train_") and "loss" in c], ax=left, marker="o")
+left.set_title("training loss")
+history.plot(x="epoch", y=["val_binary_macro_f1", "val_roc_auc"], ax=right, marker="o")
+right.set_title("validation" + (" (these charts trained too)" if config.train_on_validation else ""))
+plt.show()
+history"""),
+    ("markdown", """## 7. Test metrics
+
+`metrics.json` has the team's own metrics (`team`) and ours (`ours`):
+*caught at 10% false warnings* = share of misleading charts flagged when 10%
+of clean charts get a warning; *Hit@2* = one of the two top-scored issues is
+right. The intervals resample near-duplicate groups."""),
+    ("code", """metrics = json.loads((run_dir / "metrics.json").read_text())
+test = metrics["test"]
+summary = {
+    "test charts": test["ours"]["charts"],
+    "caught at 10% false warnings": test["ours"]["caught_at_10pct_false_warnings"],
+    "  95% interval": test["ours"].get("ci95", {}).get("caught_at_10pct_false_warnings"),
+    "Hit@2": test["ours"]["hit_at_2"],
+    "  95% interval ": test["ours"].get("ci95", {}).get("hit_at_2"),
+    "binary macro-F1 at 0.5 (team)": test["team"]["binary"]["macro_f1"],
+    "ROC-AUC (team)": test["team"]["binary"]["roc_auc"],
+}
+pd.Series(summary, name=config.run_name).to_frame()"""),
+    ("markdown", """Every test chart's 13 probabilities are saved (`predictions_test.parquet`).
+From them: the trade-off between charts caught and false warnings, and how
+well each issue is ranked (average precision vs its chance level)."""),
+    ("code", """from sklearn.metrics import average_precision_score, roc_curve
+
+from chart_check.training.labels import TARGET_NAMES
+
+predictions = pd.read_parquet(run_dir / "predictions_test.parquet")
+false_warnings, caught, _ = roc_curve(predictions.y_is_misleading, predictions.p_is_misleading)
+
+misleading = predictions[predictions.y_is_misleading == 1]
+issues = []
+for issue in TARGET_NAMES[1:]:
+    y = misleading[f"y_{issue}"]
+    if y.sum():
+        issues.append({"issue": issue, "charts": int(y.sum()), "chance": y.mean(),
+                       "average_precision": average_precision_score(y, misleading[f"p_{issue}"])})
+issues = pd.DataFrame(issues).set_index("issue").sort_values("average_precision")
+
+fig, (left, right) = plt.subplots(1, 2, figsize=(14, 4.5))
+left.plot(false_warnings, caught)
+left.axvline(0.10, color="grey", linestyle="--")
+left.set_xlabel("false warnings (share of clean charts)")
+left.set_ylabel("misleading charts caught")
+issues[["chance", "average_precision"]].plot.barh(ax=right)
+right.set_title("issues, on truly misleading test charts")
+plt.tight_layout()
+plt.show()"""),
+    ("markdown", """## 8. Score your own charts
+
+`ChartPredictor` loads the run's weights and prepares each picture exactly as
+in training (white background, padded to a square). It takes PIL pictures or
+file paths: put your own PNG/JPG files in a list."""),
+    ("code", """from chart_check.training.predict import ChartPredictor
+
+predictor = ChartPredictor.from_run(run_dir)
+print(predictor.describe())
+
+pictures = [test_charts[i]["image"] for i in range(4)]
+names = [test_charts[i]["key"] for i in range(4)]
+# Or your own files: predictor.predict(["my_chart.png", "screenshot.jpg"])
+scores = predictor.predict(pictures, names=names)
+scores["true_issues"] = [", ".join(test_charts[i]["misleader"]) for i in range(4)]
+scores[["p_misleading", "warning", "top_issue_1", "top_issue_2", "true_issues"]]"""),
+    ("markdown", """## 9. More runs, and comparing them
+
+Long jobs belong in the background: `run_grid.sh` keeps going when the tab
+closes, skips finished runs and resumes the interrupted one. `--dry-run` lists
+the runs with a rough upper bound of their time on this GPU."""),
+    ("code", """!python -m chart_check.training grid --preset reference --dry-run
+# !bash scripts/workbench/run_grid.sh start reference
+# !bash scripts/workbench/run_grid.sh status reference"""),
+    ("code", """from chart_check.training.compare import RunComparison
+
+comparison = RunComparison("runs")
+comparison.table()[["run", "test_charts", "caught_at_10pct", "hit_at_2", "binary_macro_f1", "roc_auc", "minutes"]]"""),
+    ("markdown", """Two setups, chart by chart on the same test charts, for every seed both
+have. "better" only when every seed's 95% interval is above 0:"""),
+    ("code", """# result = comparison.compare_setups("efficientnet_b0_track2_synth_then_real", "efficientnet_b0_track2_real")
+# result["verdict"]"""),
+    ("markdown", """## 10. Export for the API
+
+`export/<run>.pt` is the file the API loads (EfficientNet: the state dict of
+`TorchChartModel`; SigLIP base: the `chart-check-siglip-tail-v1` file). Upload
+only when the team agrees on the model."""),
+    ("code", """from chart_check.training.export import Exporter
+
+if not SMOKE:
+    print(Exporter(run_dir).export())
+# !python -m chart_check.training export --run {run_dir} --upload gs://charts_models/<folder>/"""),
+]
+
+
+def build(cells: list[tuple[str, str]]) -> dict:
     """The notebook as nbformat 4 JSON."""
-    cells = []
-    for number, (kind, source) in enumerate(CELLS):
+    built = []
+    for number, (kind, source) in enumerate(cells):
         cell = {"cell_type": kind, "id": f"cell-{number:02d}", "metadata": {},
                 "source": source.splitlines(keepends=True)}
         if kind == "code":
             cell.update(execution_count=None, outputs=[])
-        cells.append(cell)
+        built.append(cell)
     return {
-        "cells": cells,
+        "cells": built,
         "metadata": {
             "kernelspec": {"display_name": "Chart Check (PyTorch GPU)", "language": "python",
                            "name": "chart-check-train"},
@@ -121,13 +345,19 @@ def build() -> dict:
     }
 
 
+def write(target: Path, cells: list[tuple[str, str]]) -> None:
+    """Write one notebook (atomically)."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_suffix(".ipynb.part")
+    partial.write_text(json.dumps(build(cells), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    partial.replace(target)
+    print(f"Wrote {target}")
+
+
 def main() -> None:
-    """Write the notebook (atomically)."""
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    partial = TARGET.with_suffix(".ipynb.part")
-    partial.write_text(json.dumps(build(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    partial.replace(TARGET)
-    print(f"Wrote {TARGET}")
+    """Write both notebooks."""
+    write(DRIVER, DRIVER_CELLS)
+    write(DEMO, DEMO_CELLS)
 
 
 if __name__ == "__main__":

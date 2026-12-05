@@ -44,7 +44,9 @@ the CPU build of PyTorch. It installs the CUDA build that matches the GPU
 (Tesla P4: torch 2.6.0 for CUDA 12.4, the last builds with P4 support;
 newer GPUs: current torch for CUDA 12.8), then the package and its
 training libraries, and registers the Jupyter kernel
-*Chart Check (PyTorch GPU)* for `notebooks/05_training_workbench.ipynb`.
+*Chart Check (PyTorch GPU)* for `notebooks/05_training_workbench.ipynb`
+(the commands) and `notebooks/06_training_demo.ipynb` (one experiment step
+by step with the Python API; on a CPU it runs the smoke version).
 
 Which GPU for which model:
 
@@ -184,6 +186,21 @@ numbers, use the reference protocol with settings fixed in advance; use
 the default one to compare settings, never to report a test score that was
 also used to pick them. SigLIP base vs so400m under the reference protocol
 is not measured yet (`grid --preset reference --models siglip_base`).
+
+## Scoring charts from a notebook
+
+```python
+from chart_check.training.predict import ChartPredictor
+
+predictor = ChartPredictor.from_run("runs/efficientnet_b0_track2_real_trainval_s42")
+predictor.predict(["my_chart.png", "screenshot.jpg"])   # or PIL pictures
+```
+
+One row per chart: the misleading probability, the warning, the two
+top-scored issues and the 12 issue probabilities. Pictures are prepared as
+in training (white background, padded to a square). The warning uses the
+validation threshold for 10% false warnings; runs trained on their
+validation charts use 0.5.
 
 ## Comparing runs
 

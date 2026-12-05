@@ -370,8 +370,10 @@ python -m chart_check.training compare
 ```
 
 Results go to `runs/<run_name>/` (kept out of Git by a `.gitignore`
-inside `runs/`). `notebooks/05_training_workbench.ipynb` walks through the
-same steps. Locally, `uv sync --group train --group analysis` and
+inside `runs/`). `notebooks/05_training_workbench.ipynb` runs the same
+commands; `notebooks/06_training_demo.ipynb` walks through one experiment
+with the Python API (data, leak check, training, curves, metrics, scoring
+your own charts, export). Locally, `uv sync --group train --group analysis` and
 `uv run pytest -q tests/test_training_*.py` run the tests on a CPU.
 
 Two data facts for the team's protocol: `real/validation/34`

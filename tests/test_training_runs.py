@@ -261,3 +261,37 @@ def test_reference_grid_uses_the_keras_protocol_and_readable_names():
     assert all(c.selection == "last" and c.train_on_validation for c in configs)
     assert configs[0].run_name == "efficientnet_b0_track2_real_trainval_s42"
     assert ExperimentConfig(model="cnn", recipe="real", split="track2").run_name == "cnn_track2_real_s42"
+
+
+def test_grid_command_accepts_every_preset():
+    from chart_check.training.__main__ import GRID_PRESETS, build_parser
+    from chart_check.training.grid import ExperimentGrid
+
+    assert sorted(GRID_PRESETS) == sorted(ExperimentGrid.PRESETS)
+    args = build_parser().parse_args(["grid", "--preset", "reference", "--dry-run"])
+    assert args.preset == "reference"
+
+
+def test_predictor_scores_charts_like_the_run(tiny_arrow, tmp_path):
+    from PIL import Image
+
+    from chart_check.training.compare import RunComparison
+    from chart_check.training.data.sources import ArrowChartStore
+    from chart_check.training.experiment import Experiment
+    from chart_check.training.predict import ChartPredictor
+
+    run_dir = Experiment(_config(tiny_arrow, tmp_path, model="cnn", recipe="real"), CPU).run()
+    predictor = ChartPredictor.from_run(run_dir, device="cpu")
+    saved = RunComparison(tmp_path / "runs").predictions(run_dir.name).iloc[:4]
+    test = ArrowChartStore(tiny_arrow).real["track2_test"]
+    position = {key: i for i, key in enumerate(test["key"])}
+    rows = predictor.predict([test[position[k]]["image"] for k in saved["key"]])
+    assert list(rows.columns[:4]) == ["p_misleading", "warning", "top_issue_1", "top_issue_2"]
+    assert rows.shape == (4, 4 + 12)
+    # Same probabilities as the run's own test predictions.
+    assert np.allclose(rows.p_misleading.to_numpy(), saved["p_is_misleading"].to_numpy(), atol=2e-3)
+    # A file path works too.
+    path = tmp_path / "chart.png"
+    test[0]["image"].convert("RGB").save(path)
+    assert predictor.predict([path]).index[0] == "chart.png"
+    assert isinstance(Image.open(path), Image.Image)

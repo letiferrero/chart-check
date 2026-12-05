@@ -44,6 +44,9 @@ from chart_check.training.config import (
 logger = logging.getLogger("chart_check.training")
 DEFAULT_DATA_ROOT = "data/arrow"
 DEFAULT_RUNS_ROOT = "runs"
+# The same names as ExperimentGrid.PRESETS (checked in the tests): importing
+# grid here would load pandas for every command.
+GRID_PRESETS = ["setups", "curve", "mix", "team_protocol", "model_size", "reference", "smoke"]
 
 
 # Argument groups -----------------------------------------------------------------
@@ -300,7 +303,7 @@ def build_parser() -> argparse.ArgumentParser:
     grid = commands.add_parser("grid", help="a named set of experiments")
     _add_paths(grid)
     _add_machine(grid)
-    grid.add_argument("--preset", required=True, choices=["setups", "curve", "mix", "team_protocol", "model_size", "smoke"])
+    grid.add_argument("--preset", required=True, choices=GRID_PRESETS)
     grid.add_argument("--models", nargs="+", choices=MODELS, default=None)
     grid.add_argument("--seeds", nargs="+", type=int, default=None)
     grid.add_argument("--team-manifest", default=None, help="the team's synthetic_train_10k.jsonl")
