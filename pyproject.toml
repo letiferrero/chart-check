@@ -43,7 +43,8 @@ dev = [
 # Serving the gate needs only the backend's dependencies: the image skips this group.
 gate = [
     "scikit-learn>=1.8",
-    # SigLIP's text tokenizer, for the zero-shot baseline only.
+    # SigLIP's text tokenizer, for the zero-shot baseline only (it needs both).
+    "protobuf>=7.36",
     "sentencepiece>=0.2",
 ]
 

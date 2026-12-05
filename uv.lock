@@ -230,6 +230,7 @@ dev = [
     { name = "pytest" },
 ]
 gate = [
+    { name = "protobuf" },
     { name = "scikit-learn" },
     { name = "sentencepiece" },
 ]
@@ -261,6 +262,7 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
 ]
 gate = [
+    { name = "protobuf", specifier = ">=7.36" },
     { name = "scikit-learn", specifier = ">=1.8" },
     { name = "sentencepiece", specifier = ">=0.2" },
 ]
