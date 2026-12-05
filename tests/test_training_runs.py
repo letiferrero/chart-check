@@ -15,6 +15,7 @@ from torch.utils.data import DataLoader, TensorDataset  # noqa: E402
 
 from chart_check.training.config import ExperimentConfig, GpuProfile  # noqa: E402
 from chart_check.training.data.recipes import DataPart, Stage  # noqa: E402
+from chart_check.training.labels import TARGET_NAMES  # noqa: E402
 from chart_check.training.losses import MultiTaskLoss  # noqa: E402
 from chart_check.training.models.cnn import SmallCNN  # noqa: E402
 from chart_check.training.runtime import seed_everything  # noqa: E402
@@ -214,7 +215,9 @@ def test_compare_and_ensemble(tiny_arrow, tmp_path):
 
     for seed in (42, 7):
         for recipe in ("real", "synth_then_real"):
-            Experiment(_config(tiny_arrow, tmp_path, model="cnn", recipe=recipe, seed=seed), CPU).run()
+            # Smoke runs never count in a comparison: name them like full runs.
+            name = f"cnn_track2_{recipe}_s{seed}"
+            Experiment(_config(tiny_arrow, tmp_path, model="cnn", recipe=recipe, seed=seed, name=name), CPU).run()
     comparison = RunComparison(tmp_path / "runs")
     table = comparison.table()
     assert len(table) == 4 and set(table.recipe) == {"real", "synth_then_real"}
@@ -295,3 +298,131 @@ def test_predictor_scores_charts_like_the_run(tiny_arrow, tmp_path):
     test[0]["image"].convert("RGB").save(path)
     assert predictor.predict([path]).index[0] == "chart.png"
     assert isinstance(Image.open(path), Image.Image)
+
+
+def test_curated_labels_never_reach_the_test_charts(tiny_arrow, tmp_path):
+    import pandas as pd
+
+    from chart_check.training.data.sources import ArrowChartStore
+    from chart_check.training.experiment import Experiment
+    from chart_check.training.labels import TargetEncoder
+
+    run_dir = Experiment(_config(tiny_arrow, tmp_path, model="cnn", recipe="real", label_version="v3"), CPU).run()
+    test = pd.read_parquet(run_dir / "predictions_test.parquet")
+    charts = ArrowChartStore(tiny_arrow).real["track2_test"]
+    rows = {key: i for i, key in enumerate(charts["key"])}
+    v1, v3 = TargetEncoder("v1"), TargetEncoder("v3")
+    expected = np.stack([v1.encode(charts[rows[k]]["misleader"]) for k in test["key"]])
+    curated = np.stack([v3.encode(charts[rows[k]]["misleader_v3"]) for k in test["key"]])
+    # Guard: the fixture's v3 labels (first issue only) differ from v1 on some test charts.
+    assert (expected != curated).any()
+    assert np.array_equal(test[[f"y_{n}" for n in TARGET_NAMES]].to_numpy(), expected)
+
+
+def test_paired_comparison_refuses_runs_scored_on_different_labels():
+    import pandas as pd
+
+    from chart_check.training.compare import paired_bootstrap
+
+    frame = pd.DataFrame({"key": ["a", "b", "c", "d"], "group": [0, 1, 2, 3]})
+    for k, name in enumerate(TARGET_NAMES):
+        frame[f"y_{name}"] = np.int8([1, 0, 1, 0]) if k == 0 else np.int8([k == 1, 0, k == 2, 0])
+        frame[f"p_{name}"] = np.float32([0.9, 0.2, 0.7, 0.1])
+    other = frame.copy()
+    other.loc[0, "y_" + TARGET_NAMES[1]] = 0  # one changed test label
+    with pytest.raises(ValueError, match="different test labels"):
+        paired_bootstrap(frame, other, n=5)
+
+
+class _StubComparison:
+    """RunComparison.seeds_of over a fixed list of run names."""
+
+    def __init__(self, names: list[str]) -> None:
+        from chart_check.training.compare import RunRecord
+
+        self._records = [RunRecord(n, None, {}, {}) for n in sorted(names)]
+
+    def runs(self):
+        return self._records
+
+
+def test_seeds_of_skips_smoke_runs_and_refuses_two_runs_of_one_seed():
+    from chart_check.training.compare import RunComparison
+
+    stub = _StubComparison(["cnn_track2_real_s42", "cnn_track2_real_s42_smoke", "cnn_track2_real_s7",
+                            "cnn_track2_real_trainval_s42"])
+    assert RunComparison.seeds_of(stub, "cnn_track2_real") == {42: "cnn_track2_real_s42", 7: "cnn_track2_real_s7"}
+    stub = _StubComparison(["cnn_track2_real_s42", "cnn_track2_real_s42_habc123"])
+    with pytest.raises(ValueError, match="two runs for seed 42"):
+        RunComparison.seeds_of(stub, "cnn_track2_real")
+
+
+def test_reference_protocol_audit_checks_train_against_test_only(tiny_arrow, tmp_path):
+    from chart_check.training.experiment import Experiment
+
+    config = _config(tiny_arrow, tmp_path, model="cnn", recipe="real", selection="last", train_on_validation=True)
+    audit = json.loads((Experiment(config, CPU).run() / "audit.json").read_text())
+    assert list(audit["pairs"]) == ["train/test"]
+    assert audit["verdict"] == "ok"
+
+
+class _SlowPrefixModel:
+    """Just enough of SiglipClassifier for PrefixCache; counts prefix passes."""
+
+    hf_id, revision, num_prefix_blocks = "stub/siglip", "r1", 2
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def preprocessor(self):
+        class _Describe:
+            def describe(self):
+                return {"size": 4}
+        return _Describe()
+
+    def eval(self):
+        return self
+
+    def prefix_tokens(self, pixels):
+        import time
+
+        self.calls += 1
+        time.sleep(0.2)  # long enough for the second thread to arrive mid-build
+        return pixels.reshape(len(pixels), 2, -1)
+
+
+class _CacheableCharts(torch.utils.data.Dataset):
+    """Eight fixed 'charts' with keys, as ChartDataset exposes them."""
+
+    cacheable = True
+
+    def __init__(self) -> None:
+        self.pixels = torch.arange(8 * 8, dtype=torch.float32).reshape(8, 8)
+
+    def __len__(self) -> int:
+        return 8
+
+    def __getitem__(self, i):
+        return self.pixels[i], torch.zeros(13)
+
+    def metadata(self):
+        import pandas as pd
+
+        return pd.DataFrame({"key": [f"k{i}" for i in range(8)]})
+
+
+def test_prefix_cache_is_built_once_when_two_runs_need_it_at_the_same_time(tmp_path):
+    import threading
+
+    from chart_check.training.models.siglip import PrefixCache
+
+    model, charts, results = _SlowPrefixModel(), _CacheableCharts(), []
+    threads = [threading.Thread(target=lambda: results.append(
+        np.array(PrefixCache(tmp_path, model).tokens_for(charts, "cpu", batch_size=4)))) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert model.calls == 2  # 8 charts / batch 4 = 2 passes, built by one thread only
+    expected = charts.pixels.reshape(8, 2, 4).numpy().astype(np.float16)
+    assert all(np.array_equal(r, expected) for r in results)

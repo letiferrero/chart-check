@@ -216,7 +216,11 @@ class Experiment:
 
     def _audit(self, split: SplitParts, pool: SyntheticPool | None) -> None:
         """Leak check of the real parts (and synthetic train vs val); audit.json."""
-        audit = SplitAudit({"train": split.train, "val": split.val, "test": split.test})
+        if self.config.train_on_validation:
+            # The validation charts are inside train on purpose: check what matters, train vs test.
+            audit = SplitAudit({"train": split.train, "test": split.test})
+        else:
+            audit = SplitAudit({"train": split.train, "val": split.val, "test": split.test})
         report = audit.run()
         if pool is not None:
             report["synthetic"] = SplitAudit({"synthetic_train": pool.train(), "synthetic_val": pool.val()}).run()
@@ -284,8 +288,11 @@ class Experiment:
         encoder = encoder or TargetEncoder(self.config.label_version)
         evaluator = Evaluator(bootstrap=0 if self.config.smoke else 300, seed=self.config.seed)
         arrays = {}
+        # Curated labels (v2/v3) may train and validate, but the test charts are
+        # always scored on the original labels: every run meets the same truth.
+        encoders = {"val": encoder, "test": TargetEncoder("v1")}
         for name, data in (("val", split.val), ("test", split.test)):
-            dataset = self._with_cache(model, [ChartDataset(data, encoder, transform)], settings, precision)[0]
+            dataset = self._with_cache(model, [ChartDataset(data, encoders[name], transform)], settings, precision)[0]
             loader, _ = build_loader([dataset], settings.batch_size * 2, False, self.config.seed,
                                      settings.num_workers, self.gpu.is_gpu)
             probabilities = evaluator.predict(model, loader, self.gpu.device, precision)

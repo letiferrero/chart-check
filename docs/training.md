@@ -214,6 +214,9 @@ python -m chart_check.training ensemble --runs runA runB --name siglip_base_trac
 300 resamples of near-duplicate groups, the same for both runs. The
 verdict says "better" only when every shared seed's 95% interval is above
 0, "worse" when every one is below, otherwise "no clear difference".
+Smoke runs never count, and two runs of one seed are refused. Test charts
+are always scored on the original labels, also when `--label-version v2|v3`
+trains on curated ones, so two runs are always compared on the same truth.
 
 ## Real vs synthetic charts
 

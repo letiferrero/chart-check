@@ -20,6 +20,7 @@ Module names follow the team's ``Tail`` (``blocks``, ``norm``,
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import logging
@@ -260,14 +261,17 @@ class PrefixCache:
             raise ValueError("Augmented charts change every epoch: they cannot be cached")
         folder = self.root / self.fingerprint(dataset)
         tokens_path, meta_path = folder / "tokens.npy", folder / "meta.json"
-        if meta_path.exists() and json.loads(meta_path.read_text()).get("status") == "complete":
-            return np.load(tokens_path, mmap_mode="r")
         folder.mkdir(parents=True, exist_ok=True)
-        logger.info("Building the prefix cache for %d charts in %s", len(dataset), folder)
-        self._build(dataset, tokens_path, device, batch_size, precision, num_workers)
-        meta_path.write_text(json.dumps({"status": "complete", "charts": len(dataset),
-                                         "model": self.model.hf_id, "revision": self.model.revision,
-                                         "prefix_blocks": self.model.num_prefix_blocks}, indent=2))
+        # Two runs (e.g. two grids at once) may need the same cache: the first
+        # builds it, the others wait on the lock and then reuse it.
+        with open(folder / ".lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if not (meta_path.exists() and json.loads(meta_path.read_text()).get("status") == "complete"):
+                logger.info("Building the prefix cache for %d charts in %s", len(dataset), folder)
+                self._build(dataset, tokens_path, device, batch_size, precision, num_workers)
+                meta_path.write_text(json.dumps({"status": "complete", "charts": len(dataset),
+                                                 "model": self.model.hf_id, "revision": self.model.revision,
+                                                 "prefix_blocks": self.model.num_prefix_blocks}, indent=2))
         return np.load(tokens_path, mmap_mode="r")
 
     def _build(self, dataset: Any, path: Path, device: str, batch_size: int, precision: str, num_workers: int) -> None:

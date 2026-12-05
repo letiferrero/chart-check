@@ -72,6 +72,9 @@ def paired_bootstrap(frame_a: pd.DataFrame, frame_b: pd.DataFrame, n: int = 300,
     b = frame_b.set_index("key").sort_index()
     if not a.index.equals(b.index):
         raise ValueError("The two runs were not scored on the same test charts")
+    targets = [f"y_{name}" for name in TARGET_NAMES]
+    if not a[targets].equals(b[targets]):
+        raise ValueError("The two runs were scored on different test labels")
     y = a["y_is_misleading"].to_numpy().astype(int)
     true = a[[f"y_{name}" for name in TARGET_NAMES[1:]]].to_numpy().astype(bool)
     misleading = (y == 1) & true.any(axis=1)
@@ -183,13 +186,21 @@ class RunComparison:
         return paired_bootstrap(self.predictions(run_a), self.predictions(run_b), n=n, seed=seed)
 
     def seeds_of(self, prefix: str) -> dict[int, str]:
-        """Runs ``<prefix>_s<seed>`` (optionally followed by ``_...``), by seed."""
-        pattern = re.compile(re.escape(prefix) + r"_s(\d+)(?:_.*)?$")
-        found = {}
+        """Runs ``<prefix>_s<seed>`` (or ``..._s<seed>_h<hash>``), by seed.
+
+        Smoke runs never count. Two runs of one seed (default settings and
+        changed ones) are refused: name the setup more precisely.
+        """
+        pattern = re.compile(re.escape(prefix) + r"_s(\d+)(?:_h[0-9a-f]{6})?$")
+        found: dict[int, str] = {}
         for record in self.runs():
             match = pattern.match(record.name)
-            if match:
-                found[int(match.group(1))] = record.name
+            if not match:
+                continue
+            seed = int(match.group(1))
+            if seed in found:
+                raise ValueError(f"{prefix}: two runs for seed {seed} ({found[seed]}, {record.name})")
+            found[seed] = record.name
         return found
 
     def compare_setups(self, prefix_a: str, prefix_b: str, n: int = 300) -> dict[str, Any]:
