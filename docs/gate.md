@@ -116,6 +116,10 @@ Data on the machine: a copy of the Arrow datasets
 `synth_13855/`) and of the Misviz-synth data tables
 (`gs://charts_project/data-chart-check/extracted/data/misviz_synth/vis_output/data_tables/`).
 They default to `data/arrow` and `data/misviz_synth/vis_output/data_tables`.
+The data tables folder is large (57,665 CSV files, 3.9 GB) and the gate
+draws only 2,000 tables and the words of 500 text pages: a few thousand
+files are enough, e.g.
+`gcloud storage ls gs://charts_project/data-chart-check/extracted/data/misviz_synth/vis_output/data_tables/ | shuf -n 3000 --random-source=<(yes) | gcloud storage cp -I data/misviz_synth/vis_output/data_tables/`.
 
 **Full gate on a GPU (Vertex AI Workbench)**, ~20,000 pictures:
 
@@ -187,29 +191,36 @@ Responses (with the gate on):
 
 ## Results
 
-Small CPU run of 2026-12-04, the "small run" command above: 950 pictures,
-Imagenette fallback (no ImageNet access), threshold set on only 29 validation
-real charts. **Small samples**: read the 95 % intervals. The full GPU run is
-still to do.
+Full run of 2026-12-05 on a 24 GB GPU (RTX A5000, torch 2.14.1), the
+"full gate" command above with the defaults: 19,466 pictures, Imagenette
+fallback (no ImageNet access on that account), threshold set on 287
+validation real charts for 1 % false rejects. 18.5 minutes in all: about
+9 downloading and drawing pictures, 9 embedding them, under a minute to fit
+and evaluate.
+Gate file `chart-gate-20261205` (26 kB).
 
-Test split (146 pictures), errors / pictures:
+Test split (2,876 pictures, never used for fitting or the threshold),
+errors / pictures (95 % interval):
 
-| source | trained head (threshold 0.579) | zero-shot prompts (threshold 0.737) |
+| source | trained head (threshold 0.766) | zero-shot prompts (threshold 0.723) |
 |---|---|---|
-| misviz_real, false rejects | 2 / 25 = 8 % (2–25 %) | 0 / 25 (0–13 %) |
-| misviz_synth, false rejects | 0 / 13 (0–23 %) | 0 / 13 (0–23 %) |
-| imagenette, false accepts | 0 / 46 (0–8 %) | 0 / 46 (0–8 %) |
-| rvl_cdip, false accepts | 0 / 29 (0–12 %) | 0 / 29 (0–12 %) |
-| tables, false accepts | 0 / 26 (0–13 %) | **24 / 26 = 92 %** |
-| text_pages, false accepts | 0 / 7 (0–35 %) | 0 / 7 (0–35 %) |
-| ROC-AUC | 0.993 | 0.988 |
+| misviz_real, false rejects | 1 / 316 = 0.3 % (0.1–1.8 %) | 2 / 316 = 0.6 % (0.2–2.3 %) |
+| misviz_synth, false rejects | 0 / 421 (0–0.9 %) | 0 / 421 (0–0.9 %) |
+| imagenette, false accepts | 0 / 1,372 (0–0.3 %) | 7 / 1,372 = 0.5 % (0.2–1.0 %) |
+| rvl_cdip, false accepts | 0 / 397 (0–1.0 %) | 2 / 397 = 0.5 % (0.1–1.8 %) |
+| tables, false accepts | 0 / 296 (0–1.3 %) | **251 / 296 = 85 %** (80–88 %) |
+| text_pages, false accepts | 0 / 74 (0–4.9 %) | 0 / 74 (0–4.9 %) |
+| ROC-AUC | 1.000 | 0.995 |
 
-- Zero-shot prompts already separate photos and documents, but take almost
-  every table for a chart; the trained head is what turns tables away.
-- The two rejected real charts are a very tall infographic and a photo of a
-  TV screen with a small bar chart in a corner: the hard cases listed under
-  Limitations. With 29 validation charts, "1 %" means "the lowest
-  validation chart"; ~300 validation charts (the full run) make it real.
+- The trained head turns away every non-chart in the test split and rejects
+  1 real chart in 316. Zero-shot prompts handle photos and documents but take
+  most tables for charts: the trained head is what the gate is for.
+- These are Misviz-like charts and easy negatives (10 Imagenette classes,
+  scanned documents, plain tables): see Limitations before trusting the
+  rates on real uploads.
+- An earlier CPU trial (950 pictures, threshold on 29 validation charts)
+  gave the same picture with wide intervals: 2 / 25 real charts rejected,
+  0 false accepts, zero-shot 24 / 26 tables accepted.
 - Cost on a laptop CPU (4 cores): SigLIP classifier alone 1.33 s per
   picture, with the gate on the shared prefix 1.48 s (+11 %); a full frozen
   SigLIP pass (the EfficientNet case) is 1.26 s. Shared-prefix and full-pass
