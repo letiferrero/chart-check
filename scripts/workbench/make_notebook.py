@@ -339,14 +339,15 @@ Python 3 kernel and choose *Run > Run All Cells*. It:
 2. builds a separate PyTorch environment there (`scripts/workbench/setup_env.sh`):
    **the kernel this notebook runs in, and every other environment, stay untouched**;
 3. copies the real charts from the bucket (~350 MB);
-4. trains one model (default: EfficientNetB0, track 2, the Keras reference protocol);
-5. shows the test results next to the numbers reported in the pull request.
+4. trains the networks in `MODELS` one after another (default: EfficientNetB0,
+   the small CNN and SigLIP base; track 2, the Keras reference protocol);
+5. shows them side by side, next to the numbers reported in the pull request.
 
-On a GPU the run is real (a Tesla P4 takes roughly 20-40 minutes for
-EfficientNetB0). Without a GPU it runs the few-chart *smoke* version, which
-only proves the setup works.
+On a GPU the runs are real: on a Tesla P4 roughly 20-40 minutes for
+EfficientNetB0, 10-20 for the CNN, 1-2 hours for SigLIP base. Without a GPU
+it runs the few-chart *smoke* version, which only proves the setup works.
 
-The trained network stays in `~/chart-check-run/runs/<run>/`. To remove
+The trained networks stay in `~/chart-check-run/runs/<run>/`. To remove
 everything afterwards: `rm -rf ~/chart-check-run` and
 `jupyter kernelspec uninstall chart-check-train`."""),
     ("markdown", "## Settings"),
@@ -359,7 +360,8 @@ REPO = "https://github.com/letiferrero/chart-check.git"
 BRANCH = os.environ.get("CHART_CHECK_BRANCH", "feat/training-package")
 WORKDIR = Path(os.environ.get("CHART_CHECK_WORKDIR", Path.home() / "chart-check-run"))
 
-MODEL = "efficientnet_b0"     # efficientnet_b0 | siglip_base (slow on a P4) | cnn
+# Trained one after another. siglip_so400m needs an L4 or larger (not a P4).
+MODELS = ["efficientnet_b0", "cnn", "siglip_base"]
 SPLIT, RECIPE, SEED = "track2", "real", 42
 REFERENCE_PROTOCOL = True     # every training chart, final weights (as the Keras runs)
 
@@ -398,67 +400,85 @@ else:
     sh("bash scripts/workbench/setup_env.sh")"""),
     ("markdown", "## 3. The data\n\nThe real charts from `gs://charts_project/data-chart-check/arrow/real`, then a count check."),
     ("code", """sh("source .venv/bin/activate && bash scripts/workbench/sync_data.sh --real")"""),
-    ("markdown", "## 4. Train\n\nThe package's own command line, run with the new environment. The whole log is shown here and kept in `runs/<run>/train.log`."),
+    ("markdown", "## 4. Train\n\nThe package's own command line, run with the new environment, one model after another. The whole log is shown here and kept in `runs/<run>/train.log`. A finished run is skipped, an interrupted one resumes: running the notebook again never repeats work."),
     ("code", """ON_GPU = subprocess.run([VENV_PYTHON, "-c", "import torch; print(torch.cuda.is_available())"],
                         capture_output=True, text=True, check=True).stdout.strip() == "True"
 print("GPU:", ON_GPU)
-
-flags = f"--model {MODEL} --split {SPLIT} --recipe {RECIPE} --seed {SEED}"
-if REFERENCE_PROTOCOL:
-    flags += " --selection last --train-on-validation"
 if not ON_GPU:
-    flags += " --smoke"
-    print("No GPU: smoke run (a few charts, one epoch). Its scores mean nothing.")
-log = sh(f"{VENV_PYTHON} -m chart_check.training train {flags}")
-# The command prints the run folder as its last line.
-run_dir = WORKDIR / log.strip().splitlines()[-1].strip()
-print("run folder:", run_dir)"""),
-    ("markdown", "## 5. Results\n\nRead from the run's files (`metrics.json`, `history.csv`): plain pandas and matplotlib, any kernel."),
+    print("No GPU: smoke runs (a few charts, one epoch). Their scores mean nothing.")
+
+run_dirs = {}
+for model in MODELS:
+    flags = f"--model {model} --split {SPLIT} --recipe {RECIPE} --seed {SEED}"
+    if REFERENCE_PROTOCOL:
+        flags += " --selection last --train-on-validation"
+    if not ON_GPU:
+        flags += " --smoke"
+    print(f"\\n===== {model} =====")
+    log = sh(f"{VENV_PYTHON} -m chart_check.training train {flags}")
+    # The command prints the run folder as its last line.
+    run_dirs[model] = WORKDIR / log.strip().splitlines()[-1].strip()
+run_dirs"""),
+    ("markdown", "## 5. Results\n\nRead from each run's files (`metrics.json`, `history.csv`): plain pandas and matplotlib, any kernel. One row per model, all on the same test charts."),
     ("code", """import matplotlib.pyplot as plt
 import pandas as pd
 
-metrics = json.loads((run_dir / "metrics.json").read_text())
-ours, team = metrics["test"]["ours"], metrics["test"]["team"]
-pd.Series({
-    "test charts": ours["charts"],
-    "caught at 10% false warnings": ours["caught_at_10pct_false_warnings"],
-    "Hit@2": ours["hit_at_2"],
-    "binary macro-F1 at 0.5 (team metric)": team["binary"]["macro_f1"],
-    "ROC-AUC (team metric)": team["binary"]["roc_auc"],
-    "minutes": round(metrics.get("seconds", 0) / 60, 1),
-}, name=run_dir.name).to_frame()"""),
-    ("code", """history = pd.read_csv(run_dir / "history.csv")
-fig, (left, right) = plt.subplots(1, 2, figsize=(12, 3.5))
-history.plot(x="epoch", y="train_loss", ax=left, marker="o", legend=False)
+metrics = {model: json.loads((run_dir / "metrics.json").read_text()) for model, run_dir in run_dirs.items()}
+pd.DataFrame({model: {
+    "test charts": m["test"]["ours"]["charts"],
+    "caught at 10% false warnings": m["test"]["ours"]["caught_at_10pct_false_warnings"],
+    "Hit@2": m["test"]["ours"]["hit_at_2"],
+    "binary macro-F1 at 0.5 (team metric)": m["test"]["team"]["binary"]["macro_f1"],
+    "ROC-AUC (team metric)": m["test"]["team"]["binary"]["roc_auc"],
+    "minutes": round(m["seconds"] / 60, 1),
+} for model, m in metrics.items()}).T.round(3)"""),
+    ("code", """fig, (left, right) = plt.subplots(1, 2, figsize=(12, 3.5))
+for model, run_dir in run_dirs.items():
+    history = pd.read_csv(run_dir / "history.csv")
+    left.plot(history["epoch"], history["train_loss"], marker="o", label=model)
+    right.plot(history["epoch"], history["val_binary_macro_f1"], marker="o", label=model)
 left.set_title("training loss")
-history.plot(x="epoch", y=["val_binary_macro_f1", "val_roc_auc"], ax=right, marker="o")
-right.set_title("validation" + (" (these charts trained too)" if REFERENCE_PROTOCOL else ""))
+right.set_title("validation binary macro-F1" + (" (these charts trained too)" if REFERENCE_PROTOCOL else ""))
+left.legend()
+right.legend()
 plt.show()"""),
-    ("markdown", "How well each issue is ranked on the truly misleading test charts (average precision; chance = how common the issue is):"),
-    ("code", """pd.DataFrame(ours["per_issue_average_precision"]).T.sort_values("average_precision")"""),
+    ("markdown", "How well each issue is ranked on the truly misleading test charts (average precision per model; chance = how common the issue is):"),
+    ("code", """first = next(iter(metrics.values()))["test"]["ours"]["per_issue_average_precision"]
+per_issue = pd.DataFrame({
+    model: {issue: row["average_precision"] for issue, row in m["test"]["ours"]["per_issue_average_precision"].items()}
+    for model, m in metrics.items()
+})
+per_issue["chance"] = pd.Series({issue: row["chance"] for issue, row in first.items()})
+per_issue.round(3)"""),
     ("markdown", """## 6. Same numbers as the pull request?
 
 The pull request's GPU runs (RTX A5000 / RTX 4090, torch 2.14) against this
 machine. Expect a point or two of difference (another GPU, another torch,
-non-deterministic GPU kernels); a big gap means something is wrong."""),
+non-deterministic GPU kernels); a big gap means something is wrong. An empty
+cell = no reported number yet: this machine's run is the first one."""),
     ("code", """REPORTED = {  # track 2, real only, reference protocol, seed 42 (docs/training.md)
-    "efficientnet_b0": {"caught at 10% false warnings": 0.728, "Hit@2": 0.791},
-    "siglip_so400m": {"caught at 10% false warnings": 0.918, "Hit@2": 0.874},
+    "efficientnet_b0": {"caught": 0.728, "hit_at_2": 0.791},
+    "siglip_so400m": {"caught": 0.918, "hit_at_2": 0.874},
 }
-here = {"caught at 10% false warnings": ours["caught_at_10pct_false_warnings"], "Hit@2": ours["hit_at_2"]}
+same_setup = REFERENCE_PROTOCOL and SPLIT == "track2" and RECIPE == "real" and SEED == 42
 if not ON_GPU:
-    print("Smoke run: nothing to compare, the setup works.")
-elif MODEL in REPORTED and REFERENCE_PROTOCOL and SPLIT == "track2" and RECIPE == "real" and SEED == 42:
-    print(pd.DataFrame({"pull request": REPORTED[MODEL], "this machine": here}).round(3))
+    print("Smoke runs: nothing to compare, the setup works.")
 else:
-    print("No reported number for this setup yet: this run is the first one.", here)"""),
-    ("markdown", "## 7. The trained network\n\n`best.pt` is the trained model; `export/<run>.pt` is the same network in the format the API loads. Nothing is uploaded."),
-    ("code", """for path in sorted([run_dir / "best.pt", *(run_dir / "export").glob("*.pt")]):
-    print(f"{path.stat().st_size / 1e6:7.1f} MB  {path}")
+    reported = {model: REPORTED.get(model, {}) if same_setup else {} for model in metrics}
+    print(pd.DataFrame({model: {
+        "caught, this machine": m["test"]["ours"]["caught_at_10pct_false_warnings"],
+        "caught, pull request": reported[model].get("caught"),
+        "Hit@2, this machine": m["test"]["ours"]["hit_at_2"],
+        "Hit@2, pull request": reported[model].get("hit_at_2"),
+    } for model, m in metrics.items()}).T.round(3).to_string())"""),
+    ("markdown", "## 7. The trained networks\n\n`best.pt` is the trained model; `export/<run>.pt` is the same network in the format the API loads. Nothing is uploaded."),
+    ("code", """for run_dir in run_dirs.values():
+    for path in sorted([run_dir / "best.pt", *(run_dir / "export").glob("*.pt")]):
+        print(f"{path.stat().st_size / 1e6:7.1f} MB  {path}")
 print()
 print("Next: open notebooks/06_training_demo.ipynb in", WORKDIR, "with the kernel 'Chart Check (PyTorch GPU)'")
 print("Upload, only when the team agrees:")
-print(f"  {VENV_PYTHON} -m chart_check.training export --run {run_dir} --upload gs://charts_models/<folder>/")"""),
+print(f"  {VENV_PYTHON} -m chart_check.training export --run <run folder> --upload gs://charts_models/<folder>/")"""),
 ]
 
 

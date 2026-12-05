@@ -37,8 +37,9 @@ truly misleading charts (as in the team's runs).
 alone to the VM's JupyterLab, open it with any Python 3 kernel and *Run All*.
 It clones this branch into `~/chart-check-run`, runs the two scripts below
 there (its own `.venv`; the kernel it runs in is never changed), copies only
-the real charts (`sync_data.sh --real`, ~350 MB), trains EfficientNetB0 on
-track 2 with the reference protocol and puts the test results next to the
+the real charts (`sync_data.sh --real`, ~350 MB), trains EfficientNetB0, the
+small CNN and SigLIP base one after another (track 2, reference protocol;
+edit `MODELS` to change the list) and shows them side by side, next to the
 numbers below. Without a GPU it runs the smoke version (setup check only).
 
 By hand:
