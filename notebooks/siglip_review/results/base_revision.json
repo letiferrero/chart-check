@@ -1,8 +1,0 @@
-{
-  "resolved_model_revision": "41aec1c83b32e0a6fca20ad88ba058aa5b5ea394",
-  "historical_model_revision": null,
-  "resolution_method": "Resolved from the recovery model cache; the historical extraction did not record a commit hash.",
-  "validation_consistency_max_absolute_error": 5.7220458984375e-06,
-  "validation_samples_checked": 8,
-  "original_extraction_config_unchanged": true
-}

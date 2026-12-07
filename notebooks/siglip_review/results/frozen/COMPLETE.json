@@ -1,7 +1,0 @@
-{
-  "best_epoch": 5,
-  "best_real_binary_macro_f1": 0.6051838456901748,
-  "epochs_completed": 25,
-  "test_evaluated": false,
-  "completed_at_unix": 1796215967.8870826
-}

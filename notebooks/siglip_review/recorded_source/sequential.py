@@ -378,4 +378,3 @@ if __name__=='__main__':
     parser.add_argument('action',choices=['preflight','prepare','pipeline','status','test'])
     args=parser.parse_args()
     {'preflight':preflight,'prepare':prepare,'pipeline':pipeline,'status':status,'test':final_test}[args.action]()
-

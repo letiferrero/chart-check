@@ -1,0 +1,19 @@
+{
+  "identity": {
+    "checkpoint_sha256": "51202afbf48f8dc792cae5d78c9ce39c81f66e95e58cd975bf80a593b08a7e4c",
+    "config_sha256": "a93e68fa7b4037f9bf4f8cbe13bdd369d11e8527fad69e76d5996f5cc2b3ad64",
+    "real_split_sha256": "b05e23f8622f5350b5986bcf317a88ab764efddd084efa27290fdc7a4936b4fb",
+    "synthetic_manifest_sha256": "89d9310cf540f18fc3bb9f69b2076c08e7e50846816a54e58e4ca894cc7d3bcf",
+    "test_ids_sha256": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301"
+  },
+  "checkpoint_epoch": 5,
+  "test_images": 500,
+  "test_used_for_tuning": false,
+  "no_training_performed": true,
+  "files": {
+    "metrics.json": "c6bad427888a390465133d9c32f682628977f422e36a8faa29851878dfaa6c2c",
+    "predictions.jsonl": "80cf17a6de4e0ebbf0b74804106c83277d38142c97d5df48399eb2b10df62797",
+    "provenance.json": "7487d223e3cc45fc374c8c1c9ae453fd5afa271c78019f51c0f70e489bcfaea0",
+    "predictions.npz": "6628dbe9dd032634aaeb6834ecdedd501a77cd6aec7c7b41d82c6c5295a8a7a5"
+  }
+}

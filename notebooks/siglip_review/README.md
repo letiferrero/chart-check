@@ -1,42 +1,15 @@
-# SigLIP experiments: review guide
+# Final SigLIP Base experiments
 
-Start with [the complete notebook](../04_siglip_complete.ipynb). It records the synthetic-only, real-only, and sequential 10k synthetic-to-real studies, including frozen-head warm-up, partial encoder fine-tuning, saved results, and twelve-category error analysis.
+Open `../04_siglip_complete.ipynb`. Run All reads verified saved reports and produces tables/plots without downloads, model loading, feature extraction or training. Only NumPy, pandas, matplotlib and IPython are needed for report viewing. Heavy dependencies and first-run recipes are documented in the notebook.
 
-## Files for code review
+The order is A: 10k synthetic only; B: 1,708 real only; C: the same 10k synthetic followed by the same 1,708 real images. All primary results use the same fixed 500-image real test. A reuses C's binary-selected synthetic-stage checkpoint; it is not retrained. The retired larger synthetic experiment is not part of this package.
 
-- `recorded_source/`: source snapshots extracted directly from the notebook. `run.py` covers the original synthetic-only study; `real_only.py` covers real-only preparation/training/testing; `sequential.py` covers synthetic pretraining followed by real adaptation. `metrics.py` contains evaluation definitions.
-- `results/`: small configuration, completion, history and metric snapshots already embedded in the notebook, plus the category analysis table and summary. These are recorded artifacts, not new measurements.
-- `notebook_report_cells.py`: compact static-review view of notebook report/recovery cells. Large embedded dictionaries and image payloads are omitted. Use the notebook for ordered execution; this file is not a standalone launcher.
-- `SHA256SUMS.json`: hashes of the extracted artifacts and the notebook as retrieved from the verified shared copy.
+`protocol/` contains exact metadata memberships, category order and selection policy, not images. `results/` contains measured reports, histories and checkpoint/cache identities, not weights. `recorded_source/` preserves the B/C training implementation and the new synthetic-only evaluation source. The small `run.py` compatibility adapter supplies synthetic validation and verified private Cloud backup without depending on the retired experiment. `workflow.py` exposes cache/model recovery and explicit opt-in reproduction.
 
-Weights, raw datasets, pooled features, token caches and credentials are deliberately external. The notebook links to the team Drive experiment folder and explains checkpoint restoration. GitHub does not grant access to restricted Drive files. Embedded figures are illustrative dataset examples, not additional training data.
+The checkpoint/cache identities were read on the original server. Weight restoration requires the trusted matching checkpoint and the pinned base model. The report remains usable without the VM or raw data. Reproduction requires the original real dataset and selected synthetic images, a suitable CUDA environment, local storage and an approved private Cloud backup URI; it never begins during default Run All.
 
-## Study protocols
+Historical B uses category positive weights; A/C do not. This is not a pure initialization ablation. The test has been inspected in earlier experiments; treat it as a fixed held-out comparison set. No test threshold tuning or checkpoint reselection was used for these reported results. Archived `test_evaluated: false` fields describe stage completion before final test evaluation, not missing final results.
 
-| Study | Train | Validation | Real test |
-|---|---|---|---|
-| Synthetic-only | 46,164 original synthetic train images | 1,858 synthetic diagnostic images; 395 real images for selection | Original 2,077 real test images |
-| Real-only | 1,708 real images | 395 usable original real validation images | Fixed 500-image real holdout |
-| Sequential | Selected 10,000 synthetic images, then the same 1,708 real training images | Synthetic validation in the synthetic stage; the same 395 real validation images in real adaptation | Same 500-image holdout as real-only |
+Do not deploy or overwrite website models by running this notebook. Preserve the shared raw datasets and evaluation membership. API/Drive quota failures do not imply that local or verified private-Cloud backups have been lost.
 
-The real-only holdout uses seed-42 multilabel stratification of the original real train/test pool, preserving original validation membership and excluding validation index 34 under the recorded duplicate-exclusion protocol. The sequential study reuses the saved real split. The synthetic subset approximately preserves the original label/chart distribution after exact deduplication and table separation. Exact membership lives in the external protocol artifacts; matching counts or a seed alone is insufficient to reproduce membership.
-
-The synthetic-only test population differs from the later studies. Real-only versus sequential is a paired test-population comparison, but class weighting differs too, so it is not an isolated causal estimate of pretraining.
-
-## Training and selection
-
-All studies use a pinned SigLIP-base-patch16-384 encoder and 13 logits: one binary logit plus twelve independent multilabel issue logits. Sigmoid produces scores. The objective combines binary BCE-with-logits and conditional category BCE on ground-truth misleading training images.
-
-The original synthetic-only adaptation updates the last transformer block; the later studies update the last two blocks, normalization/pooling and heads. Recorded configurations specify batch sizes, accumulation, learning rates and weighting. Maximum epochs are 50 per stage, with early-stopping patience 20. The primary checkpoint is selected by validation binary macro-F1; separate category-macro-F1 checkpoints are reported where retained. Test metrics never select checkpoints or thresholds. Thresholds remain 0.5.
-
-## Safe review and execution
-
-The shared notebook revision was executed in a fresh server kernel: 103 cells, no cell error outputs, no training launched. This publication additionally checks notebook structure, Python syntax and embedded report consistency. This is not a fresh reproduction of training or a production inference validation.
-
-An ordinary Run All keeps expensive launch recipes commented out and model-loading switches disabled. It reads saved artifacts and displays reports. Source appendices are inactive documentation. Imports must run again after a restart; training does not.
-
-First-time reproduction additionally requires the external protocol/data artifacts, compatible environment, correct paths and an authorized backup connection. The notebook is an experiment record, not a one-click installation package. Reading reports takes seconds to minutes; cache preparation and encoder training can take hours on the P4. See the notebook runtime table before explicitly enabling work.
-
-## Suggested review focus
-
-Check split integrity and leakage, target/category order, domain-specific checkpoint selection, conditional-loss masking, weighting, cache precision consistency, checkpoint reconstruction, resumption state, and binary/conditional-category/whole-pipeline metric denominators. In particular, Hit@2-any is distinct from recovering both labels. The final category analysis is exploratory test-set analysis; it must not be used to tune thresholds or relabel test examples for better scores.
+Private recovery: the verified final artifact inventory is `results/cloud_manifest.json`; `workflow.retrieve_saved_file` downloads only an explicitly selected object and verifies SHA-256. Portable pooled embeddings can be loaded independently of prefix-token caches. Storage cleanup scope is recorded in `results/storage_cleanup.json`.

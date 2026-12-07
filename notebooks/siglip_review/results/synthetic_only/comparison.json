@@ -1,0 +1,44 @@
+[
+  {
+    "experiment": "A: synthetic-only 10k",
+    "test_images": 500,
+    "binary_accuracy": 0.596,
+    "binary_macro_f1": 0.5605562226979237,
+    "binary_roc_auc": 0.561851332398317,
+    "category_macro_f1": 0.10803972851240302,
+    "category_micro_f1": 0.14842300556586271,
+    "hit_at_1": 0.21739130434782608,
+    "hit_at_2_any_exactly_two": 0.6521739130434783,
+    "both_correct_at_2_exactly_two": 0.15217391304347827,
+    "pipeline_category_macro_f1": 0.0767181164308002,
+    "pipeline_hit_at_1": 0.15942028985507245
+  },
+  {
+    "experiment": "B: real-only",
+    "test_images": 500,
+    "binary_accuracy": 0.886,
+    "binary_macro_f1": 0.8624192014520808,
+    "binary_roc_auc": 0.9605423094904161,
+    "category_macro_f1": 0.4188009433415411,
+    "category_micro_f1": 0.6413612565445026,
+    "hit_at_1": 0.6898550724637681,
+    "hit_at_2_any_exactly_two": 0.8478260869565217,
+    "both_correct_at_2_exactly_two": 0.45652173913043476,
+    "pipeline_category_macro_f1": 0.370116669955264,
+    "pipeline_hit_at_1": 0.6666666666666666
+  },
+  {
+    "experiment": "C: synthetic 10k then real",
+    "test_images": 500,
+    "binary_accuracy": 0.886,
+    "binary_macro_f1": 0.8674609707437533,
+    "binary_roc_auc": 0.9490790088826554,
+    "category_macro_f1": 0.4665168137752869,
+    "category_micro_f1": 0.687757909215956,
+    "hit_at_1": 0.7159420289855073,
+    "hit_at_2_any_exactly_two": 0.9347826086956522,
+    "both_correct_at_2_exactly_two": 0.4782608695652174,
+    "pipeline_category_macro_f1": 0.41512405241860395,
+    "pipeline_hit_at_1": 0.6782608695652174
+  }
+]
