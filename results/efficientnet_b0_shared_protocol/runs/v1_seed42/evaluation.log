@@ -1,0 +1,34 @@
+15:01:04 [cache] reuse synthetic_validation: (1858, 224, 224, 3) from synthetic_validation__a941e4926caf326d.npy
+15:01:15 [predict] synthetic_validation: 1858 ordered predictions from best_primary.weights.h5 (3cdcfbbe4cb6)
+15:01:42 [cache] real_test: 500/500 (27s)
+15:01:43 [cache] built real_test (500 images) in 28s
+15:01:46 [predict] real_test: 500 ordered predictions from best_primary.weights.h5 (3cdcfbbe4cb6)
+15:02:30 [A primary] real test: binary macro-F1 0.4541 acc 0.5560 AUC 0.4881 | conditional category macro-F1 0.1339
+15:02:31 [cache] reuse synthetic_validation: (1858, 224, 224, 3) from synthetic_validation__a941e4926caf326d.npy
+15:02:41 [predict] synthetic_validation: 1858 ordered predictions from best_category.weights.h5 (1a646f1a04e0)
+15:02:41 [cache] reuse real_test: (500, 224, 224, 3) from real_test__143712e5f320d177.npy
+15:02:44 [predict] real_test: 500 ordered predictions from best_category.weights.h5 (1a646f1a04e0)
+15:03:33 [A secondary] real test: binary macro-F1 0.4682 acc 0.5740 AUC 0.4865 | conditional category macro-F1 0.1469
+15:03:34 [cache] reuse real_validation: (395, 224, 224, 3) from real_validation__c32dec9c7a40bea0.npy
+15:03:37 [predict] real_validation: 395 ordered predictions from best_primary.weights.h5 (b2c365d2413a)
+15:03:37 [cache] reuse real_test: (500, 224, 224, 3) from real_test__143712e5f320d177.npy
+15:03:40 [predict] real_test: 500 ordered predictions from best_primary.weights.h5 (b2c365d2413a)
+15:04:28 [B primary] real test: binary macro-F1 0.7601 acc 0.8000 AUC 0.8664 | conditional category macro-F1 0.3653
+15:04:30 [cache] reuse real_validation: (395, 224, 224, 3) from real_validation__c32dec9c7a40bea0.npy
+15:04:33 [predict] real_validation: 395 ordered predictions from best_category.weights.h5 (0d50e4f34a1a)
+15:04:33 [cache] reuse real_test: (500, 224, 224, 3) from real_test__143712e5f320d177.npy
+15:04:36 [predict] real_test: 500 ordered predictions from best_category.weights.h5 (0d50e4f34a1a)
+15:05:22 [B secondary] real test: binary macro-F1 0.7572 acc 0.7980 AUC 0.8696 | conditional category macro-F1 0.3335
+15:05:23 [cache] reuse real_validation: (395, 224, 224, 3) from real_validation__c32dec9c7a40bea0.npy
+15:05:26 [predict] real_validation: 395 ordered predictions from best_primary.weights.h5 (e9a103050d85)
+15:05:26 [cache] reuse real_test: (500, 224, 224, 3) from real_test__143712e5f320d177.npy
+15:05:29 [predict] real_test: 500 ordered predictions from best_primary.weights.h5 (e9a103050d85)
+15:06:16 [C primary] real test: binary macro-F1 0.7854 acc 0.8180 AUC 0.8809 | conditional category macro-F1 0.4002
+15:06:17 [cache] reuse real_validation: (395, 224, 224, 3) from real_validation__c32dec9c7a40bea0.npy
+15:06:20 [predict] real_validation: 395 ordered predictions from best_category.weights.h5 (725eae0a27a4)
+15:06:20 [cache] reuse real_test: (500, 224, 224, 3) from real_test__143712e5f320d177.npy
+15:06:23 [predict] real_test: 500 ordered predictions from best_category.weights.h5 (725eae0a27a4)
+15:07:06 [C secondary] real test: binary macro-F1 0.7940 acc 0.8300 AUC 0.8857 | conditional category macro-F1 0.4002
+15:07:07 [cache] reuse real_validation: (395, 224, 224, 3) from real_validation__c32dec9c7a40bea0.npy
+15:07:10 [predict] real_validation: 395 ordered predictions from best_primary.weights.h5 (3cdcfbbe4cb6)
+15:08:15 comparison written (3 rows, missing=[])

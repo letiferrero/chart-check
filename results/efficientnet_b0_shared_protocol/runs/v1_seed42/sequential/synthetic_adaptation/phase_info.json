@@ -1,0 +1,129 @@
+{
+  "experiment_dir": "/home/jupyter/efficientnet_aligned/runs/v1_seed42/sequential",
+  "phase": "synthetic_adaptation",
+  "kind": "partial_finetune",
+  "phase_index": 1,
+  "train_split": {
+    "name": "synthetic_train",
+    "domain": "synthetic",
+    "n": 10000,
+    "ids_sha256": "5ba848d47ec57967b0e29bd657e66040dd53861953c2f1a86cf483d83dac4f34",
+    "targets_sha256": "6aadf829409930e131c71fdca01338b34dea6659f40fcff92f9c52326ff94d9f",
+    "misleading": 6116
+  },
+  "validation_split": {
+    "name": "synthetic_validation",
+    "domain": "synthetic",
+    "n": 1858,
+    "ids_sha256": "20e6ffdf9496afb97204f33a43f7059c92eb9d68a9755ce55a85f6be8a9e9cd2",
+    "targets_sha256": "f3ee8f8f7e9b754043e5370c531f617449f8ed80a337c391bfc661c47544d26f",
+    "misleading": 1183
+  },
+  "init_source": {
+    "type": "previous_phase_primary",
+    "path": "/home/jupyter/efficientnet_aligned/runs/v1_seed42/sequential/synthetic_head_warmup/best_primary.weights.h5",
+    "sha256": "887ce3167e249d141a8cf2a30f13e76a21ac6cbdb1192a45b23d92c2a2f4f613",
+    "selected_epoch": 17,
+    "retains": "both heads + all backbone weights"
+  },
+  "architecture": {
+    "phase_kind": "partial_finetune",
+    "total_params": 4066224,
+    "trainable_params": 3146537,
+    "non_trainable_params": 919687,
+    "frozen_params_excluding_bn_moving_stats": 877671,
+    "bn_moving_statistics_values": 42016,
+    "bn_affine_params": 42016,
+    "bn_layers": 49,
+    "bn_trainable_layers": 0,
+    "backbone_trainable_layer_names": [
+      "block6a_expand_conv",
+      "block6a_dwconv",
+      "block6a_se_reduce",
+      "block6a_se_expand",
+      "block6a_project_conv",
+      "block6b_expand_conv",
+      "block6b_dwconv",
+      "block6b_se_reduce",
+      "block6b_se_expand",
+      "block6b_project_conv",
+      "block6c_expand_conv",
+      "block6c_dwconv",
+      "block6c_se_reduce",
+      "block6c_se_expand",
+      "block6c_project_conv",
+      "block6d_expand_conv",
+      "block6d_dwconv",
+      "block6d_se_reduce",
+      "block6d_se_expand",
+      "block6d_project_conv",
+      "block7a_expand_conv",
+      "block7a_dwconv",
+      "block7a_se_reduce",
+      "block7a_se_expand",
+      "block7a_project_conv",
+      "top_conv"
+    ],
+    "backbone_trainable_block_groups": [
+      "block6",
+      "block7",
+      "top_conv"
+    ],
+    "head_trainable_layers": [
+      "binary_logit",
+      "category_logits"
+    ],
+    "backbone_call_mode": "training=False (inference) in all phases",
+    "input_shape": [
+      null,
+      224,
+      224,
+      3
+    ],
+    "output_shape": [
+      null,
+      13
+    ],
+    "output_semantics": "13 raw logits: [binary, 12 categories in shared order]"
+  },
+  "optimizer": {
+    "name": "Adam",
+    "learning_rate": 1e-05,
+    "effective_rates": {
+      "all_trainable_params": 1e-05
+    },
+    "differential_learning_rates": false,
+    "reinitialised_at_phase_start": true,
+    "beta_1": 0.9,
+    "beta_2": 0.999,
+    "epsilon": 1e-07
+  },
+  "batch_size": 32,
+  "gradient_accumulation": 1,
+  "max_epochs": 50,
+  "patience": 20,
+  "threshold": 0.5,
+  "selection": "validation binary macro-F1 (mean of F1 for labels 0 and 1), threshold 0.5, strict improvement",
+  "secondary": "validation conditional category macro-F1 over all 12 categories (threshold 0.5); saved separately, never resets patience",
+  "shuffle": "training only; per-epoch permutation = numpy default_rng(seed + 1000*phase_index + epoch); validation/test order preserved; final partial batch kept",
+  "loss": "binary BCE (mean over all images) + conditional category BCE (mean over 12 categories, then over ground-truth misleading images only)",
+  "imagenet_weights": {
+    "path": "/home/jupyter/.keras/models/efficientnetb0_notop.h5",
+    "sha256": "0683edcf6151811fb3ddd6f098ac48df644d74592c4919a5acdee1c37554add2"
+  },
+  "software": {
+    "python": "3.12.16",
+    "tensorflow": "2.21.0",
+    "keras": "3.16.0",
+    "numpy": "2.5.5",
+    "sklearn": "1.9.1",
+    "pillow": "13.0.0",
+    "gpus": [
+      "/physical_device:GPU:0"
+    ],
+    "nvidia_smi": "Tesla P4, 7680 MiB, 580.126.20"
+  },
+  "preprocessing": "white_alpha_composite__pad_to_square_white__lanczos__224__uint8_0_255",
+  "uses_cached_frozen_features": false,
+  "smoke_test": false
+}

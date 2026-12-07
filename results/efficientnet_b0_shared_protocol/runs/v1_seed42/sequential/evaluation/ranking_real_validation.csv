@@ -1,0 +1,9 @@
+view,metric,numerator,eligible_images,denominator,rate
+conditional,hit1,152,266,266,0.5714285714285714
+conditional,hit2_any_two_labels,35,41,41,0.8536585365853658
+conditional,both_at2_two_labels,13,41,41,0.3170731707317073
+conditional,recall_at2_two_labels,48,41,82,0.5853658536585366
+pipeline,hit1,140,266,266,0.5263157894736842
+pipeline,hit2_any_two_labels,32,41,41,0.7804878048780488
+pipeline,both_at2_two_labels,12,41,41,0.2926829268292683
+pipeline,recall_at2_two_labels,44,41,82,0.5365853658536586

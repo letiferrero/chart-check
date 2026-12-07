@@ -1,0 +1,10 @@
+{
+ "source": "Google Drive: SigLIP-Final-Notebook.zip (owner Letizia, modified 2026-12-07 14:00 UTC), folder siglip_review/results/",
+ "files_copied_unchanged": {
+  "comparison.csv": "7b17bcf0ab07d24d8440433863a995ee8ce9c25e12f60e73043774db5dcc9a2e",
+  "per_category_metrics.csv": "79d43bfb4af80acf7b385c7922f46abfb9518c4cbb3faae912004f13ca03431a",
+  "ranking_metrics.csv": "68cf4ecf3a10bc1552ae94257a53afcf9229845413d371c69c7956a620475ad7"
+ },
+ "real_manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+ "note": "Reference only. Same shared real manifest => identical 500-image test. Copied 2026-12-07 for the EfficientNet vs SigLIP comparison; not produced by the EfficientNet workflow."
+}

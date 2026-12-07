@@ -1,0 +1,99 @@
+{
+  "phase": "real_adaptation",
+  "kind": "partial_finetune",
+  "best_epoch": 0,
+  "best_score": 0.8269974537707205,
+  "best_primary_sha256": "b2c365d2413a87c71e226f8021410887695422c3d478a2a413607b71580dc503",
+  "best_category_epoch": 4,
+  "best_category_score": 0.40588229377506485,
+  "best_category_sha256": "0d50e4f34a1a74b006089b3cd7d4f97c4de7e48bd658d440864d13acfcab31d2",
+  "epochs_completed": 20,
+  "stop_reason": "early_stopping",
+  "wall_seconds": 254.7,
+  "hardware": "Tesla P4, 7680 MiB, 580.126.20",
+  "smoke_test": false,
+  "train_split": {
+    "name": "real_train",
+    "domain": "real",
+    "n": 1708,
+    "ids_sha256": "95c2638c29671c06c94011b48b544ac5a17fe48b6681578a49e4edabb01d5055",
+    "targets_sha256": "bd824f7b06ee7e9ef5d01e5dcb56b32c278d8e99706745d58155cd4db80087f2",
+    "misleading": 1179
+  },
+  "validation_split": {
+    "name": "real_validation",
+    "domain": "real",
+    "n": 395,
+    "ids_sha256": "e9669b2f91726c33c0789423bd48896f2f3ab98b8ed1cd0a8382ffd6419a9888",
+    "targets_sha256": "c792170f9ed8441d2e6d59726969918d1b099231f7271020c8f52bdd018d548d",
+    "misleading": 266
+  },
+  "init_source": {
+    "type": "previous_phase_primary",
+    "path": "/home/jupyter/efficientnet_aligned/runs/v1_seed42/real_only/head_warmup/best_primary.weights.h5",
+    "sha256": "b2c365d2413a87c71e226f8021410887695422c3d478a2a413607b71580dc503",
+    "selected_epoch": 46,
+    "retains": "both heads + all backbone weights"
+  },
+  "architecture": {
+    "phase_kind": "partial_finetune",
+    "total_params": 4066224,
+    "trainable_params": 3146537,
+    "non_trainable_params": 919687,
+    "frozen_params_excluding_bn_moving_stats": 877671,
+    "bn_moving_statistics_values": 42016,
+    "bn_affine_params": 42016,
+    "bn_layers": 49,
+    "bn_trainable_layers": 0,
+    "backbone_trainable_layer_names": [
+      "block6a_expand_conv",
+      "block6a_dwconv",
+      "block6a_se_reduce",
+      "block6a_se_expand",
+      "block6a_project_conv",
+      "block6b_expand_conv",
+      "block6b_dwconv",
+      "block6b_se_reduce",
+      "block6b_se_expand",
+      "block6b_project_conv",
+      "block6c_expand_conv",
+      "block6c_dwconv",
+      "block6c_se_reduce",
+      "block6c_se_expand",
+      "block6c_project_conv",
+      "block6d_expand_conv",
+      "block6d_dwconv",
+      "block6d_se_reduce",
+      "block6d_se_expand",
+      "block6d_project_conv",
+      "block7a_expand_conv",
+      "block7a_dwconv",
+      "block7a_se_reduce",
+      "block7a_se_expand",
+      "block7a_project_conv",
+      "top_conv"
+    ],
+    "backbone_trainable_block_groups": [
+      "block6",
+      "block7",
+      "top_conv"
+    ],
+    "head_trainable_layers": [
+      "binary_logit",
+      "category_logits"
+    ],
+    "backbone_call_mode": "training=False (inference) in all phases",
+    "input_shape": [
+      null,
+      224,
+      224,
+      3
+    ],
+    "output_shape": [
+      null,
+      13
+    ],
+    "output_semantics": "13 raw logits: [binary, 12 categories in shared order]"
+  },
+  "selected_weights_fingerprint": "55c6531e1b677a38234e986288401d3322b41a36f9a502ba69e8b83827f12069"
+}

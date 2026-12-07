@@ -1,0 +1,159 @@
+{
+  "config_version": "efficientnet_aligned_v1",
+  "description": "EfficientNet-B0 (ImageNet) under the shared Chart Check protocol: C sequential synthetic->real, B real-only, A = C's synthetic-stage checkpoint evaluated on the real test.",
+  "paths": {
+    "workspace": "/home/jupyter/efficientnet_aligned",
+    "protocol_dir": "/home/jupyter/efficientnet_aligned/protocol",
+    "runs_dir": "/home/jupyter/efficientnet_aligned/runs",
+    "local_cache_dir": "/home/jupyter/efficientnet_aligned_cache",
+    "real_hf_dataset": "/home/jupyter/charts_project/data-chart-check/misviz",
+    "synthetic_metadata_json": "/home/jupyter/charts_project/data-chart-check/extracted/data/misviz_synth/misviz_synth.json",
+    "synthetic_image_root": "/home/jupyter/charts_project/data-chart-check/extracted/data/misviz_synth/vis_output",
+    "cloud_backup_prefix": "gs://charts_models/efficientnet_aligned"
+  },
+  "run_id": "v1_seed42",
+  "protocol": {
+    "synthetic_package": "siglip_shared_10k_protocol/sequential_protocol",
+    "real_package": "siglip_shared_real_protocol/real-data-protocol",
+    "synthetic_train_sha256": "89d9310cf540f18fc3bb9f69b2076c08e7e50846816a54e58e4ca894cc7d3bcf",
+    "synthetic_validation": "original misviz_synth.json split == 'val' (1,858), original order",
+    "real_manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+    "expected": {
+      "synthetic_train": 10000,
+      "synthetic_train_misleading": 6116,
+      "synthetic_train_clean": 3884,
+      "synthetic_validation": 1858,
+      "real_train": 1708,
+      "real_validation": 395,
+      "real_test": 500,
+      "excluded_real_ids": [
+        "real/validation/34"
+      ]
+    }
+  },
+  "categories": [
+    "3d",
+    "discretized continuous variable",
+    "dual axis",
+    "inappropriate axis range",
+    "inappropriate item order",
+    "inappropriate use of line chart",
+    "inappropriate use of pie chart",
+    "inconsistent binning size",
+    "inconsistent tick intervals",
+    "inverted axis",
+    "misrepresentation",
+    "truncated axis"
+  ],
+  "preprocessing": {
+    "name": "white_alpha_composite__pad_to_square_white__lanczos__224__uint8_0_255",
+    "image_size": 224,
+    "transparency": "alpha-composite onto white (RGBA via PIL convert, also for palette/LA images)",
+    "resize": "PIL ImageOps.pad(rgb, (224,224), method=LANCZOS, color='white', centering=(0.5,0.5)); aspect ratio preserved, no crop/stretch",
+    "model_input": "float32 RGB in [0,255]; Keras EfficientNetB0 applies its own built-in Rescaling+Normalization, so no /255 and no extra preprocess_input",
+    "matches": "chart_check.preprocessing.prepare_image (repository master)",
+    "augmentation": false
+  },
+  "model": {
+    "backbone": "keras.applications.EfficientNetB0(include_top=False, weights='imagenet', input_shape=(224,224,3))",
+    "pooling": "GlobalAveragePooling2D",
+    "head_dropout": 0.2,
+    "heads": "Dense(1) binary logit + Dense(12) category logits, concatenated to 13 raw logits (no activation)",
+    "backbone_call_mode": "inference (training=False) in every phase: frozen BatchNorm uses stored statistics and EfficientNet's stochastic-depth dropout is off; the head dropout is active during training",
+    "batchnorm_policy": "all BatchNormalization layers non-trainable in every phase (gamma/beta frozen, moving statistics never updated)",
+    "partial_finetune_unfrozen": "block groups 6 (block6a..block6d) and 7 (block7a) plus the top 1x1 conv (top_conv) -- non-BN layers only; exact names are recorded per phase"
+  },
+  "objective": {
+    "loss": "binary BCE (mean over all images) + conditional category BCE (mean over 12 categories, then over ground-truth misleading images only)",
+    "binary_coefficient": 1.0,
+    "category_coefficient": 1.0,
+    "class_weights": false,
+    "category_positive_weights": false,
+    "oversampling": false,
+    "all_clean_batch_category_loss": 0.0
+  },
+  "training": {
+    "seed": 42,
+    "max_epochs_per_phase": 50,
+    "patience": 20,
+    "primary_selection_metric": "validation binary macro-F1 (mean of F1 for labels 0 and 1), threshold 0.5, strict improvement",
+    "secondary_selection_metric": "validation conditional category macro-F1 over all 12 categories (threshold 0.5); saved separately, never resets patience",
+    "threshold": 0.5,
+    "epoch0_baseline": "each phase evaluates its starting weights first (epoch 0); if no epoch beats it, the phase keeps the incoming weights",
+    "shuffle": "training only; per-epoch permutation = numpy default_rng(seed + 1000*phase_index + epoch); validation/test order preserved; final partial batch kept",
+    "phases": {
+      "head_warmup": {
+        "trainable": "heads only",
+        "optimizer": "Adam",
+        "learning_rate": 0.001,
+        "batch_size": 32,
+        "uses_cached_frozen_features": true
+      },
+      "partial_finetune": {
+        "trainable": "block6*, block7*, top_conv (non-BN) + heads",
+        "optimizer": "Adam",
+        "learning_rate": 1e-05,
+        "batch_size": 32,
+        "differential_learning_rates": false
+      }
+    },
+    "optimizer_reinitialised_each_phase": true,
+    "scheduler": null,
+    "mixed_precision": false
+  },
+  "experiments": {
+    "C_sequential": {
+      "phases": [
+        {
+          "name": "synthetic_head_warmup",
+          "kind": "head_warmup",
+          "train": "synthetic_train",
+          "validation": "synthetic_validation",
+          "init": "imagenet"
+        },
+        {
+          "name": "synthetic_adaptation",
+          "kind": "partial_finetune",
+          "train": "synthetic_train",
+          "validation": "synthetic_validation",
+          "init": "previous_phase_primary"
+        },
+        {
+          "name": "real_adaptation",
+          "kind": "partial_finetune",
+          "train": "real_train",
+          "validation": "real_validation",
+          "init": "previous_phase_primary"
+        }
+      ],
+      "primary_synthetic_checkpoint": "synthetic_adaptation/best_primary.weights.h5"
+    },
+    "B_real_only": {
+      "phases": [
+        {
+          "name": "head_warmup",
+          "kind": "head_warmup",
+          "train": "real_train",
+          "validation": "real_validation",
+          "init": "imagenet"
+        },
+        {
+          "name": "real_adaptation",
+          "kind": "partial_finetune",
+          "train": "real_train",
+          "validation": "real_validation",
+          "init": "previous_phase_primary"
+        }
+      ]
+    },
+    "A_synthetic_only": {
+      "derived_from": "C_sequential/synthetic_adaptation/best_primary.weights.h5",
+      "training": "none"
+    }
+  },
+  "backup": {
+    "enabled": true,
+    "retries": 5,
+    "verify": "md5 of local file == md5 reported by gcloud storage ls -L"
+  }
+}

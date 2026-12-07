@@ -1,0 +1,36 @@
+{
+  "identity": {
+    "checkpoint": "/home/jupyter/efficientnet_aligned/runs/v1_seed42/sequential/real_adaptation/best_category.weights.h5",
+    "checkpoint_sha256": "725eae0a27a4d03fa35fc627b95e8d7d51ce18539e2b37b6afd0b13262fdabae",
+    "split": {
+      "name": "real_validation",
+      "domain": "real",
+      "n": 395,
+      "ids_sha256": "e9669b2f91726c33c0789423bd48896f2f3ab98b8ed1cd0a8382ffd6419a9888",
+      "targets_sha256": "c792170f9ed8441d2e6d59726969918d1b099231f7271020c8f52bdd018d548d",
+      "misleading": 266
+    },
+    "categories": [
+      "3d",
+      "discretized continuous variable",
+      "dual axis",
+      "inappropriate axis range",
+      "inappropriate item order",
+      "inappropriate use of line chart",
+      "inappropriate use of pie chart",
+      "inconsistent binning size",
+      "inconsistent tick intervals",
+      "inverted axis",
+      "misrepresentation",
+      "truncated axis"
+    ],
+    "preprocessing": {
+      "name": "white_alpha_composite__pad_to_square_white__lanczos__224__uint8_0_255",
+      "image_size": 224,
+      "function_sha256": "0a8218c766f4405f8c692d22f021081d2cb30944cf31efe9d360a9ad0a9fc66c",
+      "pillow_version": "13.0.0",
+      "output": "uint8 RGB [0,255]; model consumes float32 0..255"
+    }
+  },
+  "npz_sha256": "6f1a610edaf931431a7c063c8c78567b624f23d85dd73c77653da38265374e48"
+}
