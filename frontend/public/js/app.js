@@ -155,6 +155,20 @@ function reset() {
   get("choose-button").focus();
 }
 
+// The name visitors see for a model of the API (CONFIG.MODEL_NAMES), else its id.
+function modelName(id) {
+  return CONFIG.MODEL_NAMES?.find((item) => item.id === id)?.name ?? id;
+}
+
+// The models of the API in the order of CONFIG.MODEL_NAMES; others after them.
+function orderModels(ids) {
+  const rank = (id) => {
+    const index = (CONFIG.MODEL_NAMES ?? []).findIndex((item) => item.id === id);
+    return index === -1 ? Infinity : index;
+  };
+  return [...ids].sort((a, b) => rank(a) - rank(b));
+}
+
 // ---------- Analyzing ----------
 
 async function analyze() {
@@ -214,7 +228,8 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
     ...scores.map((item) => createScoreRow(item, flagged.includes(item.category)))
   );
   get("api-disclaimer").textContent = disclaimer;
-  get("model-version").textContent = modelVersion;
+  get("model-version").textContent = modelName(modelVersion);
+  get("model-version").title = modelVersion;
 
   if (isMisleading !== null) {
     // The binary decision comes from its own head: never infer it from the warnings.
@@ -264,6 +279,7 @@ function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer })
   get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
+  get("model-version").title = modelVersion;
   showPanel("results");
 }
 
@@ -406,7 +422,7 @@ fetchModels().then(({ names, default: defaultName }) => {
   if (names.length === 0) return;
   const select = get("model-select");
   select.replaceChildren(
-    ...names.map((name) => new Option(name, name, false, name === defaultName))
+    ...orderModels(names).map((name) => new Option(modelName(name), name, false, name === defaultName))
   );
   get("model-choice").hidden = false;
 });
