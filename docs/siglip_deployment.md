@@ -51,6 +51,10 @@ Redeploy the backend with the updated dependency lock, then verify `/models` and
 send `/predict?model=siglip_sequential_10k_real_binary` before changing the
 default. The existing EfficientNet remains the default in this change.
 
+Update 2026-12-07: SigLIP is now the only model in the default allowlist and
+the image's `DEFAULT_MODEL`. `efficientnet_b0_keras_synth10k_to_real` was
+removed while the EfficientNet is retrained from scratch.
+
 ## Response semantics and frontend work
 
 Existing fields remain available. SigLIP additionally returns:

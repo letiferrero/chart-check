@@ -32,9 +32,9 @@ MAX_LOADED_MODELS = int(os.environ.get("MAX_LOADED_MODELS", "3"))
 # in the SUPPORTED_MODELS variable, comma separated) once it has been checked.
 # efficientnet_b0_frozen_best, efficientnet_b0_misviz_1708_396_500_cpu and
 # efficientnet_b0_train_small_multilabel were removed on 2026-12-04: on the
-# site they did not give useful results.
+# site they did not give useful results. efficientnet_b0_keras_synth10k_to_real
+# was removed on 2026-12-07: the EfficientNet is being retrained from scratch.
 DEFAULT_SUPPORTED_MODELS = (
-    "efficientnet_b0_keras_synth10k_to_real",
     # Smoke-tested on Cloud Run on 2026-12-04 (see docs/siglip_deployment.md).
     "siglip_sequential_10k_real_binary",
 )

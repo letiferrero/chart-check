@@ -360,7 +360,9 @@ def test_unsupported_models_are_not_offered(monkeypatch, tmp_path):
         "siglip_base_224_misviz_1708_396_500_cpu/best_siglip_dual.pt": (1, b"siglip"),
         # Removed from the site: it did not give useful results.
         "efficientnet_b0_misviz_1708_396_500_cpu/best_efficientnet_dual.pt": (1, b"removed"),
+        # Removed on 2026-12-07: the EfficientNet is being retrained.
         folder + "model.keras": (1, b"synth10k"),
+        "siglip_sequential_10k_real_binary.pt": (1, b"siglip sequential"),
     }
     store = ModelStore(
         "gs://charts_models/",
@@ -371,10 +373,10 @@ def test_unsupported_models_are_not_offered(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "get_store", lambda: store)
 
     assert client.get("/models").json()["models"] == [
-        "efficientnet_b0_keras_synth10k_to_real"
+        "siglip_sequential_10k_real_binary"
     ]
     for name in ["cnn_from_scratch", "efficientnet_b0_dual_real", "siglip_base_224_misviz_1708_396_500_cpu",
-                 "efficientnet_b0_misviz_1708_396_500_cpu"]:
+                 "efficientnet_b0_misviz_1708_396_500_cpu", "efficientnet_b0_keras_synth10k_to_real"]:
         response = client.post(
             f"/predict?model={name}",
             files={"file": ("chart.png", create_image(), "image/png")},
@@ -389,9 +391,9 @@ def test_supported_models_can_be_set(monkeypatch):
     monkeypatch.setenv("SUPPORTED_MODELS", " a, b ,,")
     assert supported_models() == {"a", "b"}
     monkeypatch.delenv("SUPPORTED_MODELS")
-    assert "efficientnet_b0_keras_synth10k_to_real" in supported_models()
+    assert supported_models() == {"siglip_sequential_10k_real_binary"}
     for removed in ["efficientnet_b0_frozen_best", "efficientnet_b0_misviz_1708_396_500_cpu",
-                    "efficientnet_b0_train_small_multilabel"]:
+                    "efficientnet_b0_train_small_multilabel", "efficientnet_b0_keras_synth10k_to_real"]:
         assert removed not in supported_models()
 
 

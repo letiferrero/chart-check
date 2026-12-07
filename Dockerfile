@@ -40,7 +40,7 @@ RUN mkdir -p /app/models/cache && chown -R app /app/models
 # CHART_DETECTOR says whether an upload is a chart at all (POST /check-chart).
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001 \
     MODELS_BUCKET=gs://charts_models/ \
-    DEFAULT_MODEL=efficientnet_b0_keras_synth10k_to_real \
+    DEFAULT_MODEL=siglip_sequential_10k_real_binary \
     CHART_DETECTOR=gs://charts_models/chart_detector/efficientnet_b0_chart_detector_bin/deployment/chart_detector.keras \
     MODELS_CACHE_DIR=/app/models/cache \
     TF_CPP_MIN_LOG_LEVEL=2     HF_HOME=/app/hf     HF_HUB_OFFLINE=1
