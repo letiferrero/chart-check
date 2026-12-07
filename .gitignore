@@ -31,3 +31,7 @@ models/
 .ipynb_checkpoints/
 .DS_Store
 misviz/
+
+# PyTorch model artifacts belong in model storage, not Git.
+*.pt
+*.pt.part

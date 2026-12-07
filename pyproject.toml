@@ -12,7 +12,7 @@ dependencies = [
     "fastapi>=0.165.0",
     "google-cloud-storage>=3.0.0",
     "huggingface-hub>=2.5.0",
-    "keras==3.13.2",
+    "keras==3.15.1",
     "matplotlib>=3.11.2",
     "pandas>=3.1.1",
     "pillow>=13.0.0",
@@ -20,6 +20,7 @@ dependencies = [
     "tensorflow>=2.22.0",
     "torch>=2.6",
     "torchvision>=0.21",
+    "transformers==5.22.1",
     "uvicorn>=0.55.0",
 ]
 
@@ -37,6 +38,30 @@ dev = [
     "ipykernel>=7.4.0",
     "ipython>=9.19.1",
     "pytest>=9.2.0",
+]
+# Training the chart gate (python -m chart_check.gate): uv sync --group gate.
+# Serving the gate needs only the backend's dependencies: the image skips this group.
+gate = [
+    "scikit-learn>=1.8",
+    # SigLIP's text tokenizer, for the zero-shot baseline only (it needs both).
+    "protobuf>=7.36",
+    "sentencepiece>=0.2",
+]
+# PyTorch training package (src/chart_check/training): uv sync --group train
+train = [
+    "datasets>=5.2.0",
+    "pandas>=3.1.1",
+    "pillow>=13.0.0",
+    "pyarrow>=21.0.0",
+    "scikit-learn>=1.7.0",
+    # Same pin as the SigLIP API branch, so exported weights load there.
+    "transformers==5.22.1",
+]
+# Real vs synthetic distribution analysis (src/chart_check/analysis): uv sync --group analysis
+analysis = [
+    "matplotlib>=3.11.2",
+    "plotly>=6.0.0",
+    "umap-learn>=0.5.7",
 ]
 
 [tool.pytest.ini_options]
