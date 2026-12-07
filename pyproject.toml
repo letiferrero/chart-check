@@ -39,6 +39,14 @@ dev = [
     "ipython>=9.19.1",
     "pytest>=9.2.0",
 ]
+# Training the chart gate (python -m chart_check.gate): uv sync --group gate.
+# Serving the gate needs only the backend's dependencies: the image skips this group.
+gate = [
+    "scikit-learn>=1.8",
+    # SigLIP's text tokenizer, for the zero-shot baseline only (it needs both).
+    "protobuf>=7.36",
+    "sentencepiece>=0.2",
+]
 
 [tool.pytest.ini_options]
 # Lets the tests import scripts/ (e.g. scripts.prepare_cache).

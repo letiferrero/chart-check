@@ -168,7 +168,8 @@ async function analyze() {
     const result = await analyzeChart(
       currentFile, activeRequest, get("demo-scenario").value, get("model-select").value
     );
-    showResults(result);
+    if (result.notChart) showNotChart(result);
+    else showResults(result);
   } catch (error) {
     if (error.name === "AbortError") showPanel("ready");
     else showAnalysisError(error);
@@ -181,6 +182,7 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
   const count = warnings.length;
   const flagged = warnings.map((warning) => warning.category);
 
+  showScoreSections(true);
   get("sample-tag").hidden = !isMock;
   showBinaryDecision(isMisleading, binaryScore, topCategories);
   get("issues").replaceChildren(...warnings.map(createWarning));
@@ -208,6 +210,27 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
       "A score shows how strongly the model responded to a category. It is not a probability.";
   }
   showPanel("results");
+}
+
+// The chart gate rejected the upload: say so, and show no scores at all.
+function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer }) {
+  showScoreSections(false);
+  get("sample-tag").hidden = !isMock;
+  get("results-title").textContent = "This doesn't look like a chart";
+  get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
+  get("api-disclaimer").textContent = disclaimer;
+  get("model-version").textContent = modelVersion;
+  showPanel("results");
+}
+
+// Hides the verdict, warnings and score lists, or shows the lists again.
+function showScoreSections(visible) {
+  if (!visible) {
+    get("verdict").hidden = true;
+    get("top-categories").hidden = true;
+  }
+  get("issues").hidden = !visible;
+  get("all-scores").parentElement.hidden = !visible;
 }
 
 // The overall decision and the two top-ranked categories (SigLIP models only).
