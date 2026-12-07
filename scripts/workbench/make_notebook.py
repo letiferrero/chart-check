@@ -318,9 +318,10 @@ have. "better" only when every seed's 95% interval is above 0:"""),
 # result["verdict"]"""),
     ("markdown", """## 10. Export for the API
 
-`export/<run>.pt` is the file the API loads (EfficientNet: the state dict of
-`TorchChartModel`; SigLIP base: the `chart-check-siglip-tail-v1` file). Upload
-only when the team agrees on the model."""),
+`export/<run>.pt` is the file for the API, with the preprocessing and checkpoint
+rule of the run (EfficientNet: `chart-check-efficientnet-dual-v2`, served by
+`TorchChartModel`; SigLIP base: `chart-check-siglip-tail-v2`, see
+docs/training.md). Upload only when the team agrees on the model."""),
     ("code", """from chart_check.training.export import Exporter
 
 if not SMOKE:
@@ -473,7 +474,7 @@ else:
         "Hit@2, this machine": m["test"]["ours"]["hit_at_2"],
         "Hit@2, pull request": reported[model].get("hit_at_2"),
     } for model, m in metrics.items()}).T.round(3).to_string())"""),
-    ("markdown", "## 7. The trained networks\n\n`best.pt` is the trained model; `export/<run>.pt` is the same network in the format the API loads. Nothing is uploaded."),
+    ("markdown", "## 7. The trained networks\n\n`best.pt` is the trained model; `export/<run>.pt` is the same network for the API, with its preprocessing and checkpoint rule (docs/training.md, *Export for the API*). Nothing is uploaded."),
     ("code", """for run_dir in run_dirs.values():
     for path in sorted([run_dir / "best.pt", *(run_dir / "export").glob("*.pt")]):
         print(f"{path.stat().st_size / 1e6:7.1f} MB  {path}")

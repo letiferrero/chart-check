@@ -14,8 +14,14 @@ the prefix is computed on the fly, and by the API, so all three paths give
 the same numbers.
 
 Module names follow the team's ``Tail`` (``blocks``, ``norm``,
-``pooler``), so ``export_api_tail`` writes the
-``chart-check-siglip-tail-v1`` file the API loads with ``strict=True``.
+``pooler``): ``export_api_tail`` writes the tensors of the
+``chart-check-siglip-tail-v1`` file, loadable by the API's ``make_tail``
+with ``strict=True``, as a ``chart-check-siglip-tail-v2`` file. v2 adds
+what the training did: ``preprocessing`` (charts padded to white squares
+before the SigLIP processor; the v1 server stretches them) and the real
+``selection`` rule. A v1 server refuses v2 files, so it never serves a
+model with other pictures or under another checkpoint rule than it was
+trained with.
 """
 
 from __future__ import annotations
@@ -31,14 +37,14 @@ import numpy as np
 import torch
 from torch import nn
 
-from chart_check.preprocessing import ISSUE_LABELS
+from chart_check.preprocessing import ISSUE_LABELS, SQUARE_PADDING
 from chart_check.training.data.transforms import SiglipPreprocess
 from chart_check.training.models.base import ChartClassifier
 from chart_check.training.runtime import autocast
 
 logger = logging.getLogger(__name__)
 
-API_FORMAT = "chart-check-siglip-tail-v1"
+API_FORMAT = "chart-check-siglip-tail-v2"
 # The tail the API rebuilds: the last 2 blocks of SigLIP base (768 features).
 API_TAIL_BLOCKS = 2
 API_HIDDEN_SIZE = 768
@@ -162,31 +168,38 @@ class SiglipClassifier(ChartClassifier):
         if missing or result.unexpected_keys:
             raise RuntimeError(f"Checkpoint mismatch: missing {missing[:5]}, unexpected {result.unexpected_keys[:5]}")
 
-    def export_api_tail(self, stage: str = "real_adaptation") -> dict[str, Any]:
-        """The weights in the API's ``chart-check-siglip-tail-v1`` layout.
+    def export_api_tail(self, selection: str, stage: str = "real_adaptation") -> dict[str, Any]:
+        """The weights as a ``chart-check-siglip-tail-v2`` file.
 
         See ``api_tail_payload``.
 
         Args:
+            selection: The checkpoint rule used (``ExperimentConfig.selection_rule``).
             stage: ``real_adaptation`` when the last stage trained on real
                 charts (the only stage the API accepts).
         """
-        return api_tail_payload(self.checkpoint_state(), self.hf_id, self.revision, stage)
+        return api_tail_payload(self.checkpoint_state(), self.hf_id, self.revision, stage=stage, selection=selection)
 
 
-def api_tail_payload(state: dict[str, torch.Tensor], hf_id: str, revision: str | None,
-                     stage: str = "real_adaptation") -> dict[str, Any]:
-    """Turn a SigLIP checkpoint into the API's ``chart-check-siglip-tail-v1`` file.
+def api_tail_payload(state: dict[str, torch.Tensor], hf_id: str, revision: str | None, *,
+                     selection: str, stage: str = "real_adaptation") -> dict[str, Any]:
+    """Turn a SigLIP checkpoint into a ``chart-check-siglip-tail-v2`` file.
 
-    The API rebuilds ``Tail(blocks, norm, pooler, heads)`` from the pinned
-    base model and loads ``model_state_dict`` with ``strict=True``. Our two
+    The tensors are those of the API's ``chart-check-siglip-tail-v1``: it
+    rebuilds ``Tail(blocks, norm, pooler, heads)`` from the pinned base
+    model and loads ``model_state_dict`` with ``strict=True``. Our two
     heads become the team's single ``heads.1`` linear layer (13 rows: binary
-    first, then the 12 issues).
+    first, then the 12 issues). The metadata adds how the model was
+    trained, which a server must reproduce: ``preprocessing`` (pad to a
+    white square before the processor) and ``selection``.
 
     Args:
         state: ``SiglipClassifier.checkpoint_state()`` (tail + heads).
         hf_id: Base model id.
         revision: Base model revision.
+        selection: ``binary_macro_f1`` (best validation epoch) or
+            ``last_epoch``: the rule that picked these weights. Required, so
+            an export never names another rule than the run used.
         stage: ``real_adaptation`` for a model whose last stage trained on
             real charts.
     """
@@ -207,7 +220,8 @@ def api_tail_payload(state: dict[str, torch.Tensor], hf_id: str, revision: str |
         "revision": revision,
         "category_order": list(ISSUE_LABELS),
         "stage": stage,
-        "selection": "binary_macro_f1",
+        "selection": selection,
+        "preprocessing": SQUARE_PADDING,
         "threshold": 0.5,
         "prefix_storage_dtype": "float16",
         "tail_blocks": blocks,

@@ -260,13 +260,17 @@ class ExperimentConfig:
     name: str | None = None
 
     # Fields that change where files are, not what is learned: they are
-    # left out of the config hash so a run can move between machines.
+    # left out of the config hash so a run can move between machines. The
+    # *contents* of the input files (split CSV, manifest, metadata) are
+    # hashed instead: see ``input_digests``.
     _NOT_HASHED = ("data_root", "runs_root", "cache_root", "num_workers", "name",
                    "team_split_csv", "synthetic_metadata")
 
     def __post_init__(self) -> None:
         """Validate the settings as soon as the config is created."""
         self.validate()
+        # Digests of the input files, read once per config (see input_digests).
+        self._digests: tuple[tuple[tuple[str, str], ...], dict[str, str]] | None = None
 
     def validate(self) -> None:
         """Raise ``ValueError`` with a clear message for an invalid setting."""
@@ -306,6 +310,52 @@ class ExperimentConfig:
     def uses_synthetic(self) -> bool:
         """Whether the recipe trains on synthetic charts."""
         return self.recipe != "real"
+
+    @property
+    def selection_rule(self) -> str:
+        """The checkpoint rule, as recorded in exports.
+
+        ``binary_macro_f1``: the epoch with the best validation binary
+        macro-F1 (the team's name for it); ``last_epoch``: the final weights.
+        """
+        return "last_epoch" if self.selection == "last" else "binary_macro_f1"
+
+    def input_files(self) -> dict[str, str]:
+        """The files that decide which charts this run uses, by role.
+
+        Only the files the run really reads: the split CSV for
+        ``team_1708``, the manifest (and the metadata that maps its image
+        paths) for a ``manifest:`` pool of a recipe with synthetic charts.
+        """
+        files = {}
+        if self.split == "team_1708" and self.team_split_csv:
+            files["team_split_csv"] = self.team_split_csv
+        if self.uses_synthetic and self.synthetic_pool.startswith("manifest:"):
+            files["synthetic_manifest"] = self.synthetic_pool.split(":", 1)[1]
+            if self.synthetic_metadata:
+                files["synthetic_metadata"] = self.synthetic_metadata
+        return files
+
+    def input_digests(self) -> dict[str, str]:
+        """SHA-256 of each input file's contents, by role.
+
+        A path says where a file is, not what it contains: two split files
+        at the same path that exchange train and test charts must give two
+        different runs. Read once per config object.
+
+        Raises:
+            FileNotFoundError: An input file is missing (its contents
+                identify the run, so the run cannot be named without it).
+        """
+        files = tuple(sorted(self.input_files().items()))
+        if self._digests is None or self._digests[0] != files:
+            digests = {}
+            for role, path in files:
+                if not Path(path).is_file():
+                    raise FileNotFoundError(f"{role} {path} not found: its contents identify the run")
+                digests[role] = file_sha256(path)
+            self._digests = (files, digests)
+        return dict(self._digests[1])
 
     def resolve(self, on_gpu: bool = True) -> ResolvedSettings:
         """Fill every ``None`` setting from the model preset.
@@ -364,6 +414,7 @@ class ExperimentConfig:
         payload = {
             "config": self.to_dict(),
             "resolved": dataclasses.asdict(self.resolve()),
+            "input_digests": self.input_digests(),
             "config_hash": self.config_hash,
             "run_name": self.run_name,
         }
@@ -377,8 +428,17 @@ class ExperimentConfig:
 
     @property
     def config_hash(self) -> str:
-        """Short hash of the settings that change the result."""
+        """Short hash of the settings that change the result.
+
+        Input files count by their contents, never by their paths (a config
+        without input files hashes exactly as before they were added).
+        """
         values = {k: v for k, v in self.to_dict().items() if k not in self._NOT_HASHED}
+        if values["synthetic_pool"].startswith("manifest:"):
+            values["synthetic_pool"] = "manifest"
+        digests = self.input_digests()
+        if digests:
+            values["input_digests"] = digests
         text = json.dumps(values, sort_keys=True)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:10]
 
@@ -408,13 +468,18 @@ class ExperimentConfig:
             # the validation charts trained too.
             parts.append("trainval" if self.train_on_validation else "last")
         parts.append(f"s{self.seed}")
+        digests = self.input_digests()
+        if digests:
+            # Which split / manifest contents: another file, another folder.
+            text = json.dumps(digests, sort_keys=True)
+            parts.append("d" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:6])
         # Any other setting changed from its default: add the hash.
         defaults = ExperimentConfig(
             model=self.model, recipe=self.recipe, split=self.split,
             synthetic_pool=self.synthetic_pool, mix_ratio=self.mix_ratio,
             seed=self.seed, label_version=self.label_version,
-            team_split_csv=self.team_split_csv, smoke=self.smoke,
-            selection=self.selection, train_on_validation=self.train_on_validation,
+            team_split_csv=self.team_split_csv, synthetic_metadata=self.synthetic_metadata,
+            smoke=self.smoke, selection=self.selection, train_on_validation=self.train_on_validation,
         )
         if defaults.config_hash != self.config_hash:
             parts.append(f"h{self.config_hash[:6]}")
@@ -538,6 +603,15 @@ class GpuProfile:
             return "CPU only"
         major, minor = self.capability
         return f"{self.name} ({self.memory_gb:g} GB, compute capability {major}.{minor})"
+
+
+def file_sha256(path: str | Path) -> str:
+    """SHA-256 of a file's bytes (read in 1 MB pieces)."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for piece in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(piece)
+    return digest.hexdigest()
 
 
 def write_json_atomic(path: str | Path, data: Any) -> None:

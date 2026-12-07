@@ -11,10 +11,16 @@ Every chart goes through the same steps:
    rotations: an inverted axis *is* an issue;
 4. resized and normalised for the model:
 
-   - CNN, EfficientNet-B0: stretched to 224 x 224 (bilinear), scaled to
-     [0, 1], ImageNet mean/std, exactly like the API's ``TorchChartModel``;
+   - CNN, EfficientNet-B0: the square resized to 224 x 224 (bilinear),
+     scaled to [0, 1], ImageNet mean/std. The API's ``TorchChartModel``
+     does the same for files exported by this package (they record
+     ``preprocessing = SQUARE_PADDING``);
    - SigLIP: the official Hugging Face image processor of the pinned
-     revision (384 x 384 bicubic, mean = std = 0.5), like the API.
+     revision (384 x 384 bicubic, mean = std = 0.5).
+
+Steps 1, 2 and 4 together are what an exported model must be served with:
+an API that stretches the upload instead of padding it feeds the model
+other pictures than it was trained on.
 """
 
 from __future__ import annotations
@@ -24,7 +30,10 @@ from typing import Any
 
 import numpy as np
 import torch
-from PIL import Image, ImageOps
+from PIL import Image
+
+# The same padding as the API's, from one place.
+from chart_check.preprocessing import pad_to_square
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
@@ -41,13 +50,6 @@ def white_background(image: Image.Image) -> Image.Image:
     return Image.alpha_composite(background, rgba).convert("RGB")
 
 
-def pad_to_square(image: Image.Image) -> Image.Image:
-    """Add white borders so width == height (nothing is cropped)."""
-    width, height = image.size
-    if width == height:
-        return image
-    side = max(width, height)
-    return ImageOps.pad(image, (side, side), color="white")
 
 
 def _uniform(low: float, high: float) -> float:

@@ -115,21 +115,22 @@ def test_efficientnet_export_loads_in_the_api(tiny_arrow, tmp_path):
     from PIL import Image
 
     from chart_check.api.predictor import TorchChartModel
-    from chart_check.training.data.transforms import ResizeNormalize
+    from chart_check.training.data.transforms import ChartTransform
     from chart_check.training.experiment import Experiment
     from chart_check.training.models.efficientnet import EfficientNetB0Classifier
 
-    config = _config(tiny_arrow, tmp_path, model="efficientnet_b0", recipe="real")
+    config = _config(tiny_arrow, tmp_path, model="efficientnet_b0", recipe="real", image_size=224)
     run_dir = Experiment(config, CPU).run()
     path = run_dir / "export" / f"{config.run_name}.pt"
     api = TorchChartModel(path)  # strict=True inside
-    # Same picture, same weights: our model with the API's 224 px input agrees.
+    # Same picture, same weights: our model, fed through the training
+    # preprocessing (padded to a square), agrees with the API.
     ours = EfficientNetB0Classifier(pretrained=False)
-    ours.load_state_dict(torch.load(path, weights_only=True))
+    ours.load_state_dict(torch.load(path, weights_only=True)["weights"])
     ours.eval()
     picture = Image.fromarray((np.arange(60 * 80 * 3) % 251).astype(np.uint8).reshape(60, 80, 3))
     with torch.no_grad():
-        logits = ours(ResizeNormalize(224)(picture)[None])
+        logits = ours(ChartTransform(ours.preprocessor())(picture)[None])
     np.testing.assert_allclose(api.scores(picture), torch.sigmoid(logits[0, 1:]).numpy(), atol=1e-5)
     digest = (path.parent / f"{path.name}.sha256").read_text().split()[0]
     import hashlib
@@ -184,8 +185,8 @@ def _check_tail(make_tail):
     vision_model = _tiny_siglip()
     base = copy.deepcopy(vision_model)  # the API's own copy of the pinned base
     model = _trained_tiny_classifier(vision_model)
-    payload = model.export_api_tail()
-    assert payload["format"] == "chart-check-siglip-tail-v1"
+    payload = model.export_api_tail(selection="binary_macro_f1")
+    assert payload["format"] == "chart-check-siglip-tail-v2"
     assert payload["model_state_dict"]["heads.1.weight"].shape == (13, 768)
     tail = make_tail(base).eval()
     tail.load_state_dict(payload["model_state_dict"], strict=True)

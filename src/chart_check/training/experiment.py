@@ -13,13 +13,17 @@ The steps, each logged:
 6. export the weights for the API (``export/``).
 
 A finished run (``COMPLETE.json``) is skipped; an interrupted run resumes
-from its last checkpoint. A changed setting gets a new folder name, so a
-run is never overwritten with different settings.
+from its last checkpoint. A changed setting (or another split / manifest
+file) gets a new folder name, so a run is never overwritten with different
+settings. The folder also records the ordered charts and labels of every
+part (``data_identity.json``): before a run is skipped or resumed, the data
+is read again and must match, so changed data never reuses old results.
 """
 
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import logging
 import os
@@ -37,7 +41,7 @@ import torch
 from chart_check.training.config import ExperimentConfig, GpuProfile, ResolvedSettings, write_json_atomic
 from chart_check.training.data.dataset import ChartDataset, build_loader
 from chart_check.training.data.recipes import DataPart, Recipe, Stage, SyntheticPool
-from chart_check.training.data.sources import ArrowChartStore
+from chart_check.training.data.sources import ArrowChartStore, metadata_frame
 from chart_check.training.data.splits import SplitAudit, SplitParts, SplitPlan, balanced_subsample
 from chart_check.training.data.transforms import ChartTransform, RealismAugment
 from chart_check.training.evaluate import Evaluator
@@ -49,6 +53,8 @@ from chart_check.training.runtime import seed_everything
 from chart_check.training.trainer import StageResult, Trainer, TrainSettings
 
 logger = logging.getLogger(__name__)
+
+DATA_IDENTITY = "data_identity.json"
 
 
 class Experiment:
@@ -72,9 +78,17 @@ class Experiment:
         return (self.run_dir / "COMPLETE.json").exists()
 
     def run(self) -> Path:
-        """Run (or resume, or skip) the experiment; returns the run folder."""
+        """Run (or resume, or skip) the experiment; returns the run folder.
+
+        Raises:
+            RuntimeError: The folder holds a run of other settings, charts
+                or labels (or one too old to tell).
+        """
         ignore_folder(Path(self.config.runs_root))
         self._check_same_settings()
+        split, pool = self._load_data()
+        identity = data_identity(split, pool, self.config.label_version)
+        self._check_same_data(identity)
         if self.is_complete():
             logger.info("%s is complete: skipped", self.config.run_name)
             return self.run_dir
@@ -85,7 +99,7 @@ class Experiment:
         logging.getLogger().addHandler(handler)
         try:
             with self._lock():
-                self._run_locked()
+                self._run_locked(split, pool, identity)
         finally:
             logging.getLogger().removeHandler(handler)
             handler.close()
@@ -98,7 +112,8 @@ class Experiment:
         saved = torch.load(self.run_dir / "best.pt", map_location="cpu", weights_only=True)
         model.load_checkpoint_state(saved["model_state"])
         model.to(self.gpu.device)
-        split = self._split()
+        split, pool = self._load_data()
+        self._check_same_data(data_identity(split, pool, self.config.label_version))
         previous = json.loads((self.run_dir / "metrics.json").read_text()) if (self.run_dir / "metrics.json").exists() else {}
         metrics = self._evaluate(model, split, settings, precision)
         metrics.update({k: v for k, v in previous.items() if k not in metrics})
@@ -107,27 +122,24 @@ class Experiment:
 
     # Steps --------------------------------------------------------------------
 
-    def _run_locked(self) -> None:
+    def _run_locked(self, split: SplitParts, pool: SyntheticPool | None, identity: dict[str, Any]) -> None:
         """All steps; called with the run folder locked."""
         started = time.perf_counter()
         config = self.config
+        # The data identity first: a folder with a config.json always has one.
+        if not (self.run_dir / DATA_IDENTITY).exists():
+            write_json_atomic(self.run_dir / DATA_IDENTITY, identity)
         self._write_config()
         # Step 1: machine, precision, seeds.
         settings, precision = self._prepare_machine()
         logger.info("Run %s on %s, precision %s", config.run_name, self.gpu.describe(), precision)
 
-        # Step 2: the real charts and the leak check.
-        store = ArrowChartStore(config.data_root)
-        split = self._split(store)
+        # Step 2: the real charts (read in run()) and the leak check.
         for note in split.notes:
             logger.info("split: %s", note)
         logger.info("split %s: %s", split.mode, split.sizes())
 
         # Step 3: the recipe's stages.
-        pool = None
-        if config.uses_synthetic:
-            limit = config.smoke_charts * max(1, int(np.ceil(config.mix_ratio))) if config.smoke else None
-            pool = SyntheticPool(config.synthetic_pool, store, config.synthetic_metadata, limit=limit, seed=config.seed)
         stages = Recipe(config.recipe, config.mix_ratio, config.seed).stages(split, pool, settings)
         self._audit(split, pool)
 
@@ -173,6 +185,28 @@ class Experiment:
                     _pct(metrics["test"]["ours"]["caught_at_10pct_false_warnings"]),
                     _pct(metrics["test"]["ours"]["hit_at_2"]), metrics["test"]["team"]["binary"]["macro_f1"])
 
+    def _check_same_data(self, identity: dict[str, Any]) -> None:
+        """Refuse to skip or continue a folder trained on other charts or labels.
+
+        Args:
+            identity: ``data_identity()`` of the data as it is now.
+        """
+        path = self.run_dir / DATA_IDENTITY
+        if path.exists():
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            if saved != identity:
+                parts = sorted(set(saved.get("parts", {})) | set(identity["parts"]))
+                changed = [p for p in parts if saved.get("parts", {}).get(p) != identity["parts"].get(p)]
+                raise RuntimeError(
+                    f"{self.run_dir} was made with other charts or labels ({', '.join(changed) or 'format'} "
+                    f"changed): its results and checkpoints do not apply. Use another --name or --runs-root."
+                )
+        elif (self.run_dir / "config.json").exists():
+            raise RuntimeError(
+                f"{self.run_dir} has no {DATA_IDENTITY} (made by an older version): its charts cannot be "
+                "checked. Delete the folder or use another --name."
+            )
+
     def _check_same_settings(self) -> None:
         """Refuse to skip or continue a folder made with other settings."""
         path = self.run_dir / "config.json"
@@ -194,6 +228,17 @@ class Experiment:
         precision = self.gpu.precision(self.config.precision)
         seed_everything(self.config.seed)
         return self.config.resolve(on_gpu=self.gpu.is_gpu), precision
+
+    def _load_data(self) -> tuple[SplitParts, SyntheticPool | None]:
+        """The real charts and the synthetic pool of this run (no picture decoded)."""
+        config = self.config
+        store = ArrowChartStore(config.data_root)
+        split = self._split(store)
+        pool = None
+        if config.uses_synthetic:
+            limit = config.smoke_charts * max(1, int(np.ceil(config.mix_ratio))) if config.smoke else None
+            pool = SyntheticPool(config.synthetic_pool, store, config.synthetic_metadata, limit=limit, seed=config.seed)
+        return split, pool
 
     def _split(self, store: ArrowChartStore | None = None) -> SplitParts:
         """The real charts of this run (a balanced handful in a smoke run)."""
@@ -349,6 +394,56 @@ class Experiment:
             except BlockingIOError as error:
                 raise RuntimeError(f"{self.run_dir} is being trained by another process") from error
             yield
+
+
+def data_identity(split: SplitParts, pool: SyntheticPool | None, label_version: str) -> dict[str, Any]:
+    """What a run trains and is scored on: the ordered charts and their labels.
+
+    One fingerprint per part (real train / val / test, synthetic train /
+    val), each with the label column the run reads: curated labels for
+    real train and val, the original labels for test (as ``_evaluate``)
+    and for synthetic charts. Two runs with the same identity saw the same
+    charts in the same order with the same labels.
+
+    Args:
+        split: The real charts of the run.
+        pool: The synthetic charts (``None`` without synthetic data).
+        label_version: The run's label version.
+    """
+    encoder = TargetEncoder(label_version)
+    parts = {
+        "real_train": (split.train, encoder.column(False)),
+        "real_val": (split.val, encoder.column(False)),
+        "real_test": (split.test, TargetEncoder("v1").column(False)),
+    }
+    if pool is not None:
+        parts["synthetic_train"] = (pool.train(), encoder.column(True))
+        parts["synthetic_val"] = (pool.val(), encoder.column(True))
+    return {
+        "version": 1,
+        "split": split.mode,
+        "label_version": label_version,
+        "parts": {name: chart_fingerprint(dataset, column) for name, (dataset, column) in parts.items()},
+    }
+
+
+def chart_fingerprint(dataset: Any, label_column: str) -> dict[str, Any]:
+    """Number of charts and SHA-256 of their ordered ids and labels.
+
+    Args:
+        dataset: An Arrow dataset with ``key`` and/or ``misviz_index``.
+        label_column: The issue-list column the run reads.
+    """
+    ids = [c for c in ("key", "misviz_index") if c in dataset.column_names]
+    if not ids:
+        raise ValueError(f"Charts without key or misviz_index cannot be identified ({dataset.column_names})")
+    frame = metadata_frame(dataset, [*ids, label_column])
+    rows = [
+        [*(str(record[c]) for c in ids), [str(issue) for issue in (record[label_column] if record[label_column] is not None else [])]]
+        for record in frame.to_dict("records")
+    ]
+    digest = hashlib.sha256(json.dumps(rows).encode("utf-8")).hexdigest()
+    return {"charts": len(rows), "sha256": digest}
 
 
 def ignore_folder(folder: Path) -> None:

@@ -98,6 +98,17 @@ them can be changed on the command line (`--epochs`, `--encoder-lr`,
 run folder (a short hash is added to the name), so results are never
 overwritten. `--config runs/<run>/config.json` re-runs a saved setup.
 
+Input files count by their **contents**, not their paths: the team's split
+CSV (`--team-split-csv`) and a synthetic manifest (`manifest:<file>`, with
+`--synthetic-metadata`) are hashed, and the name gets a `d<6 hex>` part.
+Another file, or the same file with other charts, gets another folder.
+Each run folder also keeps `data_identity.json`: the ordered charts and
+labels of every part (real train / val / test, synthetic train / val).
+Before a finished run is skipped or an interrupted one resumes, the data is
+read again and must match; otherwise the run stops with an error instead
+of reusing results that belong to other data. A folder made before this
+file existed is refused too (delete it or use `--name`).
+
 ## Grids
 
 ```bash
@@ -241,25 +252,31 @@ component, nearest neighbours). Results land in `runs/_analysis/distribution/`.
 
 ## Export for the API
 
-Every finished run writes `export/<run_name>.pt` (+ `.sha256`):
+Every finished run writes `export/<run_name>.pt` (+ `.sha256`). Each file
+records how the run was trained, which a server must reproduce:
+`preprocessing = "pad_to_white_square"` (the training charts are white
+squares, padded and never stretched), `image_size`, `selection`
+(`binary_macro_f1` = best validation epoch, `last_epoch` = final weights,
+as in the reference protocol) and `trained_on_validation`.
 
-- `efficientnet_b0`: a plain state dict with the keys of the API's
-  `TorchChartModel` (strict load checked in the tests);
-- `siglip_base`: the API's `chart-check-siglip-tail-v1` file (last two
-  blocks + heads; the API rebuilds the frozen part from the pinned base).
-  Checked against the API code of the SigLIP deployment branch: same
-  probabilities on real charts;
-- `siglip_so400m`: the same layout, but the API serves SigLIP base only
-  (it would need the model id, the revision and the tail size as settings);
+- `efficientnet_b0`: format `chart-check-efficientnet-dual-v2`, the weights
+  under `weights`. The API's `TorchChartModel` checks the metadata, loads
+  the weights with `strict=True` and pads uploads to a white square before
+  the 224 px resize. The models already deployed are bare state dicts:
+  they keep their stretched preprocessing. An older API cannot load a v2
+  file (it has no `model_state_dict` key), so it never stretches one.
+- `siglip_base`: format `chart-check-siglip-tail-v2`, the tensors of the
+  `chart-check-siglip-tail-v1` file (last two blocks + heads, loadable by
+  the API's `make_tail`) plus the metadata. The v1 server
+  (`chart_check.api.siglip`, SigLIP deployment branch) stretches uploads
+  and accepts only `binary_macro_f1`, so it refuses v2 files. Serving one
+  needs a v2 loader: pad to a white square before the SigLIP processor,
+  and accept the recorded `selection`;
+- `siglip_so400m`: the same layout; the API serves SigLIP base only;
 - `cnn`: weights + metadata (no API loader yet).
 
 `python -m chart_check.training export --run runs/<run> --upload gs://charts_models/<folder>/`
 uploads only when `--upload` is given.
-
-**Padding.** The Arrow pictures are 448 px white squares (charts padded,
-never cropped). The API stretches the uploaded picture to a square. For
-wide or tall charts the model then sees a shape it never trained on: the
-API should pad to a white square first, as the training data does.
 
 ## The team's chart ids
 
