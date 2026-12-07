@@ -1,0 +1,396 @@
+image_id,binary_true,binary_prediction,binary_probability,binary_correct,true_category_count,conditional_predicted_category_count,pipeline_predicted_category_count,top1_category,top1_correct,top2_category_1,top2_category_2,top2_correct_labels,true_categories,pipeline_predicted_categories
+real/validation/0,1,1,0.5116352,True,1,0,0,dual axis,False,dual axis,truncated axis,1,"[""truncated axis""]",[]
+real/validation/1,1,1,0.6083532,True,2,0,0,truncated axis,True,truncated axis,dual axis,1,"[""inconsistent tick intervals"", ""truncated axis""]",[]
+real/validation/2,1,0,0.35105982,False,1,0,0,dual axis,False,dual axis,truncated axis,1,"[""truncated axis""]",[]
+real/validation/3,1,1,0.9230721,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/4,1,0,0.26680782,False,1,0,0,dual axis,True,dual axis,inconsistent tick intervals,1,"[""dual axis""]",[]
+real/validation/5,1,0,0.34110776,False,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""inappropriate use of line chart""]",[]
+real/validation/6,1,1,0.98092455,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inconsistent binning size""]","[""misrepresentation""]"
+real/validation/7,1,1,0.88395655,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]",[]
+real/validation/8,1,1,0.971026,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]",[]
+real/validation/9,1,1,0.9526617,True,1,0,0,misrepresentation,False,misrepresentation,3d,1,"[""3d""]",[]
+real/validation/10,1,1,0.9913822,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/11,1,0,0.22336484,False,1,0,0,dual axis,True,dual axis,truncated axis,1,"[""dual axis""]",[]
+real/validation/12,1,1,0.90313494,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/13,1,1,0.9934204,True,2,1,1,misrepresentation,False,misrepresentation,3d,0,"[""dual axis"", ""inconsistent tick intervals""]","[""misrepresentation""]"
+real/validation/14,1,1,0.5583696,True,1,0,0,truncated axis,False,truncated axis,dual axis,0,"[""inconsistent tick intervals""]",[]
+real/validation/15,1,1,0.9952122,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/16,1,0,0.11991118,False,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""inconsistent tick intervals""]",[]
+real/validation/17,1,1,0.9553887,True,1,0,0,misrepresentation,False,misrepresentation,truncated axis,0,"[""inconsistent tick intervals""]",[]
+real/validation/18,1,1,0.6995897,True,1,0,0,misrepresentation,False,misrepresentation,truncated axis,0,"[""inconsistent tick intervals""]",[]
+real/validation/19,1,1,0.61713636,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate axis range""]",[]
+real/validation/20,1,1,0.9610351,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/21,1,1,0.96947587,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inconsistent tick intervals""]","[""misrepresentation""]"
+real/validation/22,1,0,0.10778012,False,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""inconsistent tick intervals""]",[]
+real/validation/23,1,0,0.39088374,False,1,0,0,misrepresentation,False,misrepresentation,inconsistent tick intervals,0,"[""inappropriate item order""]",[]
+real/validation/24,1,1,0.9308774,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of line chart""]","[""misrepresentation""]"
+real/validation/25,1,1,0.68615127,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/26,1,1,0.941337,True,1,0,0,misrepresentation,False,misrepresentation,truncated axis,1,"[""truncated axis""]",[]
+real/validation/27,1,1,0.9894196,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""discretized continuous variable""]","[""misrepresentation""]"
+real/validation/28,1,1,0.83595604,True,1,0,0,misrepresentation,False,misrepresentation,truncated axis,0,"[""discretized continuous variable""]",[]
+real/validation/29,1,1,0.7915929,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/30,1,1,0.6735384,True,2,0,0,dual axis,True,dual axis,truncated axis,1,"[""dual axis"", ""misrepresentation""]",[]
+real/validation/31,1,1,0.8508478,True,1,0,0,misrepresentation,False,misrepresentation,3d,1,"[""3d""]",[]
+real/validation/32,1,1,0.9976018,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""dual axis""]","[""misrepresentation""]"
+real/validation/33,1,1,0.66825265,True,1,0,0,truncated axis,False,truncated axis,dual axis,0,"[""inverted axis""]",[]
+real/validation/35,1,0,0.43261516,False,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""inconsistent tick intervals""]",[]
+real/validation/36,1,0,0.33871722,False,1,0,0,dual axis,True,dual axis,truncated axis,1,"[""dual axis""]",[]
+real/validation/37,1,1,0.99578935,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/38,1,0,0.23049198,False,1,0,0,dual axis,True,dual axis,truncated axis,1,"[""dual axis""]",[]
+real/validation/39,1,1,0.82902706,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""discretized continuous variable""]",[]
+real/validation/40,1,1,0.6959076,True,1,0,0,truncated axis,True,truncated axis,dual axis,1,"[""truncated axis""]",[]
+real/validation/41,1,0,0.3145698,False,1,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,0,"[""inappropriate axis range""]",[]
+real/validation/42,1,1,0.9994998,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/43,1,0,0.44216922,False,1,0,0,dual axis,True,dual axis,truncated axis,1,"[""dual axis""]",[]
+real/validation/44,1,1,0.99947494,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/45,1,1,0.99984384,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/46,1,1,0.9214789,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/47,1,1,0.8762656,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]",[]
+real/validation/48,1,1,0.99999607,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inconsistent tick intervals""]","[""misrepresentation""]"
+real/validation/49,1,1,0.87334335,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]",[]
+real/validation/50,1,1,0.7272363,True,1,0,0,misrepresentation,False,misrepresentation,3d,1,"[""3d""]",[]
+real/validation/51,1,1,0.63797843,True,1,0,0,truncated axis,False,truncated axis,dual axis,0,"[""misrepresentation""]",[]
+real/validation/52,1,1,0.8778074,True,1,0,0,misrepresentation,True,misrepresentation,truncated axis,1,"[""misrepresentation""]",[]
+real/validation/53,1,1,0.9999021,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/54,1,1,0.9993356,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/55,1,1,0.6062722,True,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""inappropriate use of line chart""]",[]
+real/validation/56,1,1,0.99802774,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/57,1,1,0.9435252,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/58,1,1,0.9986779,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/59,1,1,0.9941439,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/60,1,1,0.91469795,True,2,0,0,misrepresentation,True,misrepresentation,truncated axis,1,"[""inconsistent binning size"", ""misrepresentation""]",[]
+real/validation/61,1,1,0.9985562,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/62,1,1,0.89091974,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/63,1,0,0.13889502,False,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""3d""]",[]
+real/validation/64,1,1,0.9981962,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/65,1,1,0.99658513,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/66,1,1,0.75406116,True,1,0,0,truncated axis,False,truncated axis,dual axis,0,"[""3d""]",[]
+real/validation/67,1,1,0.99631315,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/68,1,1,0.97542274,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/69,1,1,0.65549815,True,1,0,0,truncated axis,False,truncated axis,misrepresentation,0,"[""3d""]",[]
+real/validation/70,1,1,0.604722,True,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""misrepresentation""]",[]
+real/validation/71,1,1,0.5257537,True,1,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,0,"[""3d""]",[]
+real/validation/72,1,1,0.99985695,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/73,1,1,0.9978592,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/74,1,1,0.9741812,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/75,1,1,0.84084934,True,1,0,0,misrepresentation,False,misrepresentation,3d,1,"[""3d""]",[]
+real/validation/76,1,1,0.9920232,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/77,1,1,0.9829965,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/78,1,1,0.9988626,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/79,1,1,0.99975437,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/80,1,1,0.9268984,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/81,1,1,0.9761648,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/82,1,1,0.98492604,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/83,1,1,0.96405315,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/84,1,1,0.9767303,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/85,1,1,0.987128,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/86,1,1,0.9941816,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/87,1,1,0.9916266,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/88,1,1,0.9489647,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/89,1,1,0.97589487,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/90,1,1,0.99762875,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/91,1,1,0.88724655,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/92,1,1,0.9987921,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/93,1,1,0.998245,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/94,1,1,0.9998572,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/95,1,1,0.9962184,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/96,1,1,0.99795073,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/97,1,1,0.9885047,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/98,1,1,0.9970054,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/99,1,1,0.9945016,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/100,1,0,0.3891251,False,1,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,1,"[""inconsistent tick intervals""]",[]
+real/validation/101,1,1,0.99520797,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/102,1,1,0.74738413,True,1,0,0,truncated axis,False,truncated axis,misrepresentation,1,"[""misrepresentation""]",[]
+real/validation/103,1,1,0.998575,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/104,1,1,0.94575316,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate item order""]","[""misrepresentation""]"
+real/validation/105,1,1,0.962824,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/106,1,1,0.8857172,True,1,0,0,misrepresentation,True,misrepresentation,truncated axis,1,"[""misrepresentation""]",[]
+real/validation/107,1,1,0.6212312,True,1,0,0,misrepresentation,False,misrepresentation,3d,1,"[""3d""]",[]
+real/validation/108,1,1,0.9992206,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/109,1,0,0.2579392,False,1,0,0,dual axis,False,dual axis,inconsistent tick intervals,0,"[""misrepresentation""]",[]
+real/validation/110,1,1,0.99550915,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/111,1,1,0.91081697,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/112,1,1,0.99424535,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/113,1,1,0.9464965,True,1,0,0,misrepresentation,True,misrepresentation,truncated axis,1,"[""misrepresentation""]",[]
+real/validation/114,1,1,0.9875377,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/115,1,1,0.9850323,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/116,1,1,0.99801934,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/117,1,1,0.9999882,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/118,1,1,0.66625845,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/119,1,1,0.56965274,True,2,0,0,dual axis,False,dual axis,truncated axis,1,"[""3d"", ""truncated axis""]",[]
+real/validation/120,1,1,0.9908432,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/121,1,1,0.99942005,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/122,1,1,0.93980664,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/123,1,1,0.9985688,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/124,1,1,0.52752215,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/125,1,1,0.9956825,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/126,1,1,0.98826015,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/127,1,1,0.99958485,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/128,1,1,0.549355,True,1,0,0,truncated axis,False,truncated axis,dual axis,0,"[""3d""]",[]
+real/validation/129,1,1,0.9944478,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/130,1,1,0.99865216,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/131,1,1,0.9997267,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/132,1,1,0.9997292,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/133,1,1,0.9961384,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/134,1,1,0.96503365,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/135,1,1,0.9846031,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/136,1,1,0.9937505,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/137,1,1,0.98864883,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/138,1,1,0.9228797,True,2,1,1,misrepresentation,True,misrepresentation,3d,1,"[""inverted axis"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/139,1,0,0.29376602,False,1,0,0,truncated axis,False,truncated axis,dual axis,0,"[""misrepresentation""]",[]
+real/validation/140,1,1,0.6645717,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/141,1,1,0.99973637,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/142,1,1,0.9998759,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/143,1,1,0.99797994,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/144,1,1,0.9849701,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/145,1,1,0.98790634,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/146,1,1,0.8224889,True,1,0,0,misrepresentation,True,misrepresentation,truncated axis,1,"[""misrepresentation""]",[]
+real/validation/147,1,1,0.97684664,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/148,1,1,0.9990575,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/149,1,1,0.99490935,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/150,1,1,0.53737277,True,1,0,0,truncated axis,True,truncated axis,misrepresentation,1,"[""truncated axis""]",[]
+real/validation/151,1,1,0.6920252,True,1,0,0,truncated axis,False,truncated axis,misrepresentation,0,"[""3d""]",[]
+real/validation/152,1,1,0.97067195,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/153,1,1,0.9966112,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/154,1,1,0.9998838,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/155,1,1,0.99536526,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/156,1,1,0.9483341,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/157,1,1,0.98366296,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/158,1,1,0.9976859,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/159,1,1,0.9996786,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/160,1,1,0.8430428,True,1,0,0,misrepresentation,True,misrepresentation,truncated axis,1,"[""misrepresentation""]",[]
+real/validation/161,1,1,0.99947804,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/162,1,1,0.9877549,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/163,1,1,0.9988097,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/164,1,1,0.9660591,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/165,1,1,0.9973449,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/166,1,1,0.98587936,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/167,1,1,0.998442,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/168,1,1,0.98724383,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/169,1,1,0.9578257,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/170,1,1,0.9993241,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/171,1,1,0.98956025,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/172,1,1,0.9949831,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/173,1,0,0.33895501,False,2,0,0,truncated axis,False,truncated axis,dual axis,0,"[""3d"", ""misrepresentation""]",[]
+real/validation/174,1,1,0.8989305,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/175,1,1,0.9999566,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/176,1,1,0.99251735,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/177,1,1,0.9872177,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/178,1,0,0.42447665,False,1,0,0,misrepresentation,False,misrepresentation,inconsistent tick intervals,0,"[""inappropriate use of line chart""]",[]
+real/validation/179,1,1,0.9997876,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/180,1,1,0.78940547,True,2,0,0,misrepresentation,True,misrepresentation,3d,1,"[""inappropriate use of pie chart"", ""misrepresentation""]",[]
+real/validation/181,1,1,0.8656857,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/182,1,1,0.94571424,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/183,1,1,0.9100905,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/184,1,1,0.99998236,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/185,1,1,0.9906487,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/186,1,1,0.98866975,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/187,1,1,0.99937016,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/188,1,1,0.9995788,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/189,1,1,0.9998103,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/190,1,1,0.9999261,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/191,1,1,0.9997582,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/192,1,1,0.9880553,True,2,1,1,misrepresentation,True,misrepresentation,3d,1,"[""inappropriate use of pie chart"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/193,1,1,0.9893519,True,2,0,0,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]",[]
+real/validation/194,1,1,0.9333564,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/195,1,1,0.6090313,True,2,0,0,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]",[]
+real/validation/196,1,1,0.9846917,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/197,1,1,0.9994493,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/198,1,1,0.99042565,True,2,1,1,misrepresentation,True,misrepresentation,3d,1,"[""inappropriate use of pie chart"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/199,1,1,0.9808996,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/200,1,1,0.9899845,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inconsistent tick intervals""]","[""misrepresentation""]"
+real/validation/201,1,1,0.9960723,True,1,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d""]","[""misrepresentation""]"
+real/validation/202,1,1,0.9984457,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/203,1,1,0.9991117,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/204,1,1,0.9705104,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/205,1,1,0.69919115,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""inverted axis""]",[]
+real/validation/206,1,0,0.060610663,False,1,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,1,"[""truncated axis""]",[]
+real/validation/207,1,1,0.7952451,True,1,0,0,truncated axis,True,truncated axis,dual axis,1,"[""truncated axis""]",[]
+real/validation/208,1,1,0.99943453,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/209,1,1,0.99997306,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/210,1,1,0.9984492,True,2,1,1,misrepresentation,True,misrepresentation,3d,1,"[""inappropriate use of pie chart"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/211,1,1,0.88659817,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/212,1,1,0.99838686,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/213,1,1,0.560147,True,1,0,0,truncated axis,False,truncated axis,dual axis,0,"[""inconsistent tick intervals""]",[]
+real/validation/214,1,1,0.58677685,True,2,0,0,dual axis,False,dual axis,truncated axis,0,"[""inconsistent binning size"", ""misrepresentation""]",[]
+real/validation/215,1,1,0.9906391,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/216,1,1,0.9999734,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/217,1,1,0.5705447,True,2,0,0,dual axis,False,dual axis,truncated axis,0,"[""inappropriate axis range"", ""inconsistent binning size""]",[]
+real/validation/218,1,0,0.1496435,False,1,0,0,truncated axis,True,truncated axis,inappropriate use of line chart,1,"[""truncated axis""]",[]
+real/validation/219,1,1,0.5491996,True,1,0,0,truncated axis,False,truncated axis,misrepresentation,0,"[""inappropriate use of line chart""]",[]
+real/validation/220,1,0,0.24015003,False,2,0,0,dual axis,True,dual axis,truncated axis,2,"[""dual axis"", ""truncated axis""]",[]
+real/validation/221,1,0,0.4023587,False,2,0,0,misrepresentation,False,misrepresentation,inconsistent tick intervals,0,"[""inconsistent binning size"", ""truncated axis""]",[]
+real/validation/222,1,0,0.49297503,False,2,0,0,dual axis,False,dual axis,truncated axis,1,"[""3d"", ""truncated axis""]",[]
+real/validation/223,1,0,0.16397917,False,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""inappropriate use of line chart""]",[]
+real/validation/224,1,1,0.97107375,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/225,1,1,0.9999628,True,2,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inconsistent tick intervals"", ""truncated axis""]","[""misrepresentation""]"
+real/validation/226,1,0,0.36980313,False,2,0,0,dual axis,True,dual axis,truncated axis,2,"[""dual axis"", ""truncated axis""]",[]
+real/validation/227,1,0,0.31210738,False,3,0,0,dual axis,False,dual axis,truncated axis,1,"[""inappropriate axis range"", ""inconsistent tick intervals"", ""truncated axis""]",[]
+real/validation/228,1,0,0.2561392,False,1,0,0,dual axis,False,dual axis,truncated axis,0,"[""misrepresentation""]",[]
+real/validation/229,1,1,0.73987997,True,1,0,0,misrepresentation,True,misrepresentation,truncated axis,1,"[""misrepresentation""]",[]
+real/validation/230,1,1,0.977822,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/231,1,1,0.91698396,True,2,0,0,misrepresentation,False,misrepresentation,3d,1,"[""3d"", ""inconsistent tick intervals""]",[]
+real/validation/232,1,1,0.99795353,True,2,1,1,misrepresentation,True,misrepresentation,3d,1,"[""inappropriate use of pie chart"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/233,1,1,0.99248815,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/234,1,1,0.99867356,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/235,1,0,0.07983102,False,2,0,0,truncated axis,False,truncated axis,dual axis,0,"[""inconsistent binning size"", ""inconsistent tick intervals""]",[]
+real/validation/236,1,0,0.29013366,False,2,0,0,dual axis,False,dual axis,truncated axis,0,"[""discretized continuous variable"", ""inconsistent binning size""]",[]
+real/validation/237,1,1,0.95951456,True,2,0,0,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate item order"", ""inconsistent binning size""]",[]
+real/validation/238,1,0,0.37784898,False,2,0,0,dual axis,True,dual axis,inconsistent tick intervals,1,"[""dual axis"", ""inappropriate use of line chart""]",[]
+real/validation/239,1,1,0.99871755,True,3,1,1,misrepresentation,False,misrepresentation,3d,0,"[""discretized continuous variable"", ""inappropriate item order"", ""inconsistent binning size""]","[""misrepresentation""]"
+real/validation/240,1,1,0.5916983,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate item order""]",[]
+real/validation/241,1,1,0.95752966,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inconsistent tick intervals""]","[""misrepresentation""]"
+real/validation/242,1,1,0.9959103,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate item order""]","[""misrepresentation""]"
+real/validation/243,1,1,0.98197097,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/244,1,1,0.9991617,True,2,1,1,misrepresentation,False,misrepresentation,3d,1,"[""3d"", ""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/245,1,1,0.9996687,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/246,1,0,0.07001014,False,1,0,0,truncated axis,False,truncated axis,dual axis,0,"[""inverted axis""]",[]
+real/validation/247,1,1,0.9968749,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/248,1,1,0.6134892,True,1,0,0,truncated axis,True,truncated axis,dual axis,1,"[""truncated axis""]",[]
+real/validation/249,1,1,0.96101594,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/250,1,1,0.9998116,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/251,1,1,0.9484214,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/252,1,1,0.90912884,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""inconsistent tick intervals""]",[]
+real/validation/253,1,1,0.89499277,True,1,0,0,misrepresentation,False,misrepresentation,truncated axis,1,"[""truncated axis""]",[]
+real/validation/254,1,1,0.6739355,True,2,0,0,truncated axis,False,truncated axis,dual axis,1,"[""dual axis"", ""inconsistent binning size""]",[]
+real/validation/255,1,0,0.25031006,False,1,0,0,dual axis,False,dual axis,truncated axis,1,"[""truncated axis""]",[]
+real/validation/256,1,1,0.99463636,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]","[""misrepresentation""]"
+real/validation/257,1,1,0.9858786,True,1,0,0,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]",[]
+real/validation/258,1,1,0.99844116,True,2,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inverted axis"", ""truncated axis""]","[""misrepresentation""]"
+real/validation/259,1,1,0.9868657,True,2,1,1,misrepresentation,True,misrepresentation,3d,2,"[""3d"", ""misrepresentation""]","[""misrepresentation""]"
+real/validation/260,1,1,0.6959492,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/261,1,1,0.8503146,True,2,0,0,misrepresentation,False,misrepresentation,3d,0,"[""discretized continuous variable"", ""inconsistent binning size""]",[]
+real/validation/262,1,1,0.9610412,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/263,1,1,0.8735559,True,2,0,0,misrepresentation,True,misrepresentation,truncated axis,1,"[""inconsistent tick intervals"", ""misrepresentation""]",[]
+real/validation/264,1,1,0.9990773,True,1,1,1,misrepresentation,True,misrepresentation,3d,1,"[""misrepresentation""]","[""misrepresentation""]"
+real/validation/265,1,1,0.5367237,True,1,0,0,misrepresentation,False,misrepresentation,3d,0,"[""truncated axis""]",[]
+real/validation/266,1,1,0.99980253,True,1,1,1,misrepresentation,False,misrepresentation,3d,0,"[""inappropriate use of pie chart""]","[""misrepresentation""]"
+real/validation/267,0,0,0.05648391,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/268,0,1,0.702148,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/269,0,1,0.7823354,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/270,0,0,0.21591957,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/271,0,1,0.57837546,False,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/272,0,0,0.19552793,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/273,0,0,0.08184641,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/274,0,0,0.10229035,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/275,0,0,0.10266371,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/276,0,0,0.037255477,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/277,0,1,0.91609114,False,0,0,0,truncated axis,False,truncated axis,misrepresentation,0,[],[]
+real/validation/278,0,0,0.26847944,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/279,0,0,0.36789158,True,0,0,0,misrepresentation,False,misrepresentation,inconsistent tick intervals,0,[],[]
+real/validation/280,0,1,0.5635239,False,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/281,0,1,0.8654047,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/282,0,0,0.061246965,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/283,0,0,0.2732265,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/284,0,0,0.19250944,True,0,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,0,[],[]
+real/validation/285,0,1,0.5453679,False,0,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,0,[],[]
+real/validation/286,0,0,0.30365252,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/287,0,0,0.06252718,True,0,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,0,[],[]
+real/validation/288,0,0,0.15366536,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/289,0,1,0.76632524,False,0,0,0,truncated axis,False,truncated axis,misrepresentation,0,[],[]
+real/validation/290,0,0,0.0096878,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/291,0,0,0.14193846,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/292,0,0,0.1754619,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/293,0,0,0.18794458,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/294,0,1,0.9819178,False,0,1,1,misrepresentation,False,misrepresentation,3d,0,[],"[""misrepresentation""]"
+real/validation/295,0,1,0.79684556,False,0,1,1,misrepresentation,False,misrepresentation,3d,0,[],"[""misrepresentation""]"
+real/validation/296,0,0,0.020854624,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/297,0,1,0.8302114,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/298,0,0,0.28413606,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/299,0,0,0.4084704,True,0,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,0,[],[]
+real/validation/300,0,0,0.009441065,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/301,0,0,0.29154813,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/302,0,1,0.8660155,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/303,0,0,0.4021154,True,0,0,0,misrepresentation,False,misrepresentation,inconsistent tick intervals,0,[],[]
+real/validation/304,0,0,0.25484452,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/305,0,0,0.41029426,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/306,0,0,0.15639432,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/307,0,1,0.8984749,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/308,0,0,0.27958596,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/309,0,0,0.023798415,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/310,0,1,0.633096,False,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/311,0,0,0.13078095,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/312,0,1,0.6409509,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/313,0,1,0.64387125,False,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/314,0,0,0.008454717,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/315,0,0,0.17419831,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/316,0,0,0.05409448,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/317,0,0,0.1214845,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/318,0,0,0.08033541,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/319,0,0,0.1692031,True,0,0,0,truncated axis,False,truncated axis,inappropriate use of line chart,0,[],[]
+real/validation/320,0,0,0.19510219,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/321,0,0,0.40235126,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/322,0,1,0.59125894,False,0,0,0,truncated axis,False,truncated axis,misrepresentation,0,[],[]
+real/validation/323,0,0,0.030065533,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/324,0,1,0.9510208,False,0,1,1,misrepresentation,False,misrepresentation,3d,0,[],"[""misrepresentation""]"
+real/validation/325,0,0,0.36727938,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/326,0,0,0.16509517,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/327,0,0,0.24908444,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/328,0,0,0.06477083,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/329,0,0,0.14693595,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/330,0,0,0.057588346,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/331,0,0,0.34771913,True,0,0,0,dual axis,False,dual axis,inconsistent tick intervals,0,[],[]
+real/validation/332,0,0,0.11512139,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/333,0,0,0.46831897,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/334,0,0,0.2411355,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/335,0,1,0.6044658,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/336,0,0,0.025663491,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/337,0,0,0.13119568,True,0,0,0,truncated axis,False,truncated axis,inappropriate use of line chart,0,[],[]
+real/validation/338,0,0,0.41745117,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/339,0,1,0.9999906,False,0,1,1,misrepresentation,False,misrepresentation,3d,0,[],"[""misrepresentation""]"
+real/validation/340,0,0,0.21394356,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/341,0,0,0.10821266,True,0,0,0,truncated axis,False,truncated axis,inappropriate use of line chart,0,[],[]
+real/validation/342,0,0,0.4658513,True,0,0,0,misrepresentation,False,misrepresentation,inconsistent tick intervals,0,[],[]
+real/validation/343,0,0,0.03543883,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/344,0,1,0.9350544,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/345,0,1,0.6641666,False,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/346,0,0,0.1498044,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/347,0,0,0.3920448,True,0,0,0,misrepresentation,False,misrepresentation,inconsistent tick intervals,0,[],[]
+real/validation/348,0,1,0.7073754,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/349,0,0,0.09400732,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/350,0,1,0.5847964,False,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/351,0,0,0.12090865,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/352,0,0,0.0003559361,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/353,0,0,0.1479875,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/354,0,1,0.9684326,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/355,0,0,0.4479697,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/356,0,0,0.38148764,True,0,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,0,[],[]
+real/validation/357,0,1,0.84915096,False,0,1,1,misrepresentation,False,misrepresentation,3d,0,[],"[""misrepresentation""]"
+real/validation/358,0,0,0.40764758,True,0,0,0,misrepresentation,False,misrepresentation,inconsistent tick intervals,0,[],[]
+real/validation/359,0,0,0.050918426,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/360,0,1,0.5568738,False,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/361,0,0,0.0948219,True,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/362,0,0,0.006277144,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/363,0,1,0.67691565,False,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/364,0,0,0.05580226,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/365,0,0,0.35478526,True,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/366,0,0,0.35286775,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/367,0,0,0.3060143,True,0,0,0,truncated axis,False,truncated axis,inconsistent tick intervals,0,[],[]
+real/validation/368,0,1,0.7970051,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/369,0,1,0.7313228,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/370,0,1,0.92006904,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/371,0,1,0.88477045,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/372,0,0,0.43482786,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/373,0,1,0.6173128,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/374,0,0,0.31881863,True,0,0,0,dual axis,False,dual axis,inconsistent tick intervals,0,[],[]
+real/validation/375,0,0,0.054616265,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/376,0,0,0.22899935,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/377,0,1,0.89634806,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/378,0,0,0.2601617,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/379,0,1,0.6586639,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/380,0,1,0.66736436,False,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/381,0,1,0.8560485,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/382,0,0,0.031119278,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/383,0,1,0.62965673,False,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/384,0,0,0.25606653,True,0,0,0,dual axis,False,dual axis,truncated axis,0,[],[]
+real/validation/385,0,1,0.77316576,False,0,0,0,truncated axis,False,truncated axis,dual axis,0,[],[]
+real/validation/386,0,1,0.9984426,False,0,1,1,misrepresentation,False,misrepresentation,3d,0,[],"[""misrepresentation""]"
+real/validation/387,0,1,0.85298675,False,0,0,0,truncated axis,False,truncated axis,misrepresentation,0,[],[]
+real/validation/388,0,1,0.98226166,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/389,0,1,0.67191,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/390,0,1,0.57864404,False,0,0,0,misrepresentation,False,misrepresentation,3d,0,[],[]
+real/validation/391,0,1,0.932719,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]
+real/validation/392,0,0,0.029828014,True,0,0,0,inconsistent tick intervals,False,inconsistent tick intervals,truncated axis,0,[],[]
+real/validation/393,0,0,0.16620483,True,0,0,0,truncated axis,False,truncated axis,inappropriate use of line chart,0,[],[]
+real/validation/394,0,0,0.33835554,True,0,0,0,dual axis,False,dual axis,inconsistent tick intervals,0,[],[]
+real/validation/395,0,1,0.83519757,False,0,0,0,misrepresentation,False,misrepresentation,truncated axis,0,[],[]

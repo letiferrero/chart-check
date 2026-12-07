@@ -1,0 +1,37 @@
+{
+  "experiment": "cnn_from_scratch_real_only",
+  "implementation": "preprocess_real_image_aligned",
+  "reference": "sequential_cnn_real_stage",
+  "input_conversion": "PIL_RGBA_uint8",
+  "processing_device": "CPU",
+  "normalization": "tf.image.convert_image_dtype",
+  "output_dtype": "float32",
+  "output_shape": [
+    224,
+    224,
+    3
+  ],
+  "output_range": [
+    0.0,
+    1.0
+  ],
+  "transparency_background": "white",
+  "resize_method": "bilinear",
+  "preserve_aspect_ratio": true,
+  "antialias": true,
+  "padding": "centered_white",
+  "second_rescaling": false,
+  "random_augmentation": false,
+  "smoke_test_images": 40,
+  "reference_equivalence_images": 30,
+  "reference_max_absolute_difference": 0.0,
+  "transparency_test_passed": true,
+  "landscape_padding_test_passed": true,
+  "portrait_padding_test_passed": true,
+  "determinism_test_passed": true,
+  "synthetic_training_images_used": 0,
+  "test_images_decoded": false,
+  "model_initialized": false,
+  "training_started": false,
+  "elapsed_seconds": 16.87
+}

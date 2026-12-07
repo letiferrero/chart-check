@@ -1,0 +1,13 @@
+{
+  "test": "exact_two_sided_mcnemar",
+  "null_hypothesis": "Both models have equal marginal binary classification error rates.",
+  "both_correct": 336,
+  "sequential_only_correct": 38,
+  "real_only_correct": 61,
+  "both_incorrect": 65,
+  "discordant_pairs": 99,
+  "p_value": 0.026525106848394424,
+  "alpha": 0.05,
+  "significant_at_0_05": true,
+  "analysis_type": "exploratory"
+}

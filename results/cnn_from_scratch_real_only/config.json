@@ -1,0 +1,102 @@
+{
+  "experiment": "cnn_from_scratch_real_only",
+  "training_regime": "real_only",
+  "initialization": "random_from_scratch",
+  "seed": 42,
+  "input_shape": [
+    224,
+    224,
+    3
+  ],
+  "categories": [
+    "3d",
+    "discretized continuous variable",
+    "dual axis",
+    "inappropriate axis range",
+    "inappropriate item order",
+    "inappropriate use of line chart",
+    "inappropriate use of pie chart",
+    "inconsistent binning size",
+    "inconsistent tick intervals",
+    "inverted axis",
+    "misrepresentation",
+    "truncated axis"
+  ],
+  "output_logits": 13,
+  "manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+  "split_counts": {
+    "train": 1708,
+    "validation": 395,
+    "test": 500
+  },
+  "excluded_image_id": "real/validation/34",
+  "synthetic_training_images": 0,
+  "batch_size": 32,
+  "max_epochs": 50,
+  "patience": 20,
+  "learning_rate": 0.001,
+  "optimizer": {
+    "name": "adam",
+    "learning_rate": 0.0010000000474974513,
+    "weight_decay": null,
+    "clipnorm": null,
+    "global_clipnorm": null,
+    "clipvalue": null,
+    "use_ema": false,
+    "ema_momentum": 0.99,
+    "ema_overwrite_frequency": null,
+    "loss_scale_factor": null,
+    "gradient_accumulation_steps": null,
+    "beta_1": 0.9,
+    "beta_2": 0.999,
+    "epsilon": 1e-07,
+    "amsgrad": false
+  },
+  "loss": "unweighted_joint_bce",
+  "binary_loss_weight": 1.0,
+  "category_loss_weight": 1.0,
+  "category_loss_mask": "ground_truth_misleading",
+  "threshold": 0.5,
+  "primary_selection_metric": "validation_binary_macro_f1",
+  "secondary_diagnostic_metric": "validation_conditional_category_macro_f1",
+  "selection_mode": "max",
+  "strict_improvement": true,
+  "tie_break": "earliest_epoch",
+  "patience_metric": "validation_binary_macro_f1",
+  "restore_best_binary_checkpoint": true,
+  "all_layers_trainable": true,
+  "shuffle_training": true,
+  "shuffle_validation": false,
+  "reshuffle_each_epoch": true,
+  "drop_remainder": false,
+  "class_weighting": false,
+  "category_weighting": false,
+  "oversampling": false,
+  "augmentation": false,
+  "preprocessing": {
+    "image_size": [
+      224,
+      224
+    ],
+    "channels": 3,
+    "dtype": "float32",
+    "pixel_range": [
+      0.0,
+      1.0
+    ],
+    "preserve_aspect_ratio": true,
+    "resize_method": "bilinear",
+    "antialias": true,
+    "alpha_background": "white",
+    "padding": "white",
+    "device": "CPU",
+    "second_rescaling": false
+  },
+  "initial_weights_sha256": "ab42ff5235f6d8ec8d9fe91ea7158646dc716e2682b44b05757fe71e16e55f54",
+  "comparison_limitations": {
+    "sequential_real_learning_rate": 0.0001,
+    "real_only_learning_rate": 0.001,
+    "sequential_has_additional_synthetic_training": true,
+    "isolated_causal_attribution_to_pretraining": false
+  }
+}

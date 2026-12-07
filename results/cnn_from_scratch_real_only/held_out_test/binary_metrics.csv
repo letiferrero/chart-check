@@ -1,0 +1,2 @@
+images,misleading_images,clean_images,accuracy,balanced_accuracy,precision,recall,specificity,positive_f1,negative_f1,macro_f1,macro_precision,macro_recall,roc_auc,average_precision,matthews_correlation_coefficient,brier_score,confusion_matrix
+500,345,155,0.794,0.753015427769986,0.84375,0.8608695652173913,0.6451612903225806,0.8522238163558106,0.6600660066006601,0.7561449114782353,0.7597128378378378,0.753015427769986,0.8526788218793829,0.9259557459151508,0.5126845219543791,0.15065843602923082,"[[100, 55], [48, 297]]"

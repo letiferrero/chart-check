@@ -1,0 +1,84 @@
+{
+  "experiment": "cnn_from_scratch_real_only",
+  "manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+  "train_images": 1708,
+  "validation_images": 395,
+  "train_shape": [
+    1708,
+    224,
+    224,
+    3
+  ],
+  "validation_shape": [
+    395,
+    224,
+    224,
+    3
+  ],
+  "dtype": "float32",
+  "pixel_range": [
+    0.0,
+    1.0
+  ],
+  "preprocessing_device": "CPU",
+  "memory_gib": {
+    "train": 0.9577789306640625,
+    "validation": 0.22150039672851562,
+    "total": 1.1792793273925781
+  },
+  "fingerprints": {
+    "train": {
+      "images_sha256": "8cb2e99e4bcc215d64366b05d0aecdab60e904b00d50173615c180c8c7b72647",
+      "targets_sha256": "bd824f7b06ee7e9ef5d01e5dcb56b32c278d8e99706745d58155cd4db80087f2",
+      "ordered_ids_sha256": "95c2638c29671c06c94011b48b544ac5a17fe48b6681578a49e4edabb01d5055"
+    },
+    "validation": {
+      "images_sha256": "c91cce82522df442bdcd54a703fa1705f11e8ae866e36757f4ad896bffb50467",
+      "targets_sha256": "c792170f9ed8441d2e6d59726969918d1b099231f7271020c8f52bdd018d548d",
+      "ordered_ids_sha256": "e9669b2f91726c33c0789423bd48896f2f3ab98b8ed1cd0a8382ffd6419a9888"
+    }
+  },
+  "pipeline": {
+    "batch_size": 32,
+    "training_shuffle": true,
+    "shuffle_buffer": 1708,
+    "shuffle_seed": 42,
+    "reshuffle_each_iteration": true,
+    "validation_shuffle": false,
+    "drop_remainder": false,
+    "prefetch": 1,
+    "deterministic": true,
+    "augmentation": false,
+    "oversampling": false,
+    "class_weighting": false,
+    "second_rescaling": false
+  },
+  "train_audit": {
+    "images": 1708,
+    "batches": 54,
+    "last_batch_size": 12,
+    "target_multiset_verified": true,
+    "validation_order_verified": null,
+    "minimum_batch_positive_ratio": 0.46875,
+    "maximum_batch_positive_ratio": 0.84375
+  },
+  "validation_audit": {
+    "images": 395,
+    "batches": 13,
+    "last_batch_size": 11,
+    "target_multiset_verified": true,
+    "validation_order_verified": true,
+    "minimum_batch_positive_ratio": 0.0,
+    "maximum_batch_positive_ratio": 1.0
+  },
+  "images_skipped": 0,
+  "synthetic_training_images_used": 0,
+  "held_out_id_overlap": 0,
+  "datasets_rebuilt_after_audit": true,
+  "final_training_dataset_consumed": false,
+  "test_images_decoded": false,
+  "test_predictions_generated": false,
+  "model_initialized": false,
+  "training_started": false,
+  "elapsed_seconds": 245.49
+}

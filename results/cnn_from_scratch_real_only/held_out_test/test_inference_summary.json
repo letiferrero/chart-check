@@ -1,0 +1,21 @@
+{
+  "experiment": "cnn_from_scratch_real_only",
+  "evaluated_at_utc": "2026-12-07T13:14:22.926769+00:00",
+  "split": "fixed_held_out_test",
+  "images": 500,
+  "selected_epoch": 27,
+  "checkpoint_sha256": "4937b38c8abeb4a10c48159d40a45af1b2aaab54ed61b29ebfa92eff57f43c00",
+  "model_weights_sha256": "bd4614e1086b11c61a1ce1254a61c4053053f431fc18192fe9c92e71cd837483",
+  "protocol_sha256": "c28e3588c8bb7c874ae812838179ea323cd430041db21a7aeba6201881de5c60",
+  "prediction_cache_sha256": "9f1c74454c8234d5b8e09173c80af216b0022abed90161df09dedffe62e5205e",
+  "ordered_ids_sha256": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301",
+  "targets_sha256": "337e499f8e58a25b8d2ac1739c9f6c844a3fc6a4ae1b15688e71f0234a8f0ea4",
+  "images_sha256": "aad11c9cdbe2c7a0586a137937f02b45bb79b14c6cdf9be293b7367241976405",
+  "inference_seconds": 1.744200285000261,
+  "training_mode": false,
+  "weights_unchanged": true,
+  "additional_training": false,
+  "threshold_optimization": false,
+  "checkpoint_reselection": false,
+  "test_used_for_selection": false
+}

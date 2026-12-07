@@ -1,0 +1,113 @@
+{
+  "experiment": "cnn_from_scratch_real_only",
+  "manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+  "loader_sha256": "178c1a606070dfa2b0028b0e247eea1a71fd71774ea16e6eb28e6af0c5d19ca9",
+  "real_root": "/kaggle/working/cnn_real_only/real_hf_dataset",
+  "original_partitions": {
+    "train": "/kaggle/input/datasets/diogoborges14/chart-check-real-train-recovery",
+    "validation": "/kaggle/input/datasets/diogoborges14/chart-check-shared-protocol/real/validation",
+    "test": "/kaggle/input/datasets/diogoborges14/chart-check-shared-protocol/real/test"
+  },
+  "original_counts": {
+    "train": 131,
+    "validation": 396,
+    "test": 2077
+  },
+  "experimental_counts": {
+    "train": 1708,
+    "validation": 395,
+    "test": 500
+  },
+  "categories": [
+    "3d",
+    "discretized continuous variable",
+    "dual axis",
+    "inappropriate axis range",
+    "inappropriate item order",
+    "inappropriate use of line chart",
+    "inappropriate use of pie chart",
+    "inconsistent binning size",
+    "inconsistent tick intervals",
+    "inverted axis",
+    "misrepresentation",
+    "truncated axis"
+  ],
+  "ordered_id_hashes": {
+    "train": "1bedcf4d0ac38738a788de5efdcd14802feb7862092f1772379a81bca9a8f97b",
+    "validation": "4574a2ef498c835466aaf440a588ceb550b66e8a111a1feb5b7753961d89ed64",
+    "test": "3190b4efd22e278d1ba3670839ab9aef8fca4e0467ced9d6aa6284b362cfd23e"
+  },
+  "ordered_id_hash_serialization": "newline_join_utf8",
+  "sequential_test_id_hash": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301",
+  "sequential_test_id_hash_matched": true,
+  "matching_serializations": [
+    "json_default"
+  ],
+  "target_statistics": {
+    "train": {
+      "images": 1708,
+      "clean": 529,
+      "misleading": 1179,
+      "joint_target_shape": [
+        1708,
+        13
+      ],
+      "category_support": {
+        "3d": 241,
+        "discretized continuous variable": 33,
+        "dual axis": 51,
+        "inappropriate axis range": 19,
+        "inappropriate item order": 26,
+        "inappropriate use of line chart": 32,
+        "inappropriate use of pie chart": 106,
+        "inconsistent binning size": 48,
+        "inconsistent tick intervals": 87,
+        "inverted axis": 21,
+        "misrepresentation": 563,
+        "truncated axis": 148
+      },
+      "label_cardinality": {
+        "0": 529,
+        "1": 991,
+        "2": 180,
+        "3": 8
+      }
+    },
+    "validation": {
+      "images": 395,
+      "clean": 129,
+      "misleading": 266,
+      "joint_target_shape": [
+        395,
+        13
+      ],
+      "category_support": {
+        "3d": 53,
+        "discretized continuous variable": 6,
+        "dual axis": 12,
+        "inappropriate axis range": 4,
+        "inappropriate item order": 6,
+        "inappropriate use of line chart": 7,
+        "inappropriate use of pie chart": 25,
+        "inconsistent binning size": 11,
+        "inconsistent tick intervals": 20,
+        "inverted axis": 5,
+        "misrepresentation": 128,
+        "truncated axis": 34
+      },
+      "label_cardinality": {
+        "0": 129,
+        "1": 223,
+        "2": 41,
+        "3": 2
+      }
+    }
+  },
+  "cross_split_id_overlap": 0,
+  "training_supports_match_sequential": true,
+  "validation_supports_match_sequential": true,
+  "random_split_generated": false,
+  "images_decoded": false,
+  "test_predictions_generated": false,
+  "training_started": false
+}
