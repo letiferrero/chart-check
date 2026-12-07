@@ -161,6 +161,26 @@ async function fetchModels() {
   }
 }
 
+// Asks the chart detector, as soon as an image is chosen, whether it is a chart.
+// Resolves to a "not a chart" result (as parseNotChart gives) when it is not,
+// or to null when it is a chart or the detector cannot say (none configured,
+// an error, the mock): the analysis then goes on, and POST /predict still
+// refuses an image that is not a chart.
+async function checkChart(file) {
+  if (CONFIG.USE_MOCK) return null;
+  const form = new FormData();
+  form.append(CONFIG.FILE_FIELD_NAME, file, file.name);
+  try {
+    const response = await fetch(CONFIG.CHECK_CHART_URL, { method: "POST", body: form });
+    if (!response.ok) return null;
+    const body = await response.json();
+    if (!body || body.is_chart !== false) return null;
+    return parseNotChart({ ...body, is_mock: false, chart_score: body.score });
+  } catch {
+    return null;
+  }
+}
+
 // Sends the original, unmodified file. model is a name from fetchModels(),
 // or "" for the API's default model.
 async function apiRequest(file, signal, model) {

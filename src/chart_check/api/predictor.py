@@ -227,6 +227,39 @@ class TorchChartModel:
         return build_dual_response(binary, scores, self.version)
 
 
+class ChartDetector:
+    """A Keras model that says whether an image is a chart at all.
+
+    It gives one score, from 0 (not a chart) to 1 (a chart), e.g.
+    chart_detector/efficientnet_b0_chart_detector_bin in the bucket.
+    """
+
+    def __init__(self, path):
+        import keras
+
+        path = Path(path)
+        self.version = path.stem
+        self.model = keras.saving.load_model(path, compile=False, safe_mode=True)
+        shapes = [output.shape[-1] for output in self.model.outputs]
+        if shapes != [1]:
+            raise ValueError(
+                f"A chart detector gives one score, but this model gives {shapes}."
+            )
+
+    def score(self, image):
+        """How strongly the model sees a chart in a PIL image, from 0 to 1."""
+        # Same preparation as the issue models: the model normalizes the
+        # pixels itself.
+        batch = np.asarray(prepare_image(image), dtype=np.float32)[np.newaxis]
+        result = np.asarray(self.model(batch, training=False)).reshape(-1)[0]
+        return float(np.clip(result, 0.0, 1.0))
+
+
+def load_detector(path):
+    """Load a chart detector from a .keras file."""
+    return ChartDetector(path)
+
+
 MODEL_SUFFIXES = (".keras", ".pt")
 
 

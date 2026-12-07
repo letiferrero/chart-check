@@ -1,4 +1,7 @@
-// Runs the main page: upload -> preview -> analyze -> results or error.
+// Runs the main page, one step after the other:
+//   1. is the image clear (resolution, blur)? If not: stop, check another chart.
+//   2. is it a chart (chart detector)? If not: stop, check another chart.
+//   3. analyze it -> results or error.
 
 const get = (id) => document.getElementById(id);
 
@@ -8,8 +11,7 @@ const chartPane = document.querySelector(".chart-pane");
 let currentFile = null;      // the original file, sent to the API unchanged
 let previewUrl = null;       // temporary address used to show the preview
 let activeRequest = null;    // AbortController while an analysis is running
-let currentQuality = null;
-let qualityAcknowledged = false;
+let readyToAnalyze = false;  // true once the image passed steps 1 and 2
 let latestSelection = 0;     // lets us ignore an older file that loads late
 
 // ---------- Showing things ----------
@@ -100,29 +102,41 @@ async function selectFiles(files) {
     return;
   }
 
-  // The file is fine: it replaces the previous chart and its results.
+  // The file opens: it replaces the previous chart and its results.
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = file;
-  currentQuality = quality;
-  qualityAcknowledged = false;
   previewUrl = url;
-  const qualityText = quality.needsConfirmation
-    ? "Potential image-quality issue: " + quality.issues.join(" ") +
-      " Predictions may be less reliable. The image will not be enhanced."
-    : "";
-  get("quality-notice").textContent = qualityText;
-  get("quality-notice").hidden = !qualityText;
-  get("quality-reasons").replaceChildren(...quality.issues.map((reason) => {
-    const item = document.createElement("li");
-    item.textContent = reason;
-    return item;
-  }));
+  readyToAnalyze = false;
   showFileError("");
   get("preview-image").src = url;
   get("file-name").textContent = file.name;
   get("file-size").textContent = formatSize(file.size);
   get("dropzone").hidden = true;
   get("preview").hidden = false;
+
+  // Step 1: a blurred or too small image goes no further.
+  if (!quality.isClear) {
+    get("quality-reasons").replaceChildren(...quality.issues.map((reason) => {
+      const item = document.createElement("li");
+      item.textContent = reason;
+      return item;
+    }));
+    showPanel("quality");
+    return;
+  }
+
+  // Step 2: only a clear image is sent to the chart detector.
+  showPanel("checking");
+  const notChart = await checkChart(file);
+  // The visitor may have chosen or removed the image meanwhile.
+  if (file !== currentFile) return;
+  if (notChart) {
+    showNotChart(notChart);
+    return;
+  }
+
+  // Step 3 waits for the Analyze button, so a model can be chosen first.
+  readyToAnalyze = true;
   showPanel("ready");
 }
 
@@ -130,10 +144,7 @@ function reset() {
   latestSelection++;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = null;
-  currentQuality = null;
-  qualityAcknowledged = false;
-  get("quality-notice").hidden = true;
-  get("quality-notice").textContent = "";
+  readyToAnalyze = false;
   get("quality-reasons").replaceChildren();
   previewUrl = null;
   get("preview-image").removeAttribute("src");
@@ -147,11 +158,8 @@ function reset() {
 // ---------- Analyzing ----------
 
 async function analyze() {
-  if (!currentFile || activeRequest) return;
-  if (currentQuality?.needsConfirmation && !qualityAcknowledged) {
-    showPanel("quality");
-    return;  // No API request until the visitor chooses Continue anyway.
-  }
+  // Only an image that passed the clarity and chart checks is analyzed.
+  if (!currentFile || activeRequest || !readyToAnalyze) return;
 
   latestSelection++;   // drop any file still being checked
   activeRequest = new AbortController();
@@ -162,8 +170,12 @@ async function analyze() {
     const result = await analyzeChart(
       currentFile, activeRequest, get("demo-scenario").value, get("model-select").value
     );
-    if (result.notChart) showNotChart(result);
-    else showResults(result);
+    if (result.notChart) {
+      readyToAnalyze = false;  // no other model can analyze it either
+      showNotChart(result);
+    } else {
+      showResults(result);
+    }
   } catch (error) {
     if (error.name === "AbortError") showPanel("ready");
     else showAnalysisError(error);
@@ -172,7 +184,7 @@ async function analyze() {
   }
 }
 
-function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, binaryScore, topCategories, conditionalCategories = false }) {
+function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, topCategories, conditionalCategories = false }) {
   // Conditional categories (SigLIP) only apply to a misleading chart: defend
   // the presentation even if an older API includes ungated warnings.
   // Independent heads (EfficientNet) keep their own warnings: both outputs are
@@ -183,7 +195,7 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
 
   showScoreSections(true);
   get("sample-tag").hidden = !isMock;
-  showBinaryDecision(isMisleading, binaryScore, count === 0 ? topCategories : []);
+  showTopCategories(isMisleading, count === 0 ? topCategories : []);
   const inactive = isMisleading === false && conditionalCategories;
   get("category-scores-panel").hidden = inactive;
   get("inactive-category-scores").hidden = !inactive;
@@ -206,7 +218,11 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
 
   if (isMisleading !== null) {
     // The binary decision comes from its own head: never infer it from the warnings.
-    get("results-title").textContent = isMisleading ? "Likely misleading" : "Not flagged as misleading";
+    // "Likely" only when a category reached 0.5; a positive binary decision
+    // alone, with no category above the threshold, is "Potentially".
+    get("results-title").textContent = !isMisleading
+      ? "Not flagged as misleading"
+      : (count > 0 ? "Likely misleading" : "Potentially misleading");
     get("results-summary").textContent = isMisleading
       ? (count === 0
         ? "The model flagged the chart as a whole, but no single category reached its threshold."
@@ -222,7 +238,8 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
         "The two outputs are independent and can disagree; check these categories yourself.";
     }
     if (isMisleading && count > 0) {
-      const names = warnings.map((item) => item.category.name);
+      // Each flagged category with its score, e.g. "Misrepresentation (0.972)".
+      const names = warnings.map((item) => `${item.category.name} (${formatModelScore(item.score)})`);
       get("results-summary").textContent = count === 1
         ? `Potential issue: ${names[0]}.`
         : `Potential issue: ${names[0]}. Also possible: ${names.slice(1).join(", ")}.`;
@@ -250,10 +267,9 @@ function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer })
   showPanel("results");
 }
 
-// Hides the verdict, warnings and score lists, or shows the lists again.
+// Hides the warnings and score lists, or shows the lists again.
 function showScoreSections(visible) {
   if (!visible) {
-    get("verdict").hidden = true;
     get("top-categories").hidden = true;
     get("inactive-category-scores").hidden = true;
   }
@@ -262,17 +278,12 @@ function showScoreSections(visible) {
   get("category-scores-panel").hidden = !visible;
 }
 
-// The overall decision and the two top-ranked categories (SigLIP models only).
-function showBinaryDecision(isMisleading, binaryScore, topCategories) {
-  const hasBinary = isMisleading !== null;
-  get("verdict").hidden = !hasBinary;
-  get("top-categories").hidden = !hasBinary || !isMisleading || topCategories.length === 0;
-  if (!hasBinary) return;
-
-  get("verdict").className = isMisleading ? "verdict positive" : "verdict negative";
-  get("verdict-label").textContent = isMisleading ? "Misleading" : "Not misleading";
-  get("verdict-score").textContent = formatModelScore(binaryScore);
-  get("verdict-score").title = `Raw model score: ${binaryScore}`;
+// The two top-ranked categories, for a misleading chart where no category
+// reached its threshold (models with a binary decision only). The binary score
+// itself is not shown: the title already says whether the chart is misleading.
+function showTopCategories(isMisleading, topCategories) {
+  get("top-categories").hidden = !isMisleading || topCategories.length === 0;
+  if (get("top-categories").hidden) return;
   get("top-category-list").replaceChildren(
     ...topCategories.map((item) => createScoreRow(item, false))
   );
@@ -353,7 +364,7 @@ function showAnalysisError(error) {
 
 // ---------- Buttons and drag & drop ----------
 
-for (const id of ["choose-button", "replace-button", "error-replace-button", "quality-replace-button"]) {
+for (const id of ["choose-button", "replace-button", "error-replace-button"]) {
   get(id).addEventListener("click", () => fileInput.click());
 }
 fileInput.addEventListener("change", () => {
@@ -363,19 +374,14 @@ fileInput.addEventListener("change", () => {
 });
 get("reset-button").addEventListener("click", reset);
 get("another-button").addEventListener("click", reset);
+get("quality-another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
-get("quality-continue-button").addEventListener("click", () => {
-  if (!currentFile || activeRequest) return;
-  qualityAcknowledged = true;  // Applies only to this selected file.
-  analyze();
-});
-get("quality-back-button").addEventListener("click", () => showPanel("ready"));
 get("retry-button").addEventListener("click", analyze);
 get("cancel-button").addEventListener("click", () => activeRequest?.abort());
 
 // Another model for the same chart: back to "Ready to analyze", chart kept.
 get("model-select").addEventListener("change", () => {
-  if (currentFile && !activeRequest) showPanel("ready");
+  if (currentFile && !activeRequest && readyToAnalyze) showPanel("ready");
 });
 
 // Accept drops anywhere, so a missed drop does not leave the page.
@@ -406,6 +412,8 @@ fetchModels().then(({ names, default: defaultName }) => {
 });
 
 get("max-size").textContent = formatSize(CONFIG.MAX_FILE_BYTES);
+get("min-resolution").textContent =
+  `${QUALITY_POLICY.minLongSide} pixels on the longer side and ${QUALITY_POLICY.minShortSide} on the shorter side`;
 get("demo-bar").hidden = !CONFIG.USE_MOCK;
 for (const category of CATEGORIES) {
   const item = document.createElement("li");

@@ -128,10 +128,6 @@ nav a[aria-current] { color: var(--ink); border-bottom-color: var(--flag); }
 .issues .check { color: var(--muted); }
 .issues .check strong { color: var(--ink); }
 .all-scores { padding-top: 20px; border-top: 1px solid var(--line); }
-.verdict { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 16px; padding: 12px 16px; border-radius: 6px; border: 1px solid var(--line); }
-.verdict.positive { border-color: var(--flag); }
-.verdict.positive #verdict-label { color: var(--flag); }
-.verdict strong { font-variant-numeric: tabular-nums; }
 .top-categories { margin-top: 16px; }
 .all-scores p { margin-top: 6px; color: var(--muted); font-size: 0.9375rem; }
 .all-scores ul { margin-top: 10px; }
@@ -199,4 +195,3 @@ nav a[aria-current] { color: var(--ink); border-bottom-color: var(--flag); }
 }
 
 /* Advisory only: remains beside the original chart after continuing. */
-.notice-quality { background: #fff6db; border: 1px solid #d6ad45; color: #604709; }

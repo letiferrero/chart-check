@@ -52,8 +52,12 @@ experiment; this correction does not change model weights, threshold or results.
   section with an explanation. This also defensively suppresses any legacy
   ungated category warnings on the frontend.
 - Positive binary: list ALL above-threshold warnings, not only the highest one.
-  The summary names the first and all additional potential categories. For
-  example: **Potential issue: Misrepresentation. Also possible: Truncated axis.**
+  The summary names the first and all additional potential categories, each
+  with its score. For example: **Potential issue: Misrepresentation (0.972).
+  Also possible: Truncated axis (0.610).** The binary score itself is not shown:
+  the title carries it: "Likely misleading" when a category reached 0.5,
+  "Potentially misleading" when the binary decision is positive but no category
+  did, "Not flagged as misleading" otherwise.
 - Ranked top-two suggestions appear separately only when no category reaches its
   threshold. They are explicitly labelled below-threshold, unassigned suggestions.
 - Legacy models without binary outputs retain their independent category display.

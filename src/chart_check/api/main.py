@@ -1,6 +1,7 @@
 
 import json
 import os
+import threading
 from contextlib import asynccontextmanager
 from functools import lru_cache, partial
 from io import BytesIO
@@ -9,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
-from chart_check.api.gate import get_gate
+from chart_check.api.gate import GATE_DISCLAIMER, NOT_A_CHART_MESSAGE, get_gate
 from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
     ModelStore,
@@ -17,8 +18,9 @@ from chart_check.api.model_store import (
     RemoteModel,
     UnknownModelError,
 )
-from chart_check.api.predictor import load_model, predict_response
+from chart_check.api.predictor import load_detector, load_model, predict_response
 from chart_check.api.schemas import (
+    ChartCheckResponse,
     ErrorResponse,
     ModelsResponse,
     PredictionResponse,
@@ -92,6 +94,42 @@ def get_store():
     return ModelStore(uri, cache_dir=cache_dir)
 
 
+# The images the chart detector scores below this are not considered charts.
+# The model's own default is 0.5; on its test set 0.2 wrongly warns about
+# fewer real charts (87 of 2077 instead of 109) and still lets through only
+# 1 of 1500 other images.
+DEFAULT_CHART_THRESHOLD = 0.2
+
+
+@lru_cache(maxsize=1)
+def get_detector_source():
+    """Return a function giving the chart detector, or None without one.
+
+    CHART_DETECTOR is a gs://bucket/.../file.keras address or an https://
+    link (kept up to date, like MODEL_PATH), or a local .keras file.
+    """
+    source = os.environ.get("CHART_DETECTOR")
+    if not source:
+        return None
+    if source.startswith(("gs://", "https://")):
+        return RemoteModel(source, loader=load_detector).get
+    return _fixed(load_detector(source))
+
+
+def chart_threshold():
+    return float(os.environ.get("CHART_THRESHOLD") or DEFAULT_CHART_THRESHOLD)
+
+
+def _warm_detector():
+    """Load the chart detector, so the first upload does not wait for it."""
+    try:
+        source = get_detector_source()
+        if source is not None:
+            print(f"Chart Check API: chart detector {source().version} ready.", flush=True)
+    except Exception as error:
+        print(f"Chart Check API: the chart detector cannot be loaded: {error}", flush=True)
+
+
 @asynccontextmanager
 async def lifespan(app):
     # Load the model at startup: a wrong path stops the server immediately,
@@ -105,6 +143,9 @@ async def lifespan(app):
     gate = get_gate()
     if gate is not None:
         print(f"Chart Check API: chart gate {gate.version} on (threshold {gate.threshold:.4f}).", flush=True)
+    # The detector only adds a warning: it loads meanwhile, without holding
+    # up the start.
+    threading.Thread(target=_warm_detector, daemon=True).start()
     yield
 
 
@@ -209,6 +250,67 @@ async def choose_model(name):
         )
 
 
+UPLOAD_ERRORS = {
+    400: {"model": ErrorResponse, "description": "Invalid or corrupted image"},
+    413: {"model": ErrorResponse, "description": "File exceeds the maximum size"},
+    415: {"model": ErrorResponse, "description": "Unsupported image format"},
+}
+
+
+async def read_upload(file):
+    """Return the bytes of an uploaded PNG or JPEG, or raise the HTTP error."""
+    # Validate MIME type
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported format. Please upload a PNG or JPEG image.",
+        )
+
+    # Validate file size
+    contents = await file.read(MAX_FILE_SIZE + 1)
+
+    if len(contents) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="File exceeds the maximum size of 10 MB.",
+        )
+
+    # Validate image integrity and actual format
+    try:
+        with Image.open(BytesIO(contents)) as image:
+            if image.format not in ALLOWED_FORMATS:
+                raise HTTPException(
+                    status_code=415,
+                    detail="Unsupported image format.",
+                )
+
+            image.verify()
+
+    except (UnidentifiedImageError, OSError, ValueError,
+            Image.DecompressionBombError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or corrupted image.",
+        )
+
+    return contents
+
+
+def open_image(contents):
+    """Open checked image bytes as a PIL image."""
+    # verify() leaves the image unusable, so it is opened and read again.
+    try:
+        image = Image.open(BytesIO(contents))
+        image.load()
+    except (UnidentifiedImageError, OSError, ValueError,
+            Image.DecompressionBombError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or corrupted image.",
+        )
+    return image
+
+
 @app.post(
     "/predict",
     response_model=PredictionResponse,
@@ -245,40 +347,7 @@ async def predict(
     ),
 ):
 
-    # Validate MIME type
-    if file.content_type not in ALLOWED_TYPES:
-        raise HTTPException(
-            status_code=415,
-            detail="Unsupported format. Please upload a PNG or JPEG image.",
-        )
-
-    # Validate file size
-    contents = await file.read(MAX_FILE_SIZE + 1)
-
-    if len(contents) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="File exceeds the maximum size of 10 MB.",
-        )
-
-    # Validate image integrity and actual format
-    try:
-        with Image.open(BytesIO(contents)) as image:
-            if image.format not in ALLOWED_FORMATS:
-                raise HTTPException(
-                    status_code=415,
-                    detail="Unsupported image format.",
-                )
-
-            image.verify()
-
-    except (UnidentifiedImageError, OSError, ValueError,
-            Image.DecompressionBombError):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid or corrupted image.",
-        )
-
+    contents = await read_upload(file)
     model = await choose_model(model_name)
 
     # Without a model, return simulated predictions
@@ -286,22 +355,107 @@ async def predict(
         with MOCK_PATH.open(encoding="utf-8") as mock_file:
             return json.load(mock_file)
 
-    # verify() leaves the image unusable, so it is opened and read again.
-    try:
-        image = Image.open(BytesIO(contents))
-        image.load()
-    except (UnidentifiedImageError, OSError, ValueError,
-            Image.DecompressionBombError):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid or corrupted image.",
-        )
+    image = open_image(contents)
+
+    # The chart detector (CHART_DETECTOR) first checks that the upload is a
+    # chart: if it is not, nothing is analyzed. If the detector cannot run,
+    # the chart is analyzed anyway.
+    detection = await detect_chart_or_none(image)
+    if detection is not None and not detection["is_chart"]:
+        return not_chart_response(model.version, detection)
 
     # With a chart gate, it first checks that the upload is a chart
     # (docs/gate.md); without one, the model answers directly.
     gate = await run_in_threadpool(get_gate)
     if gate is not None:
-        return await run_in_threadpool(gate.respond, model, image)
+        result = await run_in_threadpool(gate.respond, model, image)
+    else:
+        # Runs in a thread, so the server keeps answering meanwhile.
+        result = await run_in_threadpool(predict_response, model, image)
+    if detection is not None and "is_chart" not in result:
+        result.update(
+            is_chart=True,
+            chart_score=detection["score"],
+            gate_version=detection["model_version"],
+        )
+    return result
 
-    # Runs in a thread, so the server keeps answering meanwhile.
-    return await run_in_threadpool(predict_response, model, image)
+
+async def get_detector():
+    """The chart detector, or None when none is configured.
+
+    Raises HTTPException when it is configured but cannot be loaded.
+    """
+    source = get_detector_source()
+    if source is None:
+        return None
+    try:
+        return await run_in_threadpool(source)
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        raise HTTPException(status_code=503, detail="The chart detector cannot be downloaded.")
+    except Exception as error:
+        print(f"Chart Check API: the chart detector cannot be loaded: {error}", flush=True)
+        raise HTTPException(status_code=500, detail="The chart detector cannot be loaded.")
+
+
+async def detect_chart(detector, image):
+    """The chart detector's answer for one image."""
+    score = await run_in_threadpool(detector.score, image)
+    threshold = chart_threshold()
+    return {
+        "is_chart": score >= threshold,
+        "score": round(score, 4),
+        "threshold": threshold,
+        "model_version": detector.version,
+        "message": NOT_A_CHART_MESSAGE,
+        "disclaimer": GATE_DISCLAIMER,
+    }
+
+
+async def detect_chart_or_none(image):
+    """detect_chart, or None without a detector or when it fails."""
+    try:
+        detector = await get_detector()
+        return None if detector is None else await detect_chart(detector, image)
+    except Exception as error:
+        detail = getattr(error, "detail", error)
+        print(f"Chart Check API: chart detector skipped: {detail}", flush=True)
+        return None
+
+
+def not_chart_response(model_version, detection):
+    """The /predict answer for an upload that is not a chart: no scores at all,
+    in the same form as the chart gate's (docs/gate.md)."""
+    return {
+        "model_version": model_version,
+        "is_mock": False,
+        "issue_scores": [],
+        "warnings": [],
+        "disclaimer": detection["disclaimer"],
+        "is_chart": False,
+        "chart_score": detection["score"],
+        "gate_version": detection["model_version"],
+        "message": detection["message"],
+    }
+
+
+@app.post(
+    "/check-chart",
+    response_model=ChartCheckResponse,
+    responses={
+        **UPLOAD_ERRORS,
+        404: {"model": ErrorResponse, "description": "No chart detector configured"},
+        503: {"model": ErrorResponse, "description": "The detector cannot be downloaded"},
+    },
+)
+async def check_chart(file: UploadFile = File(...)):
+    """Say whether the image looks like a chart, as soon as it is chosen.
+
+    /predict refuses the same images, so the page can stop there.
+    """
+    contents = await read_upload(file)
+    detector = await get_detector()
+    if detector is None:
+        raise HTTPException(status_code=404, detail="No chart detector is configured.")
+    return await detect_chart(detector, open_image(contents))

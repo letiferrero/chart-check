@@ -91,3 +91,16 @@ class ModelsResponse(BaseModel):
     models: list[str]
     # The model used when a request names none; None means the mock.
     default: str | None
+
+
+class ChartCheckResponse(BaseModel):
+    # False when the image does not look like a chart.
+    is_chart: bool
+    # How strongly the detector sees a chart, from 0 to 1.
+    score: float = Field(ge=0, le=1)
+    # Below this score, the image is not considered a chart.
+    threshold: float = Field(ge=0, le=1)
+    model_version: str
+    # What to tell the visitor when it is not a chart.
+    message: str
+    disclaimer: str

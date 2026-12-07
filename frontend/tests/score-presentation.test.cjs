@@ -20,7 +20,7 @@ function page() {
     fetchModels:async()=>({names:[]}),createDrawing:element,
     findCategory:name=>categories.find(c=>c.id===name),
   });
-  for(const name of ['api.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js',name),'utf8'),scope);
+  for(const name of ['api.js','quality.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js',name),'utf8'),scope);
   const scores=categories.map(category=>({category,score:0.1}));
   const base={modelVersion:'siglip',isMock:false,scores,warnings:[],disclaimer:'Experimental',
     isMisleading:true,binaryScore:0.9,topCategories:[],conditionalCategories:true};
@@ -64,13 +64,13 @@ test('positive binary with no category above threshold is labelled explicitly',(
   const p=page();p.base.topCategories=p.base.scores.slice(0,2);
   p.scope.showResults(p.base);
   assert.match(p.elements.get('results-summary').textContent,/no single category reached/);
+  assert.equal(p.elements.get('results-title').textContent,'Potentially misleading');
   assert.equal(p.elements.get('issues').children.length,0);
   assert.equal(p.elements.get('top-categories').hidden,false);
 });
 test('legacy model still displays independent category warnings',()=>{
   const p=page();p.base.warnings=[{category:p.categories[0],score:.8,explanation:'A'}];
   p.scope.showResults({...p.base,isMisleading:null,binaryScore:null,conditionalCategories:false});
-  assert.equal(p.elements.get('verdict').hidden,true);
   assert.equal(p.elements.get('issues').children.length,1);
   assert.equal(p.elements.get('category-scores-panel').hidden,false);
 });
@@ -86,8 +86,6 @@ test('independent dual-head model shows both outputs when they disagree',()=>{
   assert.equal(parsed.isMisleading,false);
   assert.equal(parsed.binaryScore,.1);
   p.scope.showResults(parsed);
-  assert.equal(p.elements.get('verdict').hidden,false);
-  assert.equal(p.elements.get('verdict-label').textContent,'Not misleading');
   assert.equal(p.elements.get('issues').children.length,2);
   assert.equal(p.elements.get('category-scores-panel').hidden,false);
   assert.equal(p.elements.get('inactive-category-scores').hidden,true);
