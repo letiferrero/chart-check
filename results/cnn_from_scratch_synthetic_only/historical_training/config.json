@@ -1,0 +1,29 @@
+{
+  "architecture": "Enhanced CNN from scratch",
+  "stage": 1,
+  "initialization": "random",
+  "pretrained_weights": false,
+  "training_domain": "synthetic",
+  "training_images": 10000,
+  "validation_domain": "synthetic",
+  "validation_images": 1858,
+  "image_size": [
+    224,
+    224,
+    3
+  ],
+  "total_parameters": 4884077,
+  "optimizer": "Adam",
+  "learning_rate": 0.001,
+  "batch_size": 32,
+  "seed": 42,
+  "maximum_epochs": 50,
+  "patience": 20,
+  "threshold": 0.5,
+  "selection_metric": "binary_macro_f1",
+  "category_loss": "unweighted conditional BCE",
+  "class_weighting": false,
+  "oversampling": false,
+  "random_augmentation": false,
+  "test_used_for_selection": false
+}

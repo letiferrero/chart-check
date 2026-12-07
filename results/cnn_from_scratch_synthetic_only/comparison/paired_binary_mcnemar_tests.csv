@@ -1,0 +1,4 @@
+reference,candidate,both_correct,candidate_corrected,candidate_degraded,both_incorrect,discordant_pairs,net_additional_correct,accuracy_difference,mcnemar_exact_p_value,holm_adjusted_p_value
+V1,V2,309,88,46,57,134,42,0.084,0.00035945913215013216,0.0010783773964503965
+V1,V3,302,72,53,73,125,19,0.038,0.10703141160601269,0.10703141160601269
+V2,V3,336,38,61,65,99,-23,-0.046,0.026525106848394424,0.05305021369678885

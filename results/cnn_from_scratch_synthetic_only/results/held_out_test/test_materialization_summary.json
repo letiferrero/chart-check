@@ -1,0 +1,20 @@
+{
+  "images": 500,
+  "shape": [
+    500,
+    224,
+    224,
+    3
+  ],
+  "dtype": "float32",
+  "minimum": 0.0,
+  "maximum": 1.0,
+  "images_sha256": "aad11c9cdbe2c7a0586a137937f02b45bb79b14c6cdf9be293b7367241976405",
+  "version_2_images_match": true,
+  "version_3_images_match": true,
+  "preprocessing_seconds": 60.31563634599979,
+  "ordered_ids_sha256": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301",
+  "targets_sha256": "337e499f8e58a25b8d2ac1739c9f6c844a3fc6a4ae1b15688e71f0234a8f0ea4",
+  "frozen_protocol_sha256": "6b9e3f4cadc70d7464cac37da02e3ad6b65edb1b76b834bcdf2c27a846ece682",
+  "skipped_images": 0
+}

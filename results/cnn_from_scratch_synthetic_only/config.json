@@ -1,0 +1,82 @@
+{
+  "experiment": "cnn_from_scratch_synthetic_only",
+  "version": 1,
+  "experiment_type": "Historical synthetic checkpoint extraction and common real test evaluation",
+  "architecture": {
+    "name": "Enhanced CNN from scratch",
+    "total_parameters": 4884077,
+    "trainable_parameters": 4880109,
+    "non_trainable_parameters": 3968,
+    "input_shape": [
+      224,
+      224,
+      3
+    ],
+    "output_logits": 13,
+    "pretrained_weights": false
+  },
+  "historical_training": {
+    "training_domain": "synthetic",
+    "training_images": 10000,
+    "validation_domain": "synthetic",
+    "validation_images": 1858,
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "batch_size": 32,
+    "seed": 42,
+    "maximum_epochs": 50,
+    "completed_epochs": 50,
+    "selected_epoch": 46,
+    "patience": 20,
+    "early_stopping_triggered": false,
+    "selection_metric": "binary_macro_f1",
+    "binary_loss": "Unweighted binary cross-entropy",
+    "category_loss": "Unweighted category BCE on true misleading images only",
+    "binary_loss_weight": 1.0,
+    "category_loss_weight": 1.0,
+    "class_weighting": false,
+    "oversampling": false,
+    "random_augmentation": false,
+    "training_seconds": 6699.682613134384
+  },
+  "evaluation": {
+    "domain": "real",
+    "split": "test",
+    "images": 500,
+    "clean_images": 155,
+    "misleading_images": 345,
+    "exactly_two_issues": 46,
+    "threshold": 0.5,
+    "category_order": [
+      "3d",
+      "discretized continuous variable",
+      "dual axis",
+      "inappropriate axis range",
+      "inappropriate item order",
+      "inappropriate use of line chart",
+      "inappropriate use of pie chart",
+      "inconsistent binning size",
+      "inconsistent tick intervals",
+      "inverted axis",
+      "misrepresentation",
+      "truncated axis"
+    ],
+    "primary_metric": "binary_macro_f1",
+    "conditional_categories": "Ground-truth misleading images",
+    "pipeline_categories": "All test images with binary gating"
+  },
+  "provenance": {
+    "checkpoint_sha256": "b6b5802fa17ae0b1ab855973d9f0c3868032da75ec700c96dd66813bc1aae7f1",
+    "model_weights_sha256": "bee6aa79a885559ff060398bad917c24dd27dfa415b3c8a095d53e7f287fe89d",
+    "synthetic_manifest_sha256": "89d9310cf540f18fc3bb9f69b2076c08e7e50846816a54e58e4ca894cc7d3bcf",
+    "real_manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+    "frozen_protocol_sha256": "6b9e3f4cadc70d7464cac37da02e3ad6b65edb1b76b834bcdf2c27a846ece682",
+    "prediction_cache_sha256": "1762be7bb38f09efab64d6af214e593f23053f4a56f1f23616c9e41a134f114d",
+    "team_evaluator_sha256": "d52d25eb404098995e0cf766a70537ddd49abb929449bd9e2fe6c1d7f23081a3"
+  },
+  "new_training_epochs": 0,
+  "real_gradient_updates": false,
+  "real_adaptation": false,
+  "threshold_optimization": false,
+  "checkpoint_reselection": false
+}

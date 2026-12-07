@@ -1,0 +1,90 @@
+{
+  "experiment": "cnn_from_scratch_synthetic_only",
+  "version": 1,
+  "status": "MODEL_AND_TEST_PROTOCOL_VERIFIED",
+  "created_at_utc": "2026-12-07T14:49:09.110973+00:00",
+  "model": {
+    "source_experiment": "cnn_from_scratch_sequential",
+    "source_stage": 1,
+    "selected_epoch": 46,
+    "checkpoint_sha256": "b6b5802fa17ae0b1ab855973d9f0c3868032da75ec700c96dd66813bc1aae7f1",
+    "restored_weights_sha256": "bee6aa79a885559ff060398bad917c24dd27dfa415b3c8a095d53e7f287fe89d",
+    "selection_metric": "binary_macro_f1",
+    "selection_domain": "synthetic_validation"
+  },
+  "evaluation": {
+    "domain": "real",
+    "split": "test",
+    "expected_images": 500,
+    "seed": 42,
+    "batch_size": 32,
+    "threshold": 0.5,
+    "category_order": [
+      "3d",
+      "discretized continuous variable",
+      "dual axis",
+      "inappropriate axis range",
+      "inappropriate item order",
+      "inappropriate use of line chart",
+      "inappropriate use of pie chart",
+      "inconsistent binning size",
+      "inconsistent tick intervals",
+      "inverted axis",
+      "misrepresentation",
+      "truncated axis"
+    ],
+    "real_manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+    "ordered_test_ids_sha256": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301",
+    "test_targets_sha256": "337e499f8e58a25b8d2ac1739c9f6c844a3fc6a4ae1b15688e71f0234a8f0ea4",
+    "expected_preprocessed_images_sha256": "aad11c9cdbe2c7a0586a137937f02b45bb79b14c6cdf9be293b7367241976405",
+    "preprocessing": {
+      "input": "PIL RGBA",
+      "image_size": [
+        224,
+        224,
+        3
+      ],
+      "dtype": "float32",
+      "range": [
+        0.0,
+        1.0
+      ],
+      "resize": "bilinear",
+      "antialias": true,
+      "preserve_aspect_ratio": true,
+      "padding": "white",
+      "alpha_compositing": "white",
+      "device": "CPU"
+    },
+    "binary_activation": "sigmoid",
+    "category_activation": "sigmoid",
+    "conditional_category_population": "ground_truth_misleading",
+    "pipeline_category_gate": "predicted_misleading",
+    "primary_metric": "binary_macro_f1"
+  },
+  "comparison": {
+    "version_2_prediction_cache_sha256": "9f1c74454c8234d5b8e09173c80af216b0022abed90161df09dedffe62e5205e",
+    "version_3_prediction_cache_sha256": "a16a3edc384e6e2b8a3725df6f041692e342e37af264a3d2ffff5205d114168b",
+    "ordered_ids_match": true,
+    "ground_truth_targets_match": true,
+    "category_order_matches": true
+  },
+  "team_evaluator": {
+    "source_path": "/kaggle/input/datasets/diogoborges14/chart-check-team-protocol/team_metrics.py",
+    "source_sha256": "d52d25eb404098995e0cf766a70537ddd49abb929449bd9e2fe6c1d7f23081a3",
+    "metric_implementation_review_pending": true
+  },
+  "restrictions": {
+    "additional_training_allowed": false,
+    "real_adaptation_allowed": false,
+    "checkpoint_reselection_allowed": false,
+    "threshold_optimization_allowed": false,
+    "test_based_model_selection_allowed": false,
+    "test_based_preprocessing_changes_allowed": false
+  },
+  "test_status": {
+    "image_pixels_accessed_by_this_cell": false,
+    "test_inference_performed": false,
+    "version_1_test_metrics_computed": false
+  }
+}

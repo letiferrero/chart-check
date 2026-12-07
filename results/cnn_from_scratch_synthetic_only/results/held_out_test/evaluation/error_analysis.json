@@ -1,0 +1,14 @@
+{
+  "binary_correct": 355,
+  "binary_incorrect": 145,
+  "misleading_images_missed": 15,
+  "clean_images_predicted_misleading": 130,
+  "true_misleading_without_raw_category_predictions": 79,
+  "detected_misleading_without_category_predictions": 75,
+  "true_category_labels_missed_before_binary_gate": 375,
+  "correct_category_labels_lost_due_to_binary_gate": 4,
+  "correct_category_labels_after_binary_gate": 16,
+  "false_category_labels_on_clean_images": 101,
+  "binary_probabilities_below_0_01": 7,
+  "binary_probabilities_above_0_99": 323
+}
