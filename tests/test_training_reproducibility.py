@@ -160,6 +160,16 @@ def test_efficientnet_export_is_served_with_the_training_preprocessing(tiny_arro
     with torch.no_grad():
         logits = model(training_input[None])
     np.testing.assert_allclose(api.scores(picture), torch.sigmoid(logits[0, 1:]).numpy(), atol=1e-5)
+    # The merged API must retain both heads for preprocessing-aware exports.
+    response = api.response(picture)
+    expected_binary = torch.sigmoid(logits[0, 0]).item()
+    assert response["binary_score"] == pytest.approx(expected_binary, abs=1e-5)
+    assert response["is_misleading"] == (expected_binary >= 0.5)
+    assert "category_score_type" not in response
+    np.testing.assert_allclose(
+        [item["score"] for item in response["issue_scores"]],
+        torch.sigmoid(logits[0, 1:]).numpy(), atol=1e-5,
+    )
     # An API that does not know the format cannot load it by mistake (and would stretch).
     saved = torch.load(path, map_location="cpu", weights_only=True)
     legacy_state = saved.get("model_state_dict", saved.get("state_dict", saved))

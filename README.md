@@ -349,6 +349,28 @@ or guarantee that small text remains readable after resizing.
 
 Integration with the Colab training pipelines remains to be checked.
 
+## Chart gate
+
+An optional first step in the API answers "is this image a chart?" before
+a model classifies it, so photos, documents, tables and text are turned
+away with "This doesn't look like a chart" instead of getting issue scores.
+It is a small logistic-regression head on the frozen embedding of the same
+pinned SigLIP base the SigLIP classifier uses; with that classifier, both
+share the frozen prefix, so the gate adds about a sixth of a SigLIP pass.
+
+- Off by default. Turn it on with `CHART_GATE_PATH` (a local `gate.npz`, a
+  `gs://` address or an `https://` link).
+- Train it with `uv sync --group gate` and
+  `uv run --group gate python -m chart_check.gate all --out data/gate`
+  (build → embed → fit → evaluate; `--device cuda` on a GPU).
+- Data: real Misviz charts from the classifier's **training** split only,
+  Misviz-synth charts; ImageNet photos (gated: accept the terms on Hugging
+  Face and log in; Imagenette is the automatic fallback), RVL-CDIP documents
+  without chart classes, Misviz-synth data tables drawn as tables, text pages.
+- The threshold is set on validation for at most 1 % rejected real charts.
+
+Details, licences, the threshold rule and limitations: `docs/gate.md`.
+
 ## Training on Workbench
 
 `src/chart_check/training` is a PyTorch training package for the Arrow
@@ -382,9 +404,9 @@ Locally, `uv sync --group train --group analysis` and
 Two data facts for the team's protocol: `real/validation/34`
 (misviz 231) is in the Arrow data and is dropped from validation as in
 the team's runs; misviz 1335 (validation) and four test charts are not in
-the Arrow data. The API stretches uploads to a square while the training
-pictures are padded white squares: padding in the API would match
-training better.
+the Arrow data. Versioned EfficientNet exports record their white-square padding, which
+the API reproduces. Historical weights keep their existing preprocessing;
+incompatible SigLIP exports are refused (see docs/training.md).
 
 ## Repository conventions
 

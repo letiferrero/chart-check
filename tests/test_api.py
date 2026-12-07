@@ -341,13 +341,15 @@ def test_store_downloads_each_model_once(tmp_path):
 def test_unsupported_models_are_not_offered(monkeypatch, tmp_path):
     # The default allowlist, with a bucket that also holds models the API
     # cannot serve (binary-only, other architecture, newer Keras).
-    folder = "efficientnet_b0_misviz_1708_396_500_cpu/"
+    folder = "efficientnet_b0_keras_synth10k_to_real/deployment/"
     bucket = FakeClient()
     bucket.objects = {
         "cnn_from_scratch/cnn_from_scratch_best.keras": (1, b"binary"),
         "efficientnet_b0_dual_real/efficientnet_b0_dual_real_best.keras": (1, b"keras 3.15"),
         "siglip_base_224_misviz_1708_396_500_cpu/best_siglip_dual.pt": (1, b"siglip"),
-        folder + "best_efficientnet_dual.pt": (1, b"dual head"),
+        # Removed from the site: it did not give useful results.
+        "efficientnet_b0_misviz_1708_396_500_cpu/best_efficientnet_dual.pt": (1, b"removed"),
+        folder + "model.keras": (1, b"synth10k"),
     }
     store = ModelStore(
         "gs://charts_models/",
@@ -358,9 +360,10 @@ def test_unsupported_models_are_not_offered(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "get_store", lambda: store)
 
     assert client.get("/models").json()["models"] == [
-        "efficientnet_b0_misviz_1708_396_500_cpu"
+        "efficientnet_b0_keras_synth10k_to_real"
     ]
-    for name in ["cnn_from_scratch", "efficientnet_b0_dual_real", "siglip_base_224_misviz_1708_396_500_cpu"]:
+    for name in ["cnn_from_scratch", "efficientnet_b0_dual_real", "siglip_base_224_misviz_1708_396_500_cpu",
+                 "efficientnet_b0_misviz_1708_396_500_cpu"]:
         response = client.post(
             f"/predict?model={name}",
             files={"file": ("chart.png", create_image(), "image/png")},
@@ -375,7 +378,10 @@ def test_supported_models_can_be_set(monkeypatch):
     monkeypatch.setenv("SUPPORTED_MODELS", " a, b ,,")
     assert supported_models() == {"a", "b"}
     monkeypatch.delenv("SUPPORTED_MODELS")
-    assert "efficientnet_b0_misviz_1708_396_500_cpu" in supported_models()
+    assert "efficientnet_b0_keras_synth10k_to_real" in supported_models()
+    for removed in ["efficientnet_b0_frozen_best", "efficientnet_b0_misviz_1708_396_500_cpu",
+                    "efficientnet_b0_train_small_multilabel"]:
+        assert removed not in supported_models()
 
 
 def test_store_reloads_weights_replaced_in_the_bucket(tmp_path):
@@ -701,6 +707,132 @@ def test_name_models_includes_pytorch_and_skips_checkpoints():
         PREFIX,
     )
     assert names == {"efficientnet_b0_misviz": folder + "best_efficientnet_dual.pt"}
+
+
+def test_model_in_deployment_folder_is_named_after_the_folder_above():
+    path = PREFIX + "models/efficientnet_b0_keras_synth10k_to_real/deployment/misleader_model.keras"
+    names = name_models([path], PREFIX)
+    assert names == {"efficientnet_b0_keras_synth10k_to_real": path}
+
+
+def test_keras_model_with_binary_and_issues_heads(tmp_path):
+    keras = pytest.importorskip("keras")
+    from chart_check.api.predictor import load_model
+
+    image = keras.Input((224, 224, 3), name="image")
+    pooled = keras.layers.GlobalAveragePooling2D()(image)
+    binary = keras.layers.Dense(1, activation="sigmoid", name="binary")(pooled)
+    issues = keras.layers.Dense(len(ISSUE_LABELS), activation="sigmoid", name="issues")(pooled)
+    path = tmp_path / "two_heads.keras"
+    keras.Model(image, [binary, issues]).save(path)
+
+    scores = load_model(path).scores(Image.new("RGB", (300, 120), "white"))
+    assert len(scores) == len(ISSUE_LABELS)
+    assert all(0.0 <= score <= 1.0 for score in scores)
+
+
+@pytest.mark.parametrize(
+    ("binary", "issues", "is_misleading", "warnings"),
+    [
+        (0.1, 0.9, False, 12),  # disagreement: negative binary, every category high
+        (0.9, 0.1, True, 0),    # disagreement: positive binary, no category
+        (0.9, 0.9, True, 12),   # agreement
+    ],
+)
+def test_dual_head_response_keeps_both_outputs_separate(binary, issues, is_misleading, warnings):
+    from chart_check.api.predictor import build_dual_response
+
+    result = build_dual_response(binary, [issues] * 12, "efficientnet_b0_keras_synth10k_to_real")
+
+    assert result["binary_score"] == binary
+    assert result["is_misleading"] is is_misleading
+    # The category head is reported as it is: never zeroed or rescaled.
+    assert [item["score"] for item in result["issue_scores"]] == [issues] * 12
+    assert len(result["warnings"]) == warnings
+    # Not SigLIP's conditional categories.
+    assert result.get("category_score_type") is None
+    PredictionResponse(**result)
+
+
+def _logit(probability):
+    import math
+
+    return math.log(probability / (1 - probability))
+
+
+def test_keras_two_head_model_reports_its_binary_decision(tmp_path):
+    keras = pytest.importorskip("keras")
+    import numpy as np
+
+    from chart_check.api.predictor import load_model, predict_response
+
+    # Zero weights: the heads always give sigmoid(bias), here 0.1 and 0.9.
+    image = keras.Input((224, 224, 3), name="image")
+    pooled = keras.layers.GlobalAveragePooling2D()(image)
+    binary = keras.layers.Dense(1, activation="sigmoid", name="binary")(pooled)
+    issues = keras.layers.Dense(len(ISSUE_LABELS), activation="sigmoid", name="issues")(pooled)
+    model = keras.Model(image, [binary, issues])
+    model.get_layer("binary").set_weights([np.zeros((3, 1)), np.full(1, _logit(0.1))])
+    model.get_layer("issues").set_weights([np.zeros((3, 12)), np.full(12, _logit(0.9))])
+    path = tmp_path / "two_heads.keras"
+    model.save(path)
+
+    result = predict_response(load_model(path), Image.new("RGB", (300, 120), "white"))
+
+    assert result["binary_score"] == pytest.approx(0.1, abs=1e-5)
+    assert result["is_misleading"] is False
+    assert all(item["score"] == pytest.approx(0.9, abs=1e-5) for item in result["issue_scores"])
+    assert len(result["warnings"]) == 12
+    PredictionResponse(**result)
+
+
+def test_keras_single_head_model_has_no_binary_decision(tmp_path):
+    keras = pytest.importorskip("keras")
+    from chart_check.api.predictor import load_model, predict_response
+
+    image = keras.Input((224, 224, 3))
+    pooled = keras.layers.GlobalAveragePooling2D()(image)
+    issues = keras.layers.Dense(len(ISSUE_LABELS), activation="sigmoid")(pooled)
+    path = tmp_path / "one_head.keras"
+    keras.Model(image, issues).save(path)
+
+    result = predict_response(load_model(path), Image.new("RGB", (300, 120), "white"))
+    assert "binary_score" not in result and "is_misleading" not in result
+
+
+def test_pytorch_two_head_model_reports_its_binary_decision(tmp_path):
+    torch = pytest.importorskip("torch")
+    from chart_check.api.predictor import load_model, predict_response
+
+    state = _dual_head_state(torch)
+    for head, probability in [("head_binary", 0.1), ("head_issues", 0.9)]:
+        state[f"{head}.weight"].zero_()
+        state[f"{head}.bias"].fill_(_logit(probability))
+    path = tmp_path / "dual.pt"
+    torch.save(state, path)
+
+    result = predict_response(load_model(path), Image.new("RGB", (300, 120), "white"))
+
+    assert result["binary_score"] == pytest.approx(0.1, abs=1e-5)
+    assert result["is_misleading"] is False
+    assert all(item["score"] == pytest.approx(0.9, abs=1e-5) for item in result["issue_scores"])
+    assert len(result["warnings"]) == 12
+    PredictionResponse(**result)
+
+
+def test_keras_model_with_two_heads_but_no_issues_head_is_refused(tmp_path):
+    keras = pytest.importorskip("keras")
+    from chart_check.api.predictor import load_model
+
+    image = keras.Input((224, 224, 3))
+    pooled = keras.layers.GlobalAveragePooling2D()(image)
+    first = keras.layers.Dense(1, name="first")(pooled)
+    second = keras.layers.Dense(len(ISSUE_LABELS), name="second")(pooled)
+    path = tmp_path / "unnamed.keras"
+    keras.Model(image, [first, second]).save(path)
+
+    with pytest.raises(ValueError, match="issues"):
+        load_model(path)
 
 
 def test_pytorch_model(tmp_path):

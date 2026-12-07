@@ -70,21 +70,56 @@ class ChartModel:
         # safe_mode refuses files that would run arbitrary code when loaded.
         self.model = keras.saving.load_model(path, compile=False, safe_mode=True)
 
-        outputs = self.model.output_shape[-1]
+        # A model with two heads gives "binary" (misleading at all) and
+        # "issues" (the 12 categories). Both are reported, separately.
+        self.output = None
+        self.binary_output = None
+        if len(self.model.outputs) > 1:
+            if "issues" not in self.model.output_names:
+                raise ValueError(
+                    f"The model has the outputs {self.model.output_names}, "
+                    'but none is called "issues".'
+                )
+            self.output = self.model.output_names.index("issues")
+            if "binary" in self.model.output_names:
+                self.binary_output = self.model.output_names.index("binary")
+        outputs = self.model.outputs[self.output or 0].shape[-1]
         if outputs != len(ISSUE_LABELS):
             raise ValueError(
                 f"The model gives {outputs} scores, "
                 f"but {len(ISSUE_LABELS)} categories are expected."
             )
 
-    def scores(self, image):
-        """Return the 12 scores for a PIL image, in the order of ISSUE_LABELS."""
+    def predict(self, image):
+        """(binary score or None, the 12 scores) for a PIL image.
+
+        The binary score is None when the model has no "binary" head.
+        """
         # Same preparation as in training. Pixels stay between 0 and 255,
         # because the model normalizes them itself.
         prepared = prepare_image(image)
         batch = np.asarray(prepared, dtype=np.float32)[np.newaxis]
-        result = np.asarray(self.model(batch, training=False))[0]
-        return [float(score) for score in np.clip(result, 0.0, 1.0)]
+        result = self.model(batch, training=False)
+
+        def head(name, index):
+            return result[name] if isinstance(result, dict) else result[index]
+
+        binary = None
+        if self.binary_output is not None:
+            binary = float(np.clip(np.asarray(head("binary", self.binary_output))[0][0], 0.0, 1.0))
+        issues = head("issues", self.output) if self.output is not None else result
+        issues = np.asarray(issues)[0]
+        return binary, [float(score) for score in np.clip(issues, 0.0, 1.0)]
+
+    def scores(self, image):
+        """Return the 12 scores for a PIL image, in the order of ISSUE_LABELS."""
+        return self.predict(image)[1]
+
+    def response(self, image):
+        binary, scores = self.predict(image)
+        if binary is None:
+            return build_response(scores, self.version)
+        return build_dual_response(binary, scores, self.version)
 
 
 def check_efficientnet_metadata(payload, size):
@@ -108,7 +143,7 @@ class TorchChartModel:
 
     head_binary says whether the chart is misleading at all; head_issues
     gives the 12 categories in the order of ISSUE_LABELS. The API reports
-    the 12 issue scores.
+    both, separately.
 
     Two kinds of file:
     - a bare state_dict (the historical models): uploads are stretched to
@@ -174,13 +209,22 @@ class TorchChartModel:
         array = (np.asarray(resized, dtype=np.float32) / 255.0 - self.MEAN) / self.STD
         return array.transpose(2, 0, 1)  # channels first
 
-    def scores(self, image):
-        """Return the 12 scores for a PIL image, in the order of ISSUE_LABELS."""
+    def predict(self, image):
+        """(binary score, the 12 scores) for a PIL image."""
         torch = self._torch
         batch = torch.from_numpy(self.prepare(image))[None]
         with torch.no_grad():
-            _, issues = self.model(batch)
-        return [float(score) for score in torch.sigmoid(issues)[0]]
+            binary, issues = self.model(batch)
+        binary_score = float(torch.sigmoid(binary)[0][0])
+        return binary_score, [float(score) for score in torch.sigmoid(issues)[0]]
+
+    def scores(self, image):
+        """Return the 12 scores for a PIL image, in the order of ISSUE_LABELS."""
+        return self.predict(image)[1]
+
+    def response(self, image):
+        binary, scores = self.predict(image)
+        return build_dual_response(binary, scores, self.version)
 
 
 MODEL_SUFFIXES = (".keras", ".pt")
@@ -189,6 +233,14 @@ MODEL_SUFFIXES = (".keras", ".pt")
 def load_model(path):
     """Load a .keras (Keras) or .pt (PyTorch) model file."""
     if Path(path).suffix == ".pt":
+        import torch
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        if isinstance(state, dict) and "format" in state:
+            from chart_check.api.siglip import FORMAT, SiglipChartModel
+            if state["format"] != FORMAT:
+                raise ValueError("Unsupported model artifact format")
+            return SiglipChartModel(path, payload=state)
+        del state
         return TorchChartModel(path)
     return ChartModel(path)
 
@@ -196,7 +248,7 @@ def load_model(path):
 def build_response(scores, model_version):
     """Build the /predict answer described in the API contract."""
     issue_scores = [
-        {"category": category, "score": round(score, 4)}
+        {"category": category, "score": float(score)}
         for category, score in zip(ISSUE_LABELS, scores, strict=True)
     ]
 
@@ -214,3 +266,24 @@ def build_response(scores, model_version):
         "warnings": warnings,
         "disclaimer": DISCLAIMER,
     }
+
+
+def build_dual_response(binary_score, scores, model_version):
+    """The /predict answer of an EfficientNet with a binary and an issues head.
+
+    The two heads were trained as independent outputs, so they are reported
+    side by side and may disagree: the category scores and warnings are the
+    issues head's own, never zeroed or rescaled to match the binary decision.
+    (SigLIP's categories are conditional on a misleading chart instead; see
+    siglip.py.)
+    """
+    result = build_response(scores, model_version)
+    result.update(binary_score=float(binary_score), is_misleading=binary_score >= THRESHOLD)
+    return result
+
+
+def predict_response(model, image):
+    """Keep legacy responses; dual-output models provide their binary decision."""
+    if hasattr(model, "response"):
+        return model.response(image)
+    return build_response(model.scores(image), model.version)

@@ -29,6 +29,8 @@
         <select id="demo-scenario">
           <option value="warnings">Two warnings</option>
           <option value="none">No warnings</option>
+          <option value="binary">SigLIP: misleading</option>
+          <option value="binaryNegative">SigLIP: not misleading</option>
           <option value="invalid">Error 400: invalid image</option>
           <option value="large">Error 413: too large</option>
           <option value="format">Error 415: wrong format</option>
@@ -51,6 +53,14 @@
 
     <noscript><p class="notice notice-error">Chart Check needs JavaScript to run. Please enable it and reload the page.</p></noscript>
 
+    <!-- Shown only when the API offers models to choose from (see app.js).
+         It stays on screen, so the same chart can be analyzed with another model. -->
+    <section class="model-box" id="model-choice" aria-label="Model" hidden>
+      <label for="model-select">Model</label>
+      <select id="model-select"><option value="">Default</option></select>
+      <p class="hint-text">Change the model at any time: the chart stays loaded, so you can analyze it again.</p>
+    </section>
+
     <div class="workspace">
       <!-- Left: the chart -->
       <section class="chart-pane" aria-label="Your chart">
@@ -64,6 +74,8 @@
           <button type="button" class="button primary" id="choose-button">Choose a file</button>
           <p class="hint">PNG or JPEG, up to <span id="max-size"></span></p>
         </div>
+
+        <div class="notice notice-quality" id="quality-notice" role="status" hidden></div>
 
         <figure class="preview" id="preview" hidden>
           <div class="preview-frame"><img id="preview-image" alt="Preview of your uploaded chart"></div>
@@ -88,13 +100,20 @@
         <div data-panel="ready" hidden>
           <h2 tabindex="-1">Ready to analyze</h2>
           <p>Check that the whole chart is visible, including its axes and labels.</p>
-          <!-- Shown only when the API offers models to choose from (see app.js) -->
-          <p class="model-choice" id="model-choice" hidden>
-            <label>Model
-              <select id="model-select"><option value="">Default</option></select>
-            </label>
-          </p>
           <button type="button" class="button primary" id="analyze-button">Analyze chart</button>
+        </div>
+
+        <div data-panel="quality" hidden>
+          <h2 tabindex="-1">This image may be difficult to read</h2>
+          <ul id="quality-reasons"></ul>
+          <p>Small or blurred labels and numbers can make the model's predictions less reliable.
+            We will analyze your original image without enhancing it.</p>
+          <p>Would you like to continue?</p>
+          <div class="actions">
+            <button type="button" class="button primary" id="quality-replace-button">Choose another image</button>
+            <button type="button" class="button" id="quality-continue-button">Continue anyway</button>
+            <button type="button" class="button quiet" id="quality-back-button">Go back</button>
+          </div>
         </div>
 
         <div data-panel="loading" hidden>
@@ -108,12 +127,27 @@
           <p class="sample-tag" id="sample-tag" hidden>Mock result: simulated scores</p>
           <h2 tabindex="-1" id="results-title"></h2>
           <p id="results-summary"></p>
+          <!-- Only for models with a binary decision (SigLIP); see app.js -->
+          <div class="verdict" id="verdict" hidden>
+            <span>Overall decision: <strong id="verdict-label"></strong></span>
+            <span>Experimental model score <strong id="verdict-score"></strong></span>
+          </div>
+          <div class="all-scores top-categories" id="top-categories" hidden>
+            <h3>Below-threshold category suggestions</h3>
+            <p>No category reached its threshold. These are only the two highest-ranked suggestions, not assigned issues.</p>
+            <ul id="top-category-list"></ul>
+          </div>
           <ul class="issues" id="issues"></ul>
-          <div class="all-scores">
-            <h3>All model scores</h3>
-            <p>Each score is independent, so they do not add up to 1. They are not calibrated probabilities.</p>
+          <div class="all-scores" id="category-scores-panel">
+            <h3>All experimental model scores</h3>
+            <p id="category-score-explanation">Each score is independent and is not a calibrated probability.</p>
             <ul id="all-scores"></ul>
           </div>
+          <details class="all-scores" id="inactive-category-scores" hidden>
+            <summary>Raw category scores — not applied</summary>
+            <p id="inactive-score-explanation"></p>
+            <ul id="inactive-score-list"></ul>
+          </details>
           <div class="disclaimer">
             <p id="api-disclaimer"></p>
             <p>
@@ -151,6 +185,7 @@
   <script src="js/categories.js"></script>
   <script src="js/mock.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/quality.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
