@@ -1,15 +1,19 @@
-# Advisory image-quality warning
+# Image clarity check
 
 ## Visitor flow
 
-1. Select an original PNG/JPEG and preview it.
-2. The browser checks pixel dimensions and a conservative blur heuristic locally.
-3. When Analyze is pressed for a flagged image, show **This image may be difficult
-   to read**, the reasons, and **Choose another image / Continue anyway / Go back**.
-4. No prediction request is sent until Continue anyway is chosen. Continue sends
-   the original File, unchanged, through the existing prediction pipeline.
-5. Keep the warning beside the chart through loading and results. Confirmation
-   applies only to the selected file; replacing/removing it clears confirmation.
+Every upload goes through three steps, one after the other:
+
+1. **Is the image clear?** The browser checks the pixel size and a conservative
+   blur heuristic locally. A too small or blurred image stops here: the panel
+   **This image is not clear enough to analyze** lists the reasons (for a small
+   image, its size and the minimum: 480 pixels on the longer side, 160 on the
+   shorter side) and offers only **Check another chart**. Nothing is uploaded.
+2. **Is it a chart?** Only a clear image is sent to `/check-chart`. An image the
+   chart detector rejects shows "This doesn't look like a chart" and, again,
+   only **Check another chart**.
+3. **Analysis.** A clear chart shows **Ready to analyze**; the Analyze button
+   sends the original File, unchanged, to `/predict`.
 
 No super-resolution, sharpening, OCR correction, cropping or upload re-encoding
 is applied. The small in-memory canvas is used only to measure image quality.
@@ -17,10 +21,10 @@ Invalid/corrupt files remain subject to the existing client/API validation.
 
 ## Implementation and limitations
 
-This change is frontend-only and works with every model. There is no additional
-API endpoint, upload or dependency, and no model score is used as a quality score.
-It is an advisory usability check, not an assurance of text readability or a
-server-side access control.
+The clarity check is frontend-only and works with every model. It adds no API
+endpoint, upload or dependency, and no model score is used as a quality score.
+It is not an assurance of text readability, nor a server-side access control:
+the API does not repeat it.
 
 Initial, **provisional** thresholds are centralized in `public/js/quality.js`:
 long side <480 pixels or short side <160 pixels triggers a resolution advisory.
@@ -29,8 +33,7 @@ never upscaled), using Laplacian energy divided by central-gradient energy.
 A ratio <0.12 triggers a blur advisory only when gradient energy averages >=2
 and at least 1% of sampled pixels have gradient energy >16. These support checks
 avoid interpreting a blank background alone as evidence of blur. Failure of
-canvas inspection produces an explicit quality-check-unavailable advisory that
-can still be overridden.
+canvas inspection leaves blur unknown: only the resolution is checked then.
 
 These thresholds have **not** been validated for sensitivity/specificity on real
 charts. Synthetic clear/blurred fixtures verify behavior, not real-world accuracy.
@@ -41,18 +44,17 @@ image must never be labelled "readable", "high quality", or "reliable".
 Before treating the detector as validated, use validation images and controlled
 blur/downscaling to measure false alarms/missed issues and adjust the policy.
 Do not tune it on the final held-out test images or promise a measured effect on
-prediction accuracy. Until then use the cautious "may be difficult to read"
-wording and keep this as a soft, optional warning.
+prediction accuracy. Because a flagged image can no longer be
+analyzed, a false alarm now blocks a usable chart: watch for reports of this.
 
-## Jacopo's integration
+## Integration
 
-Merge/deploy the frontend assets together: `quality.js`, `app.js`, `index.html`,
-and `styles.css`. `quality.js` must load before `app.js`. This change is independent
-of the SigLIP backend PR and changes neither the API contract nor the model
-selection. After deployment verify a tiny chart prompts before any `/api/predict`
-request, Continue uploads once, Go back uploads nothing, choosing a new flagged
-image asks again, and the notice remains visible beside the results.
+`quality.js` must load before `app.js` (`app.js` reads `QUALITY_POLICY`). After
+deployment verify that a tiny or blurred chart stops at "not clear enough" with
+no `/api/check-chart` or `/api/predict` request, that a clear non-chart stops at
+"This doesn't look like a chart", and that a clear chart reaches Ready to analyze.
 
-Checks: `node --test frontend/tests/quality.test.cjs` and `node --check` on the two
-changed JavaScript files. The flow checks cover original File identity, no upload
-before confirmation, retaining the notice, replacement/reset, and back navigation.
+Checks: `node --test frontend/tests/quality.test.cjs` and `node --check` on
+`quality.js` and `app.js`. The flow tests cover the order of the steps, no upload
+for an unclear image, the original File sent for analysis, and an image removed
+while the chart check runs.

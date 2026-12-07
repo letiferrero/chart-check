@@ -75,8 +75,6 @@
           <p class="hint">PNG or JPEG, up to <span id="max-size"></span></p>
         </div>
 
-        <div class="notice notice-quality" id="quality-notice" role="status" hidden></div>
-
         <figure class="preview" id="preview" hidden>
           <div class="preview-frame"><img id="preview-image" alt="Preview of your uploaded chart"></div>
           <figcaption>
@@ -103,17 +101,20 @@
           <button type="button" class="button primary" id="analyze-button">Analyze chart</button>
         </div>
 
+        <!-- Step 1 failed: the image is too small or blurred. Nothing is sent. -->
         <div data-panel="quality" hidden>
-          <h2 tabindex="-1">This image may be difficult to read</h2>
+          <h2 tabindex="-1">This image is not clear enough to analyze</h2>
           <ul id="quality-reasons"></ul>
-          <p>Small or blurred labels and numbers can make the model's predictions less reliable.
-            We will analyze your original image without enhancing it.</p>
-          <p>Would you like to continue?</p>
-          <div class="actions">
-            <button type="button" class="button primary" id="quality-replace-button">Choose another image</button>
-            <button type="button" class="button" id="quality-continue-button">Continue anyway</button>
-            <button type="button" class="button quiet" id="quality-back-button">Go back</button>
-          </div>
+          <p>Small or blurred labels and numbers make the analysis unreliable, so this image
+            is not checked further. Choose a sharper image with at least
+            <span id="min-resolution"></span>.</p>
+          <button type="button" class="button primary" id="quality-another-button">Check another chart</button>
+        </div>
+
+        <!-- Step 2: the image is clear; the chart detector looks at it. -->
+        <div data-panel="checking" hidden>
+          <h2 tabindex="-1">Checking that this is a chart...</h2>
+          <div class="progress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
         </div>
 
         <div data-panel="loading" hidden>
@@ -127,11 +128,6 @@
           <p class="sample-tag" id="sample-tag" hidden>Mock result: simulated scores</p>
           <h2 tabindex="-1" id="results-title"></h2>
           <p id="results-summary"></p>
-          <!-- Only for models with a binary decision (SigLIP); see app.js -->
-          <div class="verdict" id="verdict" hidden>
-            <span>Overall decision: <strong id="verdict-label"></strong></span>
-            <span>Experimental model score <strong id="verdict-score"></strong></span>
-          </div>
           <div class="all-scores top-categories" id="top-categories" hidden>
             <h3>Below-threshold category suggestions</h3>
             <p>No category reached its threshold. These are only the two highest-ranked suggestions, not assigned issues.</p>

@@ -36,16 +36,21 @@ function blur(data, w, h) {
   return data;
 }
 
-test('low resolution warns, regardless of high contrast', () => {
-  assert.equal(assess(200, 150, chart(200,150),200,150).needsConfirmation, true);
+const panel = (p, name) => p.panels.find((item) => item.dataset.panel === name);
+
+test('low resolution is not clear, and the message gives the minimum size', () => {
+  const result = assess(200, 150, chart(200,150),200,150);
+  assert.equal(result.isClear, false);
+  assert.match(result.issues.join(' '), /200 × 150 pixels/);
+  assert.match(result.issues.join(' '), /at least 480 pixels on its longer side and 160 pixels on its shorter side/);
 });
 test('clear chart is not flagged just because it has white background', () => {
-  assert.equal(assess(600,400,chart(600,400),600,400).needsConfirmation, false);
+  assert.equal(assess(600,400,chart(600,400),600,400).isClear, true);
 });
-test('known heavily blurred chart warns without changing its pixels', () => {
+test('known heavily blurred chart is not clear, and its pixels are unchanged', () => {
   const data = blur(chart(600,400),600,400), original = new Uint8ClampedArray(data);
   const result = assess(600,400,data,600,400);
-  assert.equal(result.needsConfirmation,true,JSON.stringify(result));
+  assert.equal(result.isClear,false,JSON.stringify(result));
   assert.match(result.issues.join(' '), /blurred/);
   assert.deepEqual(data,original);
 });
@@ -53,71 +58,78 @@ test('lack of edges alone is not treated as proof of blur', () => {
   const data = new Uint8ClampedArray(600*400*4).fill(255);
   const result = assess(600,400,data,600,400);
   assert.equal(result.blurRatio,null);
-  assert.equal(result.needsConfirmation,false);
+  assert.equal(result.isClear,true);
 });
 test('fully transparent background is measured as white', () => {
   const data = new Uint8ClampedArray(600*400*4);
-  assert.equal(assess(600,400,data,600,400).needsConfirmation,false);
+  assert.equal(assess(600,400,data,600,400).isClear,true);
+});
+test('unmeasurable pixels still check the resolution', () => {
+  assert.equal(assess(600,400,null,0,0).isClear,true);
+  assert.equal(assess(200,150,null,0,0).isClear,false);
 });
 
-function page() {
-  const elements = new Map(), panels = ['empty','ready','quality','loading','results','error'].map(name => ({ dataset:{panel:name}, hidden:true }));
+function page({ clear = true, notChart = null } = {}) {
+  const elements = new Map(), panels = ['empty','ready','quality','checking','loading','results','error'].map(name => ({ dataset:{panel:name}, hidden:true }));
   function element() { return { hidden:false, disabled:false, value:'', listeners:{},
     classList:{toggle(){}}, addEventListener(name,fn){this.listeners[name]=fn;},
     replaceChildren(){}, append(){}, focus(){}, scrollIntoView(){}, removeAttribute(){}, click(){} }; }
   const document = { getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},
     querySelector(){return element();}, querySelectorAll(){return panels;}, createElement:element };
-  const calls = [];
+  const calls = [], steps = [];
   const scope = vm.createContext({ document, AbortController, console,
     URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},
     window:{matchMedia:()=>({matches:false}),addEventListener(){}},
     CONFIG:{MAX_FILE_BYTES:10_000_000,USE_MOCK:true}, CATEGORIES:[],
+    QUALITY_POLICY:context.QUALITY_POLICY ?? {minLongSide:480,minShortSide:160},
     fetchModels:async()=>({names:[]}),
-    inspectImageQuality:async()=>({needsConfirmation:true,issues:['Potential blur']}),
-    analyzeChart:async(file)=>{calls.push(file);return {};},
+    inspectImageQuality:async()=>{steps.push('quality');return clear?{isClear:true,issues:[]}:{isClear:false,issues:['Potential blur']};},
+    checkChart:async()=>{steps.push('chart');return notChart;},
+    analyzeChart:async(file)=>{steps.push('analyze');calls.push(file);return {};},
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js/app.js'),'utf8'),scope);
   scope.showResults=()=>{};
+  scope.showNotChart=()=>{steps.push('not-chart');panels.forEach(item=>{item.hidden=item.dataset.panel!=='results';});};
   const file={name:'chart.png',size:80,slice:()=>({arrayBuffer:async()=>Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).buffer})};
-  return {scope,elements,panels,calls,file};
+  return {scope,elements,panels,calls,steps,file};
 }
 
-test('no upload before confirmation, original file sent on continue, warning retained',async()=>{
-  const p=page();
+test('a blurred image stops at step 1: no chart check, no analysis, only check another chart',async()=>{
+  const p=page({clear:false});
   await p.scope.selectFiles([p.file]);
+  assert.equal(panel(p,'quality').hidden,false);
+  assert.deepEqual(p.steps,['quality']);
   await p.scope.analyze();
   assert.equal(p.calls.length,0);
-  assert.equal(p.panels.find(panel=>panel.dataset.panel==='quality').hidden,false);
-  p.elements.get('quality-continue-button').listeners.click();
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(p.calls.length,1);
+  p.elements.get('quality-another-button').listeners.click();
+  assert.equal(panel(p,'empty').hidden,false);
+});
+test('a clear image that is not a chart stops at step 2',async()=>{
+  const p=page({notChart:{notChart:true}});
+  await p.scope.selectFiles([p.file]);
+  assert.deepEqual(p.steps,['quality','chart','not-chart']);
+  await p.scope.analyze();
+  assert.equal(p.calls.length,0);
+});
+test('a clear chart is analyzed after both checks, with the original file',async()=>{
+  const p=page();
+  await p.scope.selectFiles([p.file]);
+  assert.equal(panel(p,'ready').hidden,false);
+  await p.scope.analyze();
+  assert.deepEqual(p.steps,['quality','chart','analyze']);
   assert.equal(p.calls[0],p.file);
-  assert.equal(p.elements.get('quality-notice').hidden,false);
 });
-test('replacing a warned file requires a new confirmation; reset clears warning',async()=>{
+test('removing the image during the chart check drops its answer',async()=>{
   const p=page();
-  await p.scope.selectFiles([p.file]);
-  p.elements.get('quality-continue-button').listeners.click();
+  let answer;
+  p.scope.checkChart=()=>new Promise(resolve=>{answer=resolve;});
+  const pending=p.scope.selectFiles([p.file]);
   await new Promise(resolve=>setImmediate(resolve));
-  const next={...p.file,name:'another.png'};
-  await p.scope.selectFiles([next]);
-  await p.scope.analyze();
-  assert.equal(p.calls.length,1);
-  assert.equal(p.panels.find(panel=>panel.dataset.panel==='quality').hidden,false);
+  assert.equal(panel(p,'checking').hidden,false);
   p.scope.reset();
-  assert.equal(p.elements.get('quality-notice').hidden,true);
-  await p.scope.analyze();
-  assert.equal(p.calls.length,1);
-});
-test('going back does not approve uploading, clear image needs no confirmation',async()=>{
-  const p=page();
-  await p.scope.selectFiles([p.file]);
-  await p.scope.analyze();
-  p.elements.get('quality-back-button').listeners.click();
+  answer(null);
+  await pending;
+  assert.equal(panel(p,'empty').hidden,false);
   await p.scope.analyze();
   assert.equal(p.calls.length,0);
-  p.scope.inspectImageQuality=async()=>({needsConfirmation:false,issues:[]});
-  await p.scope.selectFiles([{...p.file,name:'clear.png'}]);
-  await p.scope.analyze();
-  assert.equal(p.calls.length,1);
 });

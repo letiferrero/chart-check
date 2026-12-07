@@ -55,17 +55,17 @@ variables on the host, plus `HOST=0.0.0.0` and the host's `PORT`. Use HTTPS, and
 rate limiting before making it public: `/api/predict` has no login, so anyone who can
 open the site can use the model through it.
 
-## Image-quality advisory
+## Image clarity check
 
-Before uploading a flagged chart for prediction, the page asks whether to continue
-or choose another image. The original file is always sent unchanged. The notice
-remains visible with results and confirmation resets when the file is replaced.
+Each upload is checked in order: first that the image is clear (pixel size and
+blur, in the browser), then that it is a chart (`/check-chart`), and only then can
+it be analyzed. An image that fails either check offers only "Check another chart".
+A too small image is told the minimum size (480 × 160 pixels, longer × shorter side).
 
-See `../docs/image_quality_warning.md` for the provisional resolution/blur
-heuristics and their limitations. These are advisory checks, not a validated
-readability classifier. No backend changes are required.
+See `../docs/image_quality_warning.md` for the provisional heuristics and their
+limitations. They are not a validated readability classifier.
 
-Run the quality/consent checks from the repository root:
+Run the flow checks from the repository root:
 
 ```bash
 node --test frontend/tests/quality.test.cjs
