@@ -349,6 +349,28 @@ or guarantee that small text remains readable after resizing.
 
 Integration with the Colab training pipelines remains to be checked.
 
+## Chart gate
+
+An optional first step in the API answers "is this image a chart?" before
+a model classifies it, so photos, documents, tables and text are turned
+away with "This doesn't look like a chart" instead of getting issue scores.
+It is a small logistic-regression head on the frozen embedding of the same
+pinned SigLIP base the SigLIP classifier uses; with that classifier, both
+share the frozen prefix, so the gate adds about a sixth of a SigLIP pass.
+
+- Off by default. Turn it on with `CHART_GATE_PATH` (a local `gate.npz`, a
+  `gs://` address or an `https://` link).
+- Train it with `uv sync --group gate` and
+  `uv run --group gate python -m chart_check.gate all --out data/gate`
+  (build → embed → fit → evaluate; `--device cuda` on a GPU).
+- Data: real Misviz charts from the classifier's **training** split only,
+  Misviz-synth charts; ImageNet photos (gated: accept the terms on Hugging
+  Face and log in; Imagenette is the automatic fallback), RVL-CDIP documents
+  without chart classes, Misviz-synth data tables drawn as tables, text pages.
+- The threshold is set on validation for at most 1 % rejected real charts.
+
+Details, licences, the threshold rule and limitations: `docs/gate.md`.
+
 ## Repository conventions
 
 - Write code, comments and documentation in English.

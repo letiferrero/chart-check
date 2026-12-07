@@ -14,6 +14,9 @@ class AnalysisError extends Error {
 
 // Checks the response and prepares it for the page.
 function parseResponse(body) {
+  // The chart gate (when the API has one) may answer that the upload is not a chart.
+  if (body && body.is_chart === false) return parseNotChart(body);
+
   const looksRight =
     body &&
     typeof body.model_version === "string" &&
@@ -32,6 +35,25 @@ function parseResponse(body) {
     disclaimer: body.disclaimer,
     conditionalCategories: body.category_score_type === "conditional_on_misleading",
     ...parseBinary(body),
+  };
+}
+
+// "This doesn't look like a chart": no scores at all, only the gate's score and message.
+function parseNotChart(body) {
+  const score = body.chart_score;
+  const looksRight =
+    typeof body.model_version === "string" &&
+    typeof body.is_mock === "boolean" &&
+    typeof body.disclaimer === "string" &&
+    Number.isFinite(score) && score >= 0 && score <= 1;
+  if (!looksRight) throw unreadableResponse();
+  return {
+    notChart: true,
+    modelVersion: body.model_version,
+    isMock: body.is_mock,
+    chartScore: score,
+    message: typeof body.message === "string" ? body.message : "This doesn't look like a chart.",
+    disclaimer: body.disclaimer,
   };
 }
 

@@ -73,7 +73,12 @@ class SiglipChartModel:
         self.base.requires_grad_(False)
         self.tail.requires_grad_(False)
 
-    def predict(self, image):
+    def prefix(self, image):
+        """Frozen prefix tokens (embeddings + blocks 0-9) in float32.
+
+        Split out of predict() so the chart gate can reuse them: these blocks
+        keep the original weights of the pinned base (see chart_check.gate.embed).
+        """
         import torch
 
         rgba = image.convert("RGBA")
@@ -85,6 +90,13 @@ class SiglipChartModel:
             for block in self.base.encoder.layers[:-2]:
                 output = block(hidden, attention_mask=None)
                 hidden = output[0] if isinstance(output, tuple) else output
+        return hidden
+
+    def predict_from_prefix(self, hidden):
+        """Binary score and 12 category scores from prefix() tokens."""
+        import torch
+
+        with torch.inference_mode():
             # Training cached the frozen prefix in float16, then loaded float32.
             logits = self.tail(hidden.half().float())
             probabilities = torch.sigmoid(logits)[0].cpu().numpy()
@@ -92,10 +104,17 @@ class SiglipChartModel:
             raise ValueError("Invalid SigLIP inference output")
         return float(probabilities[0]), probabilities[1:].tolist()
 
-    def response(self, image):
+    def predict(self, image):
+        return self.predict_from_prefix(self.prefix(image))
+
+    def response(self, image, hidden=None):
+        """API response; hidden = prefix() tokens already computed (by the chart gate)."""
         from chart_check.api.predictor import EXPLANATIONS, build_response
 
-        binary_score, scores = self.predict(image)
+        if hidden is None:
+            binary_score, scores = self.predict(image)
+        else:
+            binary_score, scores = self.predict_from_prefix(hidden)
         result = build_response(scores, self.version)
         positive = binary_score >= 0.5
         result.update(binary_score=binary_score, is_misleading=positive,

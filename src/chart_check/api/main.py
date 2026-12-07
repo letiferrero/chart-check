@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
+from chart_check.api.gate import get_gate
 from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
     ModelStore,
@@ -100,6 +101,10 @@ async def lifespan(app):
         print("Chart Check API: no model found, using the mock.", flush=True)
     else:
         print(f"Chart Check API: using model {model.version}.", flush=True)
+    # The chart gate (CHART_GATE_PATH, docs/gate.md) is loaded now too.
+    gate = get_gate()
+    if gate is not None:
+        print(f"Chart Check API: chart gate {gate.version} on (threshold {gate.threshold:.4f}).", flush=True)
     yield
 
 
@@ -138,11 +143,15 @@ def root():
 @app.get("/health")
 def health():
     model = get_model()
-    return {
+    status = {
         "status": "ok",
         "model_version": model.version if model else "mock-v0.1",
         "is_mock": model is None,
     }
+    gate = get_gate()
+    if gate is not None:
+        status["chart_gate"] = gate.version
+    return status
 
 
 @app.get(
@@ -287,6 +296,12 @@ async def predict(
             status_code=400,
             detail="Invalid or corrupted image.",
         )
+
+    # With a chart gate, it first checks that the upload is a chart
+    # (docs/gate.md); without one, the model answers directly.
+    gate = await run_in_threadpool(get_gate)
+    if gate is not None:
+        return await run_in_threadpool(gate.respond, model, image)
 
     # Runs in a thread, so the server keeps answering meanwhile.
     return await run_in_threadpool(predict_response, model, image)

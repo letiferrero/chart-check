@@ -56,6 +56,17 @@ Each warning contains:
 - score: number between 0 and 1
 - explanation: short human-readable description
 
+When the chart gate is on (`CHART_GATE_PATH`, see `docs/gate.md`), every
+response also contains:
+
+- is_chart: boolean, whether the upload looks like a chart.
+- chart_score: number between 0 and 1 (a ranking score, not a probability).
+- gate_version: string identifying the gate.
+
+When is_chart is false, nothing was classified: issue_scores and warnings
+are empty, there is no binary_score, is_misleading or top_categories, and
+message holds the text to show ("This doesn't look like a chart...").
+
 ## 5. Target Labels
 
 The API uses the original Misviz category names
@@ -157,6 +168,7 @@ During prediction:
 - Prevent duplicate requests.
 
 After prediction:
+- When is_chart is false, display the message instead of any score.
 - Display the issue scores and selected warnings.
 - Display short category explanations.
 - Display the disclaimer.
