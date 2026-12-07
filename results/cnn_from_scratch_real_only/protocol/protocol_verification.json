@@ -1,0 +1,45 @@
+{
+  "experiment": "cnn_from_scratch_real_only",
+  "package_path": "/kaggle/input/datasets/diogoborges14/chart-check-real-protocol",
+  "manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+  "protocol_file_hashes": {
+    "real_manifest.jsonl": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+    "labels.json": "b5017b61906c639feb3f3a12b0a13e9345b3078ded3828de3f76b554c7d77cb3",
+    "load_real_protocol.py": "178c1a606070dfa2b0028b0e247eea1a71fd71774ea16e6eb28e6af0c5d19ca9"
+  },
+  "matches_sequential_manifest": true,
+  "split_counts": {
+    "test": 500,
+    "train": 1708,
+    "validation": 395
+  },
+  "total_images": 2603,
+  "excluded_image_id": "real/validation/34",
+  "excluded_image_absent": true,
+  "cross_split_id_overlap": 0,
+  "duplicate_source_coordinates": 0,
+  "synthetic_rows": 0,
+  "categories": [
+    "3d",
+    "discretized continuous variable",
+    "dual axis",
+    "inappropriate axis range",
+    "inappropriate item order",
+    "inappropriate use of line chart",
+    "inappropriate use of pie chart",
+    "inconsistent binning size",
+    "inconsistent tick intervals",
+    "inverted axis",
+    "misrepresentation",
+    "truncated axis"
+  ],
+  "num_outputs": 13,
+  "random_split_generated": false,
+  "images_decoded": false,
+  "training_started": false,
+  "hf_candidates": [
+    "/kaggle/input/datasets/diogoborges14/chart-check-real-train-recovery",
+    "/kaggle/input/datasets/diogoborges14/chart-check-shared-protocol/real/test",
+    "/kaggle/input/datasets/diogoborges14/chart-check-shared-protocol/real/validation"
+  ]
+}

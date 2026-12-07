@@ -1,0 +1,17 @@
+{
+  "completed_epochs": 47,
+  "best_binary_epoch": 27,
+  "best_category_epoch": 46,
+  "initial_training_loss": 1.04135000705719,
+  "final_training_loss": 0.372460275888443,
+  "minimum_training_loss": 0.3406131565570831,
+  "minimum_training_loss_epoch": 46,
+  "training_loss_relative_reduction": 0.6423294057096138,
+  "best_binary_macro_f1": 0.7687353629976581,
+  "final_binary_macro_f1": 0.7521097046413502,
+  "binary_macro_f1_epoch_std": 0.14467716906778655,
+  "best_conditional_category_macro_f1": 0.0597883597883597,
+  "final_patience_counter": 20,
+  "early_stopped": true,
+  "validation_loss_available": false
+}

@@ -1,0 +1,3 @@
+view,hit1_numerator,hit1_denominator,hit_at_1,hit2_any_numerator,hit2_any_denominator,hit_at_2_any,both2_numerator,both2_denominator,both_at_2,recall2_numerator,recall2_denominator,recall_at_2
+conditional,134,266,0.5037593984962406,30,41,0.7317073170731707,14,41,0.34146341463414637,44,82,0.5365853658536586
+pipeline,125,266,0.4699248120300752,26,41,0.6341463414634146,12,41,0.2926829268292683,38,82,0.4634146341463415

@@ -1,0 +1,50 @@
+{
+  "status": "VERIFIED",
+  "models": [
+    "cnn_from_scratch_sequential",
+    "cnn_from_scratch_real_only"
+  ],
+  "held_out_images": 500,
+  "clean_images": 155,
+  "misleading_images": 345,
+  "exactly_two_issues": 46,
+  "ordered_ids_sha256": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301",
+  "targets_sha256": "337e499f8e58a25b8d2ac1739c9f6c844a3fc6a4ae1b15688e71f0234a8f0ea4",
+  "preprocessed_images_sha256": "aad11c9cdbe2c7a0586a137937f02b45bb79b14c6cdf9be293b7367241976405",
+  "sequential_predictions_sha256": "a16a3edc384e6e2b8a3725df6f041692e342e37af264a3d2ffff5205d114168b",
+  "real_only_predictions_sha256": "9f1c74454c8234d5b8e09173c80af216b0022abed90161df09dedffe62e5205e",
+  "sequential_checkpoint_sha256": "84d843fcd3d029763267ab9588144b69baa9ba5800ead6af250751e338c16e84",
+  "real_only_checkpoint_sha256": "4937b38c8abeb4a10c48159d40a45af1b2aaab54ed61b29ebfa92eff57f43c00",
+  "sequential_protocol_sha256": "ec3750ae34cfb0aa7392f7a6ffc13e3769f7bff8e207a78393395230dcfc435f",
+  "real_only_protocol_sha256": "c28e3588c8bb7c874ae812838179ea323cd430041db21a7aeba6201881de5c60",
+  "sequential_selected_epoch": 31,
+  "real_only_selected_epoch": 27,
+  "threshold": 0.5,
+  "identical_image_ids": true,
+  "identical_targets": true,
+  "identical_category_order": true,
+  "identical_preprocessed_inputs": true,
+  "prediction_provenance_verified": true,
+  "independent_metric_reproduction": true,
+  "additional_training": false,
+  "additional_inference": false,
+  "threshold_optimization": false,
+  "checkpoint_reselection": false,
+  "test_used_for_model_selection": false,
+  "binary_metrics": [
+    {
+      "model": "Sequential",
+      "binary_macro_f1": 0.6988470142832559,
+      "binary_accuracy": 0.748,
+      "binary_roc_auc": 0.7763440860215055,
+      "binary_average_precision": 0.8674291404800099
+    },
+    {
+      "model": "Real Only",
+      "binary_macro_f1": 0.7561449114782353,
+      "binary_accuracy": 0.794,
+      "binary_roc_auc": 0.8526788218793829,
+      "binary_average_precision": 0.9259557459151508
+    }
+  ]
+}

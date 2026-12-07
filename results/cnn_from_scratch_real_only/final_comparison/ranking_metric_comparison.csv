@@ -1,0 +1,17 @@
+model,view,metric,numerator,eligible_images,denominator,rate
+Sequential,conditional,hit1,155,345,345,0.4492753623188406
+Sequential,conditional,hit2_any_two_labels,30,46,46,0.6521739130434783
+Sequential,conditional,both_at2_two_labels,8,46,46,0.17391304347826086
+Sequential,conditional,recall_at2_two_labels,38,46,92,0.41304347826086957
+Sequential,pipeline,hit1,142,345,345,0.4115942028985507
+Sequential,pipeline,hit2_any_two_labels,24,46,46,0.5217391304347826
+Sequential,pipeline,both_at2_two_labels,7,46,46,0.15217391304347827
+Sequential,pipeline,recall_at2_two_labels,31,46,92,0.33695652173913043
+Real Only,conditional,hit1,161,345,345,0.4666666666666667
+Real Only,conditional,hit2_any_two_labels,31,46,46,0.6739130434782609
+Real Only,conditional,both_at2_two_labels,9,46,46,0.1956521739130435
+Real Only,conditional,recall_at2_two_labels,40,46,92,0.43478260869565216
+Real Only,pipeline,hit1,148,345,345,0.4289855072463768
+Real Only,pipeline,hit2_any_two_labels,26,46,46,0.5652173913043478
+Real Only,pipeline,both_at2_two_labels,9,46,46,0.1956521739130435
+Real Only,pipeline,recall_at2_two_labels,35,46,92,0.3804347826086957

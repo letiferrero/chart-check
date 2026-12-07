@@ -1,0 +1,261 @@
+scope,metric,independent_value,cell10_value,verified
+binary,images,395,395,True
+binary,misleading_images,266,266,True
+binary,clean_images,129,129,True
+binary,accuracy,0.8025316455696202,0.8025316455696202,True
+binary,balanced_accuracy,0.7615550504167395,0.7615550504167395,True
+binary,precision,0.8357142857142857,0.8357142857142857,True
+binary,recall,0.8796992481203008,0.8796992481203008,True
+binary,specificity,0.6434108527131783,0.6434108527131783,True
+binary,positive_f1,0.8571428571428571,0.8571428571428571,True
+binary,negative_f1,0.680327868852459,0.680327868852459,True
+binary,macro_f1,0.7687353629976581,0.7687353629976581,True
+binary,macro_precision,0.7787267080745341,0.7787267080745341,True
+binary,roc_auc,0.8698198985836685,0.8698198985836685,True
+binary,average_precision,0.922988699537731,0.922988699537731,True
+binary,matthews_correlation_coefficient,0.540008808013079,0.540008808013079,True
+binary,brier_score,0.1411865368849494,0.1411865368849494,True
+binary,confusion_matrix,"[[83, 46], [32, 234]]","[[83, 46], [32, 234]]",True
+binary,macro_recall,0.7615550504167395,0.7615550504167395,True
+conditional,images,266,266,True
+conditional,macro_precision,0.04856850715746421,0.04856850715746421,True
+conditional,macro_recall,0.061848958333333336,0.061848958333333336,True
+conditional,macro_f1,0.05441008018327606,0.05441008018327606,True
+conditional,micro_precision,0.5828220858895705,0.5828220858895705,True
+conditional,micro_recall,0.3054662379421222,0.3054662379421222,True
+conditional,micro_f1,0.4008438818565401,0.4008438818565401,True
+conditional,weighted_precision,0.2398753279545499,0.2398753279545499,True
+conditional,weighted_recall,0.3054662379421222,0.3054662379421222,True
+conditional,weighted_f1,0.2687263124164374,0.2687263124164374,True
+conditional,samples_precision,0.35714285714285715,0.35714285714285715,True
+conditional,samples_recall,0.32894736842105265,0.32894736842105265,True
+conditional,samples_f1,0.33834586466165406,0.33834586466165406,True
+conditional,exact_match_accuracy,0.3007518796992481,0.3007518796992481,True
+conditional,hamming_loss,0.08897243107769423,0.08897243107769423,True
+conditional,true_positive_labels,311,311,True
+conditional,predicted_positive_labels,163,163,True
+conditional,empty_prediction_count,103,103,True
+conditional,empty_prediction_rate,0.38721804511278196,0.38721804511278196,True
+conditional,macro_AP,0.210421935315953,0.210421935315953,True
+conditional,AP_evaluable_categories,12,12,True
+conditional,macro_ROC_AUC,0.7062075038993868,0.7062075038993868,True
+conditional,ROC_AUC_evaluable_categories,12,12,True
+conditional,zero_f1_categories,11,11,True
+conditional,categories_ever_predicted,1,1,True
+pipeline,images,395,395,True
+pipeline,macro_precision,0.04684418145956607,0.04684418145956607,True
+pipeline,macro_recall,0.061848958333333336,0.061848958333333336,True
+pipeline,macro_f1,0.05331088664421998,0.05331088664421998,True
+pipeline,micro_precision,0.5621301775147929,0.5621301775147929,True
+pipeline,micro_recall,0.3054662379421222,0.3054662379421222,True
+pipeline,micro_f1,0.3958333333333333,0.3958333333333333,True
+pipeline,weighted_precision,0.23135904412184402,0.23135904412184402,True
+pipeline,weighted_recall,0.3054662379421222,0.3054662379421222,True
+pipeline,weighted_f1,0.2632974980241861,0.2632974980241861,True
+pipeline,samples_precision,0.24050632911392406,0.24050632911392406,True
+pipeline,samples_recall,0.22151898734177214,0.22151898734177214,True
+pipeline,samples_f1,0.22784810126582278,0.22784810126582278,True
+pipeline,exact_match_accuracy,0.5139240506329114,0.5139240506329114,True
+pipeline,hamming_loss,0.06118143459915612,0.06118143459915612,True
+pipeline,true_positive_labels,311,311,True
+pipeline,predicted_positive_labels,169,169,True
+pipeline,empty_prediction_count,226,226,True
+pipeline,empty_prediction_rate,0.5721518987341773,0.5721518987341773,True
+pipeline,macro_AP,0.12582385295042792,0.12582385295042792,True
+pipeline,AP_evaluable_categories,12,12,True
+pipeline,macro_ROC_AUC,0.5945697837691953,0.5945697837691953,True
+pipeline,ROC_AUC_evaluable_categories,12,12,True
+pipeline,zero_f1_categories,11,11,True
+pipeline,categories_ever_predicted,1,1,True
+conditional:3d,support,53,53,True
+conditional:3d,predicted_support,0,0,True
+conditional:3d,precision,0.0,0.0,True
+conditional:3d,recall,0.0,0.0,True
+conditional:3d,f1,0.0,0.0,True
+conditional:3d,AP,0.2307775202510756,0.2307775202510756,True
+conditional:3d,ROC_AUC,0.5805651519177961,0.5805651519177961,True
+conditional:discretized continuous variable,support,6,6,True
+conditional:discretized continuous variable,predicted_support,0,0,True
+conditional:discretized continuous variable,precision,0.0,0.0,True
+conditional:discretized continuous variable,recall,0.0,0.0,True
+conditional:discretized continuous variable,f1,0.0,0.0,True
+conditional:discretized continuous variable,AP,0.055655148485337175,0.055655148485337175,True
+conditional:discretized continuous variable,ROC_AUC,0.7012820512820513,0.7012820512820513,True
+conditional:dual axis,support,12,12,True
+conditional:dual axis,predicted_support,0,0,True
+conditional:dual axis,precision,0.0,0.0,True
+conditional:dual axis,recall,0.0,0.0,True
+conditional:dual axis,f1,0.0,0.0,True
+conditional:dual axis,AP,0.42887783880120683,0.42887783880120683,True
+conditional:dual axis,ROC_AUC,0.8789370078740157,0.8789370078740157,True
+conditional:inappropriate axis range,support,4,4,True
+conditional:inappropriate axis range,predicted_support,0,0,True
+conditional:inappropriate axis range,precision,0.0,0.0,True
+conditional:inappropriate axis range,recall,0.0,0.0,True
+conditional:inappropriate axis range,f1,0.0,0.0,True
+conditional:inappropriate axis range,AP,0.25507246376811593,0.25507246376811593,True
+conditional:inappropriate axis range,ROC_AUC,0.9293893129770993,0.9293893129770993,True
+conditional:inappropriate item order,support,6,6,True
+conditional:inappropriate item order,predicted_support,0,0,True
+conditional:inappropriate item order,precision,0.0,0.0,True
+conditional:inappropriate item order,recall,0.0,0.0,True
+conditional:inappropriate item order,f1,0.0,0.0,True
+conditional:inappropriate item order,AP,0.025126003843995527,0.025126003843995527,True
+conditional:inappropriate item order,ROC_AUC,0.4891025641025641,0.4891025641025641,True
+conditional:inappropriate use of line chart,support,7,7,True
+conditional:inappropriate use of line chart,predicted_support,0,0,True
+conditional:inappropriate use of line chart,precision,0.0,0.0,True
+conditional:inappropriate use of line chart,recall,0.0,0.0,True
+conditional:inappropriate use of line chart,f1,0.0,0.0,True
+conditional:inappropriate use of line chart,AP,0.17961921154043153,0.17961921154043153,True
+conditional:inappropriate use of line chart,ROC_AUC,0.8687258687258688,0.8687258687258688,True
+conditional:inappropriate use of pie chart,support,25,25,True
+conditional:inappropriate use of pie chart,predicted_support,0,0,True
+conditional:inappropriate use of pie chart,precision,0.0,0.0,True
+conditional:inappropriate use of pie chart,recall,0.0,0.0,True
+conditional:inappropriate use of pie chart,f1,0.0,0.0,True
+conditional:inappropriate use of pie chart,AP,0.222849157046072,0.222849157046072,True
+conditional:inappropriate use of pie chart,ROC_AUC,0.7324481327800829,0.7324481327800829,True
+conditional:inconsistent binning size,support,11,11,True
+conditional:inconsistent binning size,predicted_support,0,0,True
+conditional:inconsistent binning size,precision,0.0,0.0,True
+conditional:inconsistent binning size,recall,0.0,0.0,True
+conditional:inconsistent binning size,f1,0.0,0.0,True
+conditional:inconsistent binning size,AP,0.07190034877739138,0.07190034877739138,True
+conditional:inconsistent binning size,ROC_AUC,0.6705882352941176,0.6705882352941176,True
+conditional:inconsistent tick intervals,support,20,20,True
+conditional:inconsistent tick intervals,predicted_support,0,0,True
+conditional:inconsistent tick intervals,precision,0.0,0.0,True
+conditional:inconsistent tick intervals,recall,0.0,0.0,True
+conditional:inconsistent tick intervals,f1,0.0,0.0,True
+conditional:inconsistent tick intervals,AP,0.13463422830269903,0.13463422830269903,True
+conditional:inconsistent tick intervals,ROC_AUC,0.6823170731707316,0.6823170731707316,True
+conditional:inverted axis,support,5,5,True
+conditional:inverted axis,predicted_support,0,0,True
+conditional:inverted axis,precision,0.0,0.0,True
+conditional:inverted axis,recall,0.0,0.0,True
+conditional:inverted axis,f1,0.0,0.0,True
+conditional:inverted axis,AP,0.07822956310586877,0.07822956310586877,True
+conditional:inverted axis,ROC_AUC,0.6413793103448275,0.6413793103448275,True
+conditional:misrepresentation,support,128,128,True
+conditional:misrepresentation,predicted_support,163,163,True
+conditional:misrepresentation,precision,0.5828220858895705,0.5828220858895705,True
+conditional:misrepresentation,recall,0.7421875,0.7421875,True
+conditional:misrepresentation,f1,0.6529209621993127,0.6529209621993127,True
+conditional:misrepresentation,AP,0.6510882295158178,0.6510882295158178,True
+conditional:misrepresentation,ROC_AUC,0.682235054347826,0.682235054347826,True
+conditional:truncated axis,support,34,34,True
+conditional:truncated axis,predicted_support,0,0,True
+conditional:truncated axis,precision,0.0,0.0,True
+conditional:truncated axis,recall,0.0,0.0,True
+conditional:truncated axis,f1,0.0,0.0,True
+conditional:truncated axis,AP,0.1912335103534244,0.1912335103534244,True
+conditional:truncated axis,ROC_AUC,0.6175202839756593,0.6175202839756593,True
+pipeline:3d,support,53,53,True
+pipeline:3d,predicted_support,0,0,True
+pipeline:3d,precision,0.0,0.0,True
+pipeline:3d,recall,0.0,0.0,True
+pipeline:3d,f1,0.0,0.0,True
+pipeline:3d,AP,0.2063879660572657,0.2063879660572657,True
+pipeline:3d,ROC_AUC,0.6917135606311375,0.6917135606311375,True
+pipeline:discretized continuous variable,support,6,6,True
+pipeline:discretized continuous variable,predicted_support,0,0,True
+pipeline:discretized continuous variable,precision,0.0,0.0,True
+pipeline:discretized continuous variable,recall,0.0,0.0,True
+pipeline:discretized continuous variable,f1,0.0,0.0,True
+pipeline:discretized continuous variable,AP,0.03232921113568677,0.03232921113568677,True
+pipeline:discretized continuous variable,ROC_AUC,0.6448157669237361,0.6448157669237361,True
+pipeline:dual axis,support,12,12,True
+pipeline:dual axis,predicted_support,0,0,True
+pipeline:dual axis,precision,0.0,0.0,True
+pipeline:dual axis,recall,0.0,0.0,True
+pipeline:dual axis,f1,0.0,0.0,True
+pipeline:dual axis,AP,0.04755946519815948,0.04755946519815948,True
+pipeline:dual axis,ROC_AUC,0.35161009573542207,0.35161009573542207,True
+pipeline:inappropriate axis range,support,4,4,True
+pipeline:inappropriate axis range,predicted_support,0,0,True
+pipeline:inappropriate axis range,precision,0.0,0.0,True
+pipeline:inappropriate axis range,recall,0.0,0.0,True
+pipeline:inappropriate axis range,f1,0.0,0.0,True
+pipeline:inappropriate axis range,AP,0.02978856586451523,0.02978856586451523,True
+pipeline:inappropriate axis range,ROC_AUC,0.5358056265984654,0.5358056265984654,True
+pipeline:inappropriate item order,support,6,6,True
+pipeline:inappropriate item order,predicted_support,0,0,True
+pipeline:inappropriate item order,precision,0.0,0.0,True
+pipeline:inappropriate item order,recall,0.0,0.0,True
+pipeline:inappropriate item order,f1,0.0,0.0,True
+pipeline:inappropriate item order,AP,0.017546608863403354,0.017546608863403354,True
+pipeline:inappropriate item order,ROC_AUC,0.5209940017137962,0.5209940017137962,True
+pipeline:inappropriate use of line chart,support,7,7,True
+pipeline:inappropriate use of line chart,predicted_support,0,0,True
+pipeline:inappropriate use of line chart,precision,0.0,0.0,True
+pipeline:inappropriate use of line chart,recall,0.0,0.0,True
+pipeline:inappropriate use of line chart,f1,0.0,0.0,True
+pipeline:inappropriate use of line chart,AP,0.046632851452817405,0.046632851452817405,True
+pipeline:inappropriate use of line chart,ROC_AUC,0.4617083946980854,0.4617083946980854,True
+pipeline:inappropriate use of pie chart,support,25,25,True
+pipeline:inappropriate use of pie chart,predicted_support,0,0,True
+pipeline:inappropriate use of pie chart,precision,0.0,0.0,True
+pipeline:inappropriate use of pie chart,recall,0.0,0.0,True
+pipeline:inappropriate use of pie chart,f1,0.0,0.0,True
+pipeline:inappropriate use of pie chart,AP,0.21068284143464025,0.21068284143464025,True
+pipeline:inappropriate use of pie chart,ROC_AUC,0.8077837837837837,0.8077837837837837,True
+pipeline:inconsistent binning size,support,11,11,True
+pipeline:inconsistent binning size,predicted_support,0,0,True
+pipeline:inconsistent binning size,precision,0.0,0.0,True
+pipeline:inconsistent binning size,recall,0.0,0.0,True
+pipeline:inconsistent binning size,f1,0.0,0.0,True
+pipeline:inconsistent binning size,AP,0.04601764520029855,0.04601764520029855,True
+pipeline:inconsistent binning size,ROC_AUC,0.6015625,0.6015625,True
+pipeline:inconsistent tick intervals,support,20,20,True
+pipeline:inconsistent tick intervals,predicted_support,0,0,True
+pipeline:inconsistent tick intervals,precision,0.0,0.0,True
+pipeline:inconsistent tick intervals,recall,0.0,0.0,True
+pipeline:inconsistent tick intervals,f1,0.0,0.0,True
+pipeline:inconsistent tick intervals,AP,0.06477909902550825,0.06477909902550825,True
+pipeline:inconsistent tick intervals,ROC_AUC,0.5445333333333333,0.5445333333333333,True
+pipeline:inverted axis,support,5,5,True
+pipeline:inverted axis,predicted_support,0,0,True
+pipeline:inverted axis,precision,0.0,0.0,True
+pipeline:inverted axis,recall,0.0,0.0,True
+pipeline:inverted axis,f1,0.0,0.0,True
+pipeline:inverted axis,AP,0.07282824955641992,0.07282824955641992,True
+pipeline:inverted axis,ROC_AUC,0.6328205128205129,0.6328205128205129,True
+pipeline:misrepresentation,support,128,128,True
+pipeline:misrepresentation,predicted_support,169,169,True
+pipeline:misrepresentation,precision,0.5621301775147929,0.5621301775147929,True
+pipeline:misrepresentation,recall,0.7421875,0.7421875,True
+pipeline:misrepresentation,f1,0.6397306397306397,0.6397306397306397,True
+pipeline:misrepresentation,AP,0.6262385544932162,0.6262385544932162,True
+pipeline:misrepresentation,ROC_AUC,0.8036048689138577,0.8036048689138577,True
+pipeline:truncated axis,support,34,34,True
+pipeline:truncated axis,predicted_support,0,0,True
+pipeline:truncated axis,precision,0.0,0.0,True
+pipeline:truncated axis,recall,0.0,0.0,True
+pipeline:truncated axis,f1,0.0,0.0,True
+pipeline:truncated axis,AP,0.10909517712320377,0.10909517712320377,True
+pipeline:truncated axis,ROC_AUC,0.5378849600782141,0.5378849600782141,True
+conditional,hit1_numerator,134,134,True
+conditional,hit1_denominator,266,266,True
+conditional,hit1_rate,0.5037593984962406,0.5037593984962406,True
+conditional,hit2_any_two_labels_numerator,30,30,True
+conditional,hit2_any_two_labels_denominator,41,41,True
+conditional,hit2_any_two_labels_rate,0.7317073170731707,0.7317073170731707,True
+conditional,both_at2_two_labels_numerator,14,14,True
+conditional,both_at2_two_labels_denominator,41,41,True
+conditional,both_at2_two_labels_rate,0.34146341463414637,0.34146341463414637,True
+conditional,recall_at2_two_labels_numerator,44,44,True
+conditional,recall_at2_two_labels_denominator,82,82,True
+conditional,recall_at2_two_labels_rate,0.5365853658536586,0.5365853658536586,True
+pipeline,hit1_numerator,125,125,True
+pipeline,hit1_denominator,266,266,True
+pipeline,hit1_rate,0.4699248120300752,0.4699248120300752,True
+pipeline,hit2_any_two_labels_numerator,26,26,True
+pipeline,hit2_any_two_labels_denominator,41,41,True
+pipeline,hit2_any_two_labels_rate,0.6341463414634146,0.6341463414634146,True
+pipeline,both_at2_two_labels_numerator,12,12,True
+pipeline,both_at2_two_labels_denominator,41,41,True
+pipeline,both_at2_two_labels_rate,0.2926829268292683,0.2926829268292683,True
+pipeline,recall_at2_two_labels_numerator,38,38,True
+pipeline,recall_at2_two_labels_denominator,82,82,True
+pipeline,recall_at2_two_labels_rate,0.4634146341463415,0.4634146341463415,True

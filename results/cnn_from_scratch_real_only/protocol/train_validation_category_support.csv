@@ -1,0 +1,13 @@
+category,train_support,validation_support
+3d,241,53
+discretized continuous variable,33,6
+dual axis,51,12
+inappropriate axis range,19,4
+inappropriate item order,26,6
+inappropriate use of line chart,32,7
+inappropriate use of pie chart,106,25
+inconsistent binning size,48,11
+inconsistent tick intervals,87,20
+inverted axis,21,5
+misrepresentation,563,128
+truncated axis,148,34

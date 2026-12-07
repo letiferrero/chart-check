@@ -1,0 +1,22 @@
+{
+  "experiment": "cnn_from_scratch_real_only",
+  "started_at_utc": "2026-12-07T11:27:02.551371+00:00",
+  "manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+  "config_sha256": "27608f87f558844e65105b1ecca24d39259f5915eece3740edac45719b59fbc0",
+  "initial_weights_sha256": "ab42ff5235f6d8ec8d9fe91ea7158646dc716e2682b44b05757fe71e16e55f54",
+  "initial_optimizer_sha256": "aab203734e2c667e979fa659280367f7c15b636ddad7e424f8dbcd906d020afb",
+  "initial_epoch": 0,
+  "maximum_epochs": 50,
+  "patience": 20,
+  "batch_size": 32,
+  "learning_rate": 0.001,
+  "threshold": 0.5,
+  "training_images": 1708,
+  "validation_images": 395,
+  "synthetic_training_images": 0,
+  "steps_per_epoch": 54,
+  "maximum_optimizer_updates": 2700,
+  "test_images_decoded": false,
+  "test_used_for_selection": false,
+  "status": "TRAINING_STARTED"
+}
