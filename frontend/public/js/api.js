@@ -30,6 +30,7 @@ function parseResponse(body) {
     scores: body.issue_scores.map(parseScore),
     warnings: body.warnings.map(parseWarning),   // the API already chose and sorted them
     disclaimer: body.disclaimer,
+    conditionalCategories: body.category_score_type === "conditional_on_misleading",
     ...parseBinary(body),
   };
 }

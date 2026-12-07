@@ -53,7 +53,7 @@ def test_threshold_uses_unrounded_category_score():
     model.version = "siglip"
     model.predict = lambda image: (0.8, [0.49999] + [0.1] * 11)
     result = model.response(Image.new("RGB", (16, 16)))
-    assert result["issue_scores"][0]["score"] == 0.5
+    assert result["issue_scores"][0]["score"] == 0.49999
     assert result["warnings"] == []
 
 
@@ -77,3 +77,33 @@ def test_http_keeps_both_siglip_outputs(monkeypatch):
     assert body["is_misleading"] is True
     assert len(body["top_categories"]) == 2
     assert len(body["issue_scores"]) == 12
+
+
+def test_response_keeps_extreme_scores_without_rounding_or_clipping():
+    model = object.__new__(SiglipChartModel)
+    model.version = "siglip"
+    model.predict = lambda image: (0.9999840259552002, [0.9999989271] + [0.0000000629] * 11)
+    result = model.response(Image.new("RGB", (16, 16)))
+    assert result["issue_scores"][0]["score"] == 0.9999989271
+    assert result["issue_scores"][1]["score"] == 0.0000000629
+    assert result["category_score_type"] == "conditional_on_misleading"
+
+
+def test_multiple_categories_are_all_reported_not_just_top_one():
+    model = object.__new__(SiglipChartModel)
+    model.version = "siglip"
+    model.predict = lambda image: (0.9, [0.1] * 10 + [0.8, 0.6])
+    result = model.response(Image.new("RGB", (16, 16)))
+    assert [r["category"] for r in result["warnings"]] == ["misrepresentation", "truncated axis"]
+    assert [r["score"] for r in result["warnings"]] == [0.8, 0.6]
+
+
+def test_positive_binary_does_not_invent_an_above_threshold_category():
+    model = object.__new__(SiglipChartModel)
+    model.version = "siglip"
+    model.predict = lambda image: (0.9, [0.2] * 12)
+    result = model.response(Image.new("RGB", (16, 16)))
+    assert result["is_misleading"] is True
+    assert result["warnings"] == []
+    assert len(result["top_categories"]) == 2
+    assert all(r["score"] < 0.5 for r in result["top_categories"])

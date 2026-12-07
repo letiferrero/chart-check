@@ -42,12 +42,6 @@ function showFileError(message) {
   if (message) box.scrollIntoView({ block: "nearest" });
 }
 
-// Scores are shown between 0.01 and 0.99: the model can never be sure that a
-// chart is (or is not) misleading, so 0.00 and 1.00 would claim too much.
-function formatScore(score) {
-  return Math.min(Math.max(score, 0.01), 0.99).toFixed(2);
-}
-
 function formatSize(bytes) {
   if (bytes < 1000) return `${bytes} B`;
   if (bytes < 1000000) return `${Math.round(bytes / 1000)} KB`;
@@ -177,12 +171,27 @@ async function analyze() {
   }
 }
 
-function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, binaryScore, topCategories }) {
+function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, binaryScore, topCategories, conditionalCategories = false }) {
+  // Defend the presentation even if an older API includes ungated warnings.
+  if (isMisleading === false) warnings = [];
   const count = warnings.length;
   const flagged = warnings.map((warning) => warning.category);
 
   get("sample-tag").hidden = !isMock;
-  showBinaryDecision(isMisleading, binaryScore, topCategories);
+  showBinaryDecision(isMisleading, binaryScore, count === 0 ? topCategories : []);
+  const inactive = isMisleading === false;
+  get("category-scores-panel").hidden = inactive;
+  get("inactive-category-scores").hidden = !inactive;
+  get("inactive-category-scores").open = false;
+  get("inactive-score-list").replaceChildren(
+    ...(inactive ? scores.map((item) => createScoreRow(item, false)) : [])
+  );
+  get("category-score-explanation").textContent = conditionalCategories
+    ? "Category scores describe possible issues assuming a misleading chart. They are not calibrated probabilities and do not override the overall decision. Multiple categories can be flagged."
+    : "Each category score is independent. Multiple categories can be flagged; scores do not add up to 1 and are not calibrated probabilities.";
+  get("inactive-score-explanation").textContent = conditionalCategories
+    ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
+    : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
   get("issues").replaceChildren(...warnings.map(createWarning));
   get("all-scores").replaceChildren(
     ...scores.map((item) => createScoreRow(item, flagged.includes(item.category)))
@@ -197,7 +206,13 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
       ? (count === 0
         ? "The model flagged the chart as a whole, but no single category reached its threshold."
         : `The model flagged the chart as a whole, with ${count === 1 ? "1 category warning" : `${count} category warnings`}.`)
-      : "The model did not flag the chart. This does not prove that the chart is correct or free of design issues.";
+      : "The model did not flag the chart, so no issue category is assigned. This does not prove that the chart is correct or free of design issues.";
+    if (isMisleading && count > 0) {
+      const names = warnings.map((item) => item.category.name);
+      get("results-summary").textContent = count === 1
+        ? `Potential issue: ${names[0]}.`
+        : `Potential issue: ${names[0]}. Also possible: ${names.slice(1).join(", ")}.`;
+    }
   } else if (count === 0) {
     get("results-title").textContent = "No issues flagged";
     get("results-summary").textContent =
@@ -214,15 +229,25 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
 function showBinaryDecision(isMisleading, binaryScore, topCategories) {
   const hasBinary = isMisleading !== null;
   get("verdict").hidden = !hasBinary;
-  get("top-categories").hidden = !hasBinary || topCategories.length === 0;
+  get("top-categories").hidden = !hasBinary || !isMisleading || topCategories.length === 0;
   if (!hasBinary) return;
 
   get("verdict").className = isMisleading ? "verdict positive" : "verdict negative";
   get("verdict-label").textContent = isMisleading ? "Misleading" : "Not misleading";
-  get("verdict-score").textContent = formatScore(binaryScore);
+  get("verdict-score").textContent = formatModelScore(binaryScore);
+  get("verdict-score").title = `Raw model score: ${binaryScore}`;
   get("top-category-list").replaceChildren(
     ...topCategories.map((item) => createScoreRow(item, false))
   );
+}
+
+// Do not display near-extreme scores as exact certainty through rounding.
+// This formats only the text; API values and thresholds are unchanged.
+function formatModelScore(score) {
+  if (score >= 0.9995) return ">0.999";
+  if (score <= 0.0005) return "<0.001";
+  if (score >= 0.4995 && score < 0.5) return "<0.500";
+  return score.toFixed(3);
 }
 
 // One line in the list of all scores.
@@ -231,7 +256,8 @@ function createScoreRow({ category, score }, isFlagged) {
   const name = document.createElement("span");
   const value = document.createElement("span");
   name.textContent = isFlagged ? `${category.name} (flagged)` : category.name;
-  value.textContent = formatScore(score);
+  value.textContent = formatModelScore(score);
+  value.title = `Raw model score: ${score}`;
   row.className = isFlagged ? "flagged" : "";
   row.append(name, value);
   return row;
@@ -251,7 +277,8 @@ function createWarning({ category, score, explanation: explanationText }) {
   head.className = "issue-head";
   name.textContent = category.name;
   scoreBox.className = "score";
-  scoreValue.textContent = formatScore(score);
+  scoreValue.textContent = formatModelScore(score);
+  scoreValue.title = `Raw model score: ${score}`;
   scoreBox.append("Model score", scoreValue);
   head.append(createDrawing(category), name, scoreBox);
 
