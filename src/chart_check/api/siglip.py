@@ -109,24 +109,10 @@ class SiglipChartModel:
 
     def response(self, image, hidden=None):
         """API response; hidden = prefix() tokens already computed (by the chart gate)."""
-        from chart_check.api.predictor import EXPLANATIONS, build_response
+        from chart_check.api.predictor import build_conditional_response
 
         if hidden is None:
             binary_score, scores = self.predict(image)
         else:
             binary_score, scores = self.predict_from_prefix(hidden)
-        result = build_response(scores, self.version)
-        positive = binary_score >= 0.5
-        result.update(binary_score=binary_score, is_misleading=positive,
-                      category_score_type="conditional_on_misleading")
-        ranked = sorted(range(12), key=lambda index: scores[index], reverse=True)
-        result["top_categories"] = (
-            [result["issue_scores"][index] for index in ranked[:2]] if positive else []
-        )
-        # Apply the threshold before display rounding, as in evaluation.
-        result["warnings"] = [
-            {**result["issue_scores"][index],
-             "explanation": EXPLANATIONS[ISSUE_LABELS[index]]}
-            for index in ranked if positive and scores[index] >= 0.5
-        ]
-        return result
+        return build_conditional_response(binary_score, scores, self.version)

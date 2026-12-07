@@ -13,6 +13,7 @@ from PIL import Image, UnidentifiedImageError
 from chart_check.api.gate import GATE_DISCLAIMER, NOT_A_CHART_MESSAGE, get_gate
 from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
+    LocalModels,
     ModelStore,
     ModelStoreError,
     RemoteModel,
@@ -47,8 +48,8 @@ def get_default_source():
 
     1. MODEL_PATH, when not empty: a gs://bucket/.../file address or an
        https:// link (kept up to date), or a local .keras or .pt file.
-    2. DEFAULT_MODEL: a name from GET /models. If the bucket cannot be read,
-       the mock is used meanwhile.
+    2. DEFAULT_MODEL: a name from GET /models, from LOCAL_MODELS_DIR or the
+       bucket. If the bucket cannot be read, the mock is used meanwhile.
     3. Without MODEL_PATH at all, the default file in models/ if it exists.
     Otherwise (e.g. MODEL_PATH set to nothing), the mock.
     """
@@ -59,6 +60,9 @@ def get_default_source():
         return _fixed(load_model(path))
 
     name = os.environ.get("DEFAULT_MODEL")
+    local = get_local_models()
+    if name and local is not None and name in local.names():
+        return partial(local.get, name)
     store = get_store()
     if name and store is not None:
         return partial(_model_from_store, store, name)
@@ -92,6 +96,13 @@ def get_store():
         return None
     cache_dir = os.environ.get("MODELS_CACHE_DIR") or DEFAULT_CACHE_DIR
     return ModelStore(uri, cache_dir=cache_dir)
+
+
+@lru_cache(maxsize=1)
+def get_local_models():
+    """Return the models of the folder in LOCAL_MODELS_DIR, or None without it."""
+    folder = os.environ.get("LOCAL_MODELS_DIR")
+    return LocalModels(folder) if folder else None
 
 
 # The images the chart detector scores below this are not considered charts.
@@ -203,12 +214,13 @@ def health():
 async def list_models():
     """The models that /predict accepts in its "model" parameter."""
     store = get_store()
+    local = get_local_models()
     # May check the bucket or the link again: in a thread, like /predict.
     default = await run_in_threadpool(get_model)
-    names = []
+    names = list(local.names()) if local is not None else []
     if store is not None:
         try:
-            names = list(await run_in_threadpool(store.names))
+            names += [name for name in await run_in_threadpool(store.names) if name not in names]
         except ModelStoreError as error:
             print(f"Chart Check API: {error}", flush=True)
             raise HTTPException(status_code=503, detail="The model bucket cannot be read.")
@@ -223,7 +235,10 @@ async def choose_model(name):
     if not name:
         return await run_in_threadpool(get_model)
 
+    local = get_local_models()
     store = get_store()
+    if local is not None and name in local.names():
+        store = local  # a model of this computer comes before the bucket
     if store is None:
         raise HTTPException(status_code=404, detail="No model bucket is configured.")
     try:
