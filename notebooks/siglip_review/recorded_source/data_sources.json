@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "misviz_synth.json": {
+      "url": "https://raw.githubusercontent.com/UKPLab/acl2026-misviz/main/data/misviz_synth/misviz_synth.json",
+      "bytes": 38484041,
+      "sha256": "9c3ed5c954bb1fca489c65a74cadaaa3fe14135a315f98fa858c347222805fff"
+    }
+  },
+  "synthetic_parts": [
+    {
+      "name": "data.7z.001",
+      "bytes": 1048576000,
+      "md5": "6daba70f9cb4532faea2c6646bc2efeb",
+      "url": "https://tudatalib.ulb.tu-darmstadt.de/server/api/core/bitstreams/00590ca3-9680-4790-a877-3523eaf3d65d/content"
+    },
+    {
+      "name": "data.7z.002",
+      "bytes": 1048576000,
+      "md5": "4dcae8c4286d8e267ec73c85b3e4b470",
+      "url": "https://tudatalib.ulb.tu-darmstadt.de/server/api/core/bitstreams/9a29f057-02db-454c-a773-986cba3a7957/content"
+    },
+    {
+      "name": "data.7z.003",
+      "bytes": 1048576000,
+      "md5": "b01bb888eda7d13765ff9dc6f93c5230",
+      "url": "https://tudatalib.ulb.tu-darmstadt.de/server/api/core/bitstreams/5f6474f8-ba11-44a4-b1a5-4e4d6b9efea6/content"
+    },
+    {
+      "name": "data.7z.004",
+      "bytes": 1048576000,
+      "md5": "24a5b026eaad457939305dd193cfce4e",
+      "url": "https://tudatalib.ulb.tu-darmstadt.de/server/api/core/bitstreams/c3551979-d077-48c6-8d99-e2a38c40776d/content"
+    },
+    {
+      "name": "data.7z.005",
+      "bytes": 1048576000,
+      "md5": "bcc88b463fdc064a624c3744943e2bfc",
+      "url": "https://tudatalib.ulb.tu-darmstadt.de/server/api/core/bitstreams/19bcb35e-8965-4f51-b801-b821e85799e2/content"
+    },
+    {
+      "name": "data.7z.006",
+      "bytes": 54590630,
+      "md5": "79fade3e268c82c4623b44ce77a17c93",
+      "url": "https://tudatalib.ulb.tu-darmstadt.de/server/api/core/bitstreams/3fd25fb1-c28e-42c0-b66c-8e7743b88e0d/content"
+    }
+  ]
+}

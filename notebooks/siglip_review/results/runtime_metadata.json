@@ -1,0 +1,96 @@
+{
+  "model_id": "google/siglip-base-patch16-384",
+  "revision": "41aec1c83b32e0a6fca20ad88ba058aa5b5ea394",
+  "vision_encoder_parameters": 93176064,
+  "task_head_parameters": 9997,
+  "tail_parameters": 21274381,
+  "full_image_classifier_parameters": 93186061,
+  "checkpoint_parameters": {
+    "real_only_20261203/head_warmup": {
+      "epoch": 22,
+      "sha256": "6d9e5ac11cce4bd664bd3f1dfb89543d48d68da103a4d936d56eff9063cd69cc",
+      "state_elements": 9997,
+      "state_keys": 2
+    },
+    "real_only_20261203/finetuned_last_two": {
+      "epoch": 6,
+      "sha256": "fbbd9e4eaa800b4d0d75ed1ed26e85820cac33623655b531a10a06fbd37c1430",
+      "state_elements": 21274381,
+      "state_keys": 47
+    },
+    "sequential_10k_real_20261203/synthetic_adaptation": {
+      "epoch": 5,
+      "sha256": "51202afbf48f8dc792cae5d78c9ce39c81f66e95e58cd975bf80a593b08a7e4c",
+      "state_elements": 21274381,
+      "state_keys": 47
+    },
+    "sequential_10k_real_20261203/real_adaptation": {
+      "epoch": 17,
+      "sha256": "c36f896ce255a762dc563f835f213c48c4fb821d4a39942a6861d63512277b70",
+      "state_elements": 21274381,
+      "state_keys": 47
+    }
+  },
+  "real_cache_metadata": {
+    "train": {
+      "fingerprint": "b1d24a249da46aa87ca36c8abdb20226aaafa448882139c13b9d7690fe347cf7",
+      "shape": [
+        1708,
+        576,
+        768
+      ],
+      "prefix_blocks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "validation": {
+      "fingerprint": "ae79448093f0e2daa9ca29b1be2bacab8dc0882c279de60038f99c954f468779",
+      "shape": [
+        395,
+        576,
+        768
+      ],
+      "prefix_blocks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    }
+  },
+  "synthetic_cache_metadata": {
+    "train": {
+      "fingerprint": "0abcca61e0bc7f85360aa828d0646c8ed83069d22bc1f1043f90caf8edbfc338",
+      "shape": [
+        10000,
+        576,
+        768
+      ],
+      "prefix_blocks": 10
+    },
+    "validation": {
+      "fingerprint": "2433f5d4f4c8ac7808614584d94bc2e28a67000d883db36179a94042e4f8e363",
+      "shape": [
+        1858,
+        576,
+        768
+      ],
+      "prefix_blocks": 10
+    }
+  }
+}

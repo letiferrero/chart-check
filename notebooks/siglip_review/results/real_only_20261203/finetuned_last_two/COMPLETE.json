@@ -1,0 +1,6 @@
+{
+  "epochs_completed": 26,
+  "best_binary_macro_f1": 0.8792508257469002,
+  "best_category_macro_f1": 0.41952647075705957,
+  "test_evaluated": false
+}

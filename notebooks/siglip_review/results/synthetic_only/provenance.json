@@ -1,0 +1,27 @@
+{
+  "identity": {
+    "checkpoint_sha256": "51202afbf48f8dc792cae5d78c9ce39c81f66e95e58cd975bf80a593b08a7e4c",
+    "config_sha256": "a93e68fa7b4037f9bf4f8cbe13bdd369d11e8527fad69e76d5996f5cc2b3ad64",
+    "real_split_sha256": "b05e23f8622f5350b5986bcf317a88ab764efddd084efa27290fdc7a4936b4fb",
+    "synthetic_manifest_sha256": "89d9310cf540f18fc3bb9f69b2076c08e7e50846816a54e58e4ca894cc7d3bcf",
+    "test_ids_sha256": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301"
+  },
+  "checkpoint_epoch": 5,
+  "checkpoint_selection": "best binary macro-F1 on synthetic validation only",
+  "synthetic_training_images": 10000,
+  "synthetic_validation_images": 1858,
+  "real_training_images": 0,
+  "real_validation_used_for_selection": false,
+  "test_images": 500,
+  "threshold": 0.5,
+  "preprocessing": "white alpha composite; official pinned SigLIP processor",
+  "prefix_quantization": "float16 then float32",
+  "source_sha256": "555c04ac25bc897d222f3a1b09e4b2d44a4ce618ae5cb63a80a475799fbc1993",
+  "evaluated_at_unix": 1796644043.5332656,
+  "seconds": 54.99861550331116,
+  "caveats": [
+    "Evaluation added after other experiments; this test is a fixed held-out comparison set, not globally untouched.",
+    "No checkpoint or threshold was selected on these test results.",
+    "Real-only B uses category weights; B versus C is not a pure initialization ablation."
+  ]
+}

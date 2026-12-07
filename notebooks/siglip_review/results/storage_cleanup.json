@@ -1,0 +1,16 @@
+{
+  "retired_experiment": "larger synthetic training baseline (46,164 synthetic train images)",
+  "drive_folders_permanently_deleted": [
+    "frozen",
+    "finetuned",
+    "features",
+    "cache_metadata",
+    "final_test",
+    "report"
+  ],
+  "archive": "gs://valiant-pager-511409-p2-siglip-checkpoints/retired/retired_siglip_larger_synthetic_20261207.tgz",
+  "archive_sha256": "1ac148210726acad5fac0acffb3a2c02bd42407a6de2aec116a92ab6451343bd",
+  "archive_verified": true,
+  "shared_raw_data_deleted": false,
+  "final_checkpoints_preserved": true
+}
