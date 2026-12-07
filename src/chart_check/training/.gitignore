@@ -1,0 +1,4 @@
+# The project's .gitignore ignores every folder named data/ or models/
+# (datasets, weights). Here they are Python packages of the training code.
+!data/
+!models/

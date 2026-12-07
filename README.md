@@ -371,6 +371,43 @@ share the frozen prefix, so the gate adds about a sixth of a SigLIP pass.
 
 Details, licences, the threshold rule and limitations: `docs/gate.md`.
 
+## Training on Workbench
+
+`src/chart_check/training` is a PyTorch training package for the Arrow
+chart data: CNN, EfficientNet-B0, SigLIP base and SigLIP so400m; real,
+synthetic, synthetic-then-real and mixed recipes; every split (tracks,
+learning curve, the team's split); resumable runs, paired comparisons
+and exports the API loads. Full guide: [docs/training.md](docs/training.md).
+
+On a Vertex AI Workbench GPU VM:
+
+```bash
+bash scripts/workbench/setup_env.sh      # CUDA PyTorch for this GPU (no TensorFlow)
+source .venv/bin/activate
+bash scripts/workbench/sync_data.sh      # Arrow data from the bucket to data/arrow
+python -m chart_check.training train --model efficientnet_b0 --split track2 --recipe real --smoke
+python -m chart_check.training train --model siglip_base --split track2 --recipe real --seed 42
+bash scripts/workbench/run_grid.sh start setups --models efficientnet_b0 siglip_base
+python -m chart_check.training compare
+```
+
+Results go to `runs/<run_name>/` (kept out of Git by a `.gitignore`
+inside `runs/`). `notebooks/05_training_workbench.ipynb` runs the same
+commands; `notebooks/06_training_demo.ipynb` walks through one experiment
+with the Python API (data, leak check, training, curves, metrics, scoring
+your own charts, export). `notebooks/07_run_on_workbench.ipynb` needs no
+setup at all: upload that one file to any Workbench VM and *Run All* (it
+clones this branch, builds its own environment, trains, shows the results).
+Locally, `uv sync --group train --group analysis` and
+`uv run pytest -q tests/test_training_*.py` run the tests on a CPU.
+
+Two data facts for the team's protocol: `real/validation/34`
+(misviz 231) is in the Arrow data and is dropped from validation as in
+the team's runs; misviz 1335 (validation) and four test charts are not in
+the Arrow data. Versioned EfficientNet exports record their white-square padding, which
+the API reproduces. Historical weights keep their existing preprocessing;
+incompatible SigLIP exports are refused (see docs/training.md).
+
 ## Repository conventions
 
 - Write code, comments and documentation in English.

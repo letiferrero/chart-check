@@ -5,10 +5,19 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from chart_check.preprocessing import ISSUE_LABELS, prepare_image
+from chart_check.preprocessing import (
+    ISSUE_LABELS,
+    SQUARE_PADDING,
+    pad_to_square,
+    prepare_image,
+)
 
 # Provisional threshold from the API contract, the same for every category.
 THRESHOLD = 0.5
+
+# EfficientNet-B0 files written by chart_check.training: the weights plus
+# how the training charts were prepared (padded to white squares).
+EFFICIENTNET_FORMAT = "chart-check-efficientnet-dual-v2"
 
 # Texts from section 7 of docs/api_contract.md.
 EXPLANATIONS = {
@@ -113,12 +122,35 @@ class ChartModel:
         return build_dual_response(binary, scores, self.version)
 
 
+def check_efficientnet_metadata(payload, size):
+    """Refuse a training-package file this class cannot serve as it was trained."""
+    expected = {
+        "format": EFFICIENTNET_FORMAT,
+        "preprocessing": SQUARE_PADDING,
+        "image_size": size,
+        "category_order": list(ISSUE_LABELS),
+    }
+    for key, value in expected.items():
+        if payload.get(key) != value:
+            raise ValueError(
+                f"Unsupported PyTorch model file: {key} is {payload.get(key)!r}, "
+                f"expected {value!r}"
+            )
+
+
 class TorchChartModel:
-    """A PyTorch EfficientNet-B0 with two heads, saved as a state_dict (.pt).
+    """A PyTorch EfficientNet-B0 with two heads (.pt).
 
     head_binary says whether the chart is misleading at all; head_issues
     gives the 12 categories in the order of ISSUE_LABELS. The API reports
     both, separately.
+
+    Two kinds of file:
+    - a bare state_dict (the historical models): uploads are stretched to
+      224x224, as those models were trained;
+    - a chart-check-efficientnet-dual-v2 file (chart_check.training export):
+      it records that its training charts were padded to white squares,
+      so uploads are padded the same way before the resize.
     """
 
     SIZE = (224, 224)
@@ -149,17 +181,30 @@ class TorchChartModel:
         self.model = DualHead()
         # weights_only refuses files that would run arbitrary code when loaded.
         # strict fails if the file does not have exactly this architecture.
-        state = torch.load(path, map_location="cpu", weights_only=True)
-        # Some checkpoints keep the weights under one of these keys.
-        state = state.get("model_state_dict", state.get("state_dict", state))
+        saved = torch.load(path, map_location="cpu", weights_only=True)
+        if "format" in saved:
+            # A training-package file: it says how its charts were prepared.
+            check_efficientnet_metadata(saved, self.SIZE[0])
+            state = saved["weights"]
+            self.pad_to_square = True
+        else:
+            # Some checkpoints keep the weights under one of these keys.
+            state = saved.get("model_state_dict", saved.get("state_dict", saved))
+            self.pad_to_square = False
         self.model.load_state_dict(state, strict=True)
         self.model.eval()
 
     def prepare(self, image):
-        """Same preparation as in training: white background, stretched to 224x224."""
+        """Same preparation as in training: white background, then 224x224.
+
+        Padded to a white square first when the file says its training
+        charts were (chart_check.training exports); stretched otherwise.
+        """
         rgba = image.convert("RGBA")
         background = Image.new("RGBA", rgba.size, "white")
         rgb = Image.alpha_composite(background, rgba).convert("RGB")
+        if self.pad_to_square:
+            rgb = pad_to_square(rgb)
         resized = rgb.resize(self.SIZE, Image.Resampling.BILINEAR)
         array = (np.asarray(resized, dtype=np.float32) / 255.0 - self.MEAN) / self.STD
         return array.transpose(2, 0, 1)  # channels first
