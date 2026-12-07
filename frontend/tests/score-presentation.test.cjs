@@ -74,6 +74,25 @@ test('legacy model still displays independent category warnings',()=>{
   assert.equal(p.elements.get('issues').children.length,1);
   assert.equal(p.elements.get('category-scores-panel').hidden,false);
 });
+test('independent dual-head model shows both outputs when they disagree',()=>{
+  // EfficientNet: binary 0.1 (not misleading), categories still flagged by their own head.
+  const p=page();
+  const raw={model_version:'efficientnet_b0_keras_synth10k_to_real',is_mock:false,disclaimer:'Experimental',
+    issue_scores:p.categories.map(category=>({category:category.id,score:.2})),
+    warnings:[{category:p.categories[10].id,score:.9,explanation:'A'},{category:p.categories[11].id,score:.8,explanation:'B'}],
+    binary_score:.1,is_misleading:false};
+  const parsed=p.scope.parseResponse(raw);
+  assert.equal(parsed.conditionalCategories,false);
+  assert.equal(parsed.isMisleading,false);
+  assert.equal(parsed.binaryScore,.1);
+  p.scope.showResults(parsed);
+  assert.equal(p.elements.get('verdict').hidden,false);
+  assert.equal(p.elements.get('verdict-label').textContent,'Not misleading');
+  assert.equal(p.elements.get('issues').children.length,2);
+  assert.equal(p.elements.get('category-scores-panel').hidden,false);
+  assert.equal(p.elements.get('inactive-category-scores').hidden,true);
+  assert.match(p.elements.get('results-summary').textContent,/not misleading.*flagged 2 categories.*independent and can disagree/);
+});
 test('API parser preserves full numeric precision and conditional metadata',()=>{
   const p=page();
   const raw={model_version:'siglip',is_mock:false,disclaimer:'Experimental',

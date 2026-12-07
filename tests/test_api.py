@@ -731,6 +731,95 @@ def test_keras_model_with_binary_and_issues_heads(tmp_path):
     assert all(0.0 <= score <= 1.0 for score in scores)
 
 
+@pytest.mark.parametrize(
+    ("binary", "issues", "is_misleading", "warnings"),
+    [
+        (0.1, 0.9, False, 12),  # disagreement: negative binary, every category high
+        (0.9, 0.1, True, 0),    # disagreement: positive binary, no category
+        (0.9, 0.9, True, 12),   # agreement
+    ],
+)
+def test_dual_head_response_keeps_both_outputs_separate(binary, issues, is_misleading, warnings):
+    from chart_check.api.predictor import build_dual_response
+
+    result = build_dual_response(binary, [issues] * 12, "efficientnet_b0_keras_synth10k_to_real")
+
+    assert result["binary_score"] == binary
+    assert result["is_misleading"] is is_misleading
+    # The category head is reported as it is: never zeroed or rescaled.
+    assert [item["score"] for item in result["issue_scores"]] == [issues] * 12
+    assert len(result["warnings"]) == warnings
+    # Not SigLIP's conditional categories.
+    assert result.get("category_score_type") is None
+    PredictionResponse(**result)
+
+
+def _logit(probability):
+    import math
+
+    return math.log(probability / (1 - probability))
+
+
+def test_keras_two_head_model_reports_its_binary_decision(tmp_path):
+    keras = pytest.importorskip("keras")
+    import numpy as np
+
+    from chart_check.api.predictor import load_model, predict_response
+
+    # Zero weights: the heads always give sigmoid(bias), here 0.1 and 0.9.
+    image = keras.Input((224, 224, 3), name="image")
+    pooled = keras.layers.GlobalAveragePooling2D()(image)
+    binary = keras.layers.Dense(1, activation="sigmoid", name="binary")(pooled)
+    issues = keras.layers.Dense(len(ISSUE_LABELS), activation="sigmoid", name="issues")(pooled)
+    model = keras.Model(image, [binary, issues])
+    model.get_layer("binary").set_weights([np.zeros((3, 1)), np.full(1, _logit(0.1))])
+    model.get_layer("issues").set_weights([np.zeros((3, 12)), np.full(12, _logit(0.9))])
+    path = tmp_path / "two_heads.keras"
+    model.save(path)
+
+    result = predict_response(load_model(path), Image.new("RGB", (300, 120), "white"))
+
+    assert result["binary_score"] == pytest.approx(0.1, abs=1e-5)
+    assert result["is_misleading"] is False
+    assert all(item["score"] == pytest.approx(0.9, abs=1e-5) for item in result["issue_scores"])
+    assert len(result["warnings"]) == 12
+    PredictionResponse(**result)
+
+
+def test_keras_single_head_model_has_no_binary_decision(tmp_path):
+    keras = pytest.importorskip("keras")
+    from chart_check.api.predictor import load_model, predict_response
+
+    image = keras.Input((224, 224, 3))
+    pooled = keras.layers.GlobalAveragePooling2D()(image)
+    issues = keras.layers.Dense(len(ISSUE_LABELS), activation="sigmoid")(pooled)
+    path = tmp_path / "one_head.keras"
+    keras.Model(image, issues).save(path)
+
+    result = predict_response(load_model(path), Image.new("RGB", (300, 120), "white"))
+    assert "binary_score" not in result and "is_misleading" not in result
+
+
+def test_pytorch_two_head_model_reports_its_binary_decision(tmp_path):
+    torch = pytest.importorskip("torch")
+    from chart_check.api.predictor import load_model, predict_response
+
+    state = _dual_head_state(torch)
+    for head, probability in [("head_binary", 0.1), ("head_issues", 0.9)]:
+        state[f"{head}.weight"].zero_()
+        state[f"{head}.bias"].fill_(_logit(probability))
+    path = tmp_path / "dual.pt"
+    torch.save(state, path)
+
+    result = predict_response(load_model(path), Image.new("RGB", (300, 120), "white"))
+
+    assert result["binary_score"] == pytest.approx(0.1, abs=1e-5)
+    assert result["is_misleading"] is False
+    assert all(item["score"] == pytest.approx(0.9, abs=1e-5) for item in result["issue_scores"])
+    assert len(result["warnings"]) == 12
+    PredictionResponse(**result)
+
+
 def test_keras_model_with_two_heads_but_no_issues_head_is_refused(tmp_path):
     keras = pytest.importorskip("keras")
     from chart_check.api.predictor import load_model

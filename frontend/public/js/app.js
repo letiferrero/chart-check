@@ -172,14 +172,17 @@ async function analyze() {
 }
 
 function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, binaryScore, topCategories, conditionalCategories = false }) {
-  // Defend the presentation even if an older API includes ungated warnings.
-  if (isMisleading === false) warnings = [];
+  // Conditional categories (SigLIP) only apply to a misleading chart: defend
+  // the presentation even if an older API includes ungated warnings.
+  // Independent heads (EfficientNet) keep their own warnings: both outputs are
+  // shown side by side, even when they disagree.
+  if (isMisleading === false && conditionalCategories) warnings = [];
   const count = warnings.length;
   const flagged = warnings.map((warning) => warning.category);
 
   get("sample-tag").hidden = !isMock;
   showBinaryDecision(isMisleading, binaryScore, count === 0 ? topCategories : []);
-  const inactive = isMisleading === false;
+  const inactive = isMisleading === false && conditionalCategories;
   get("category-scores-panel").hidden = inactive;
   get("inactive-category-scores").hidden = !inactive;
   get("inactive-category-scores").open = false;
@@ -206,7 +209,16 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
       ? (count === 0
         ? "The model flagged the chart as a whole, but no single category reached its threshold."
         : `The model flagged the chart as a whole, with ${count === 1 ? "1 category warning" : `${count} category warnings`}.`)
-      : "The model did not flag the chart, so no issue category is assigned. This does not prove that the chart is correct or free of design issues.";
+      : (conditionalCategories
+        ? "The model did not flag the chart, so no issue category is assigned. This does not prove that the chart is correct or free of design issues."
+        : "The model did not flag the chart, and no category reached its threshold. This does not prove that the chart is correct or free of design issues.");
+    if (isMisleading === false && count > 0) {
+      // Only possible with independent heads: say plainly that they disagree.
+      const names = warnings.map((item) => item.category.name).join(", ");
+      get("results-summary").textContent =
+        `The model's overall decision is not misleading, but its separate category output flagged ${count === 1 ? "1 category" : `${count} categories`}: ${names}. ` +
+        "The two outputs are independent and can disagree; check these categories yourself.";
+    }
     if (isMisleading && count > 0) {
       const names = warnings.map((item) => item.category.name);
       get("results-summary").textContent = count === 1
