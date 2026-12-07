@@ -930,12 +930,12 @@ def test_check_chart_says_whether_it_is_a_chart(monkeypatch, score, is_chart):
     use_detector(monkeypatch, score)
     response = check_chart()
     assert response.status_code == 200
-    assert response.json() == {
-        "is_chart": is_chart,
-        "score": score,
-        "threshold": main.DEFAULT_CHART_THRESHOLD,
-        "model_version": "fake-detector",
-    }
+    data = response.json()
+    assert data["is_chart"] is is_chart
+    assert data["score"] == score
+    assert data["threshold"] == main.DEFAULT_CHART_THRESHOLD
+    assert data["model_version"] == "fake-detector"
+    assert data["message"]
 
 
 def test_check_chart_threshold_can_be_set(monkeypatch):
@@ -964,3 +964,40 @@ def test_detector_refuses_an_issue_model():
 
     with pytest.raises(ValueError, match="one score"):
         load_detector(REAL_MODEL)
+
+
+def predict_with_detector(monkeypatch, score):
+    monkeypatch.setattr(main, "get_model", lambda: FakeModel([0.7] + [0.1] * 11))
+    use_detector(monkeypatch, score)
+    response = client.post("/predict", files={"file": ("chart.png", create_image(), "image/png")})
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_predict_refuses_an_image_that_is_not_a_chart(monkeypatch):
+    data = predict_with_detector(monkeypatch, 0.05)
+    assert data["is_chart"] is False
+    assert data["issue_scores"] == [] and data["warnings"] == []
+    assert data["chart_score"] == 0.05
+    assert data["gate_version"] == "fake-detector"
+    assert data["model_version"] == "fake-v1"
+    assert data["message"]
+
+
+def test_predict_analyzes_a_chart(monkeypatch):
+    data = predict_with_detector(monkeypatch, 0.97)
+    assert data["is_chart"] is True
+    assert data["chart_score"] == 0.97
+    assert len(data["issue_scores"]) == 12
+    assert data["warnings"][0]["category"] == "3d"
+
+
+def test_predict_analyzes_anyway_when_the_detector_fails(monkeypatch):
+    def fail():
+        raise ModelStoreError("offline")
+
+    monkeypatch.setattr(main, "get_model", lambda: FakeModel([0.7] + [0.1] * 11))
+    monkeypatch.setattr(main, "get_detector_source", lambda: fail)
+    response = client.post("/predict", files={"file": ("chart.png", create_image(), "image/png")})
+    assert response.status_code == 200
+    assert len(response.json()["issue_scores"]) == 12

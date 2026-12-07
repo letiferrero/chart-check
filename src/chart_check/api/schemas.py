@@ -101,3 +101,6 @@ class ChartCheckResponse(BaseModel):
     # Below this score, the image is not considered a chart.
     threshold: float = Field(ge=0, le=1)
     model_version: str
+    # What to tell the visitor when it is not a chart.
+    message: str
+    disclaimer: str

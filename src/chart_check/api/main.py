@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
-from chart_check.api.gate import get_gate
+from chart_check.api.gate import GATE_DISCLAIMER, NOT_A_CHART_MESSAGE, get_gate
 from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
     ModelStore,
@@ -357,14 +357,87 @@ async def predict(
 
     image = open_image(contents)
 
+    # The chart detector (CHART_DETECTOR) first checks that the upload is a
+    # chart: if it is not, nothing is analyzed. If the detector cannot run,
+    # the chart is analyzed anyway.
+    detection = await detect_chart_or_none(image)
+    if detection is not None and not detection["is_chart"]:
+        return not_chart_response(model.version, detection)
+
     # With a chart gate, it first checks that the upload is a chart
     # (docs/gate.md); without one, the model answers directly.
     gate = await run_in_threadpool(get_gate)
     if gate is not None:
-        return await run_in_threadpool(gate.respond, model, image)
+        result = await run_in_threadpool(gate.respond, model, image)
+    else:
+        # Runs in a thread, so the server keeps answering meanwhile.
+        result = await run_in_threadpool(predict_response, model, image)
+    if detection is not None and "is_chart" not in result:
+        result.update(
+            is_chart=True,
+            chart_score=detection["score"],
+            gate_version=detection["model_version"],
+        )
+    return result
 
-    # Runs in a thread, so the server keeps answering meanwhile.
-    return await run_in_threadpool(predict_response, model, image)
+
+async def get_detector():
+    """The chart detector, or None when none is configured.
+
+    Raises HTTPException when it is configured but cannot be loaded.
+    """
+    source = get_detector_source()
+    if source is None:
+        return None
+    try:
+        return await run_in_threadpool(source)
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        raise HTTPException(status_code=503, detail="The chart detector cannot be downloaded.")
+    except Exception as error:
+        print(f"Chart Check API: the chart detector cannot be loaded: {error}", flush=True)
+        raise HTTPException(status_code=500, detail="The chart detector cannot be loaded.")
+
+
+async def detect_chart(detector, image):
+    """The chart detector's answer for one image."""
+    score = await run_in_threadpool(detector.score, image)
+    threshold = chart_threshold()
+    return {
+        "is_chart": score >= threshold,
+        "score": round(score, 4),
+        "threshold": threshold,
+        "model_version": detector.version,
+        "message": NOT_A_CHART_MESSAGE,
+        "disclaimer": GATE_DISCLAIMER,
+    }
+
+
+async def detect_chart_or_none(image):
+    """detect_chart, or None without a detector or when it fails."""
+    try:
+        detector = await get_detector()
+        return None if detector is None else await detect_chart(detector, image)
+    except Exception as error:
+        detail = getattr(error, "detail", error)
+        print(f"Chart Check API: chart detector skipped: {detail}", flush=True)
+        return None
+
+
+def not_chart_response(model_version, detection):
+    """The /predict answer for an upload that is not a chart: no scores at all,
+    in the same form as the chart gate's (docs/gate.md)."""
+    return {
+        "model_version": model_version,
+        "is_mock": False,
+        "issue_scores": [],
+        "warnings": [],
+        "disclaimer": detection["disclaimer"],
+        "is_chart": False,
+        "chart_score": detection["score"],
+        "gate_version": detection["model_version"],
+        "message": detection["message"],
+    }
 
 
 @app.post(
@@ -377,27 +450,12 @@ async def predict(
     },
 )
 async def check_chart(file: UploadFile = File(...)):
-    """Say whether the image looks like a chart, before it is analyzed."""
+    """Say whether the image looks like a chart, as soon as it is chosen.
+
+    /predict refuses the same images, so the page can stop there.
+    """
     contents = await read_upload(file)
-
-    source = get_detector_source()
-    if source is None:
+    detector = await get_detector()
+    if detector is None:
         raise HTTPException(status_code=404, detail="No chart detector is configured.")
-    try:
-        detector = await run_in_threadpool(source)
-    except ModelStoreError as error:
-        print(f"Chart Check API: {error}", flush=True)
-        raise HTTPException(status_code=503, detail="The chart detector cannot be downloaded.")
-    except Exception as error:
-        print(f"Chart Check API: the chart detector cannot be loaded: {error}", flush=True)
-        raise HTTPException(status_code=500, detail="The chart detector cannot be loaded.")
-
-    image = open_image(contents)
-    score = await run_in_threadpool(detector.score, image)
-    threshold = chart_threshold()
-    return {
-        "is_chart": score >= threshold,
-        "score": round(score, 4),
-        "threshold": threshold,
-        "model_version": detector.version,
-    }
+    return await detect_chart(detector, open_image(contents))

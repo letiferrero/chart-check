@@ -77,7 +77,6 @@ nav a[aria-current] { color: var(--ink); border-bottom-color: var(--flag); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .notice { padding: 12px 16px; border-radius: var(--radius); margin-bottom: 16px; }
-.notice-warning { background: #fff4d6; border: 1px solid #e3c36b; color: #5c4200; }
 .notice-error { background: var(--flag-bg); border: 1px solid #e6a796; color: #7d200c; }
 
 /* ---------- Home: chart on the left, panel on the right ---------- */

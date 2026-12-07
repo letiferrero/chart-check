@@ -10,6 +10,7 @@ let previewUrl = null;       // temporary address used to show the preview
 let activeRequest = null;    // AbortController while an analysis is running
 let currentQuality = null;
 let qualityAcknowledged = false;
+let currentNotChart = null;  // the "not a chart" result for the current image: no analysis
 let latestSelection = 0;     // lets us ignore an older file that loads late
 
 // ---------- Showing things ----------
@@ -123,16 +124,20 @@ async function selectFiles(files) {
   get("file-size").textContent = formatSize(file.size);
   get("dropzone").hidden = true;
   get("preview").hidden = false;
-  get("not-chart-warning").hidden = true;
+  currentNotChart = null;
   showPanel("ready");
-  warnIfNotChart(file);
+  stopIfNotChart(file);
 }
 
-// Warns, without stopping anything, when the image does not look like a chart.
-async function warnIfNotChart(file) {
-  const isChart = await checkIsChart(file);
+// An image that is not a chart cannot be analyzed: the page says so at once
+// and offers only another image.
+async function stopIfNotChart(file) {
+  const notChart = await checkChart(file);
   // The visitor may have chosen another image meanwhile.
-  if (isChart === false && file === currentFile) get("not-chart-warning").hidden = false;
+  if (!notChart || file !== currentFile) return;
+  currentNotChart = notChart;
+  // An analysis already sent ends the same way: the API refuses the image too.
+  if (!activeRequest) showNotChart(notChart);
 }
 
 function reset() {
@@ -147,7 +152,7 @@ function reset() {
   previewUrl = null;
   get("preview-image").removeAttribute("src");
   get("preview").hidden = true;
-  get("not-chart-warning").hidden = true;
+  currentNotChart = null;
   get("dropzone").hidden = false;
   showFileError("");
   showPanel("empty");
@@ -158,6 +163,10 @@ function reset() {
 
 async function analyze() {
   if (!currentFile || activeRequest) return;
+  if (currentNotChart) {
+    showNotChart(currentNotChart);
+    return;  // Not a chart: there is nothing to analyze.
+  }
   if (currentQuality?.needsConfirmation && !qualityAcknowledged) {
     showPanel("quality");
     return;  // No API request until the visitor chooses Continue anyway.
@@ -172,8 +181,12 @@ async function analyze() {
     const result = await analyzeChart(
       currentFile, activeRequest, get("demo-scenario").value, get("model-select").value
     );
-    if (result.notChart) showNotChart(result);
-    else showResults(result);
+    if (result.notChart) {
+      currentNotChart = result;  // no other model can analyze it either
+      showNotChart(result);
+    } else {
+      showResults(result);
+    }
   } catch (error) {
     if (error.name === "AbortError") showPanel("ready");
     else showAnalysisError(error);
@@ -385,7 +398,7 @@ get("cancel-button").addEventListener("click", () => activeRequest?.abort());
 
 // Another model for the same chart: back to "Ready to analyze", chart kept.
 get("model-select").addEventListener("change", () => {
-  if (currentFile && !activeRequest) showPanel("ready");
+  if (currentFile && !activeRequest && !currentNotChart) showPanel("ready");
 });
 
 // Accept drops anywhere, so a missed drop does not leave the page.
