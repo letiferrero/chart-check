@@ -20,7 +20,7 @@ function page() {
     fetchModels:async()=>({names:[]}),createDrawing:element,
     findCategory:name=>categories.find(c=>c.id===name),
   });
-  for(const name of ['api.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js',name),'utf8'),scope);
+  for(const name of ['api.js','quality.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js',name),'utf8'),scope);
   const scores=categories.map(category=>({category,score:0.1}));
   const base={modelVersion:'siglip',isMock:false,scores,warnings:[],disclaimer:'Experimental',
     isMisleading:true,binaryScore:0.9,topCategories:[],conditionalCategories:true};
