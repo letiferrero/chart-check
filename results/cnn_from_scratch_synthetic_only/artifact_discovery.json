@@ -1,0 +1,124 @@
+{
+  "environment": {
+    "experiment": "cnn_from_scratch_synthetic_only",
+    "version": 1,
+    "timestamp_utc": "2026-12-07T14:19:24.930215+00:00",
+    "python": "3.13.16",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "seed": 42,
+    "batch_size": 32,
+    "threshold": 0.5,
+    "image_size": [
+      224,
+      224
+    ]
+  },
+  "execution_controls": {
+    "run_test_inference": false,
+    "rebuild_artifacts": false,
+    "allow_training": false,
+    "allow_real_adaptation": false,
+    "allow_threshold_optimization": false,
+    "allow_checkpoint_reselection": false
+  },
+  "datasets": {
+    "stage1_checkpoint": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint",
+      "available": true
+    },
+    "shared_protocol": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-shared-protocol",
+      "available": true
+    },
+    "real_protocol": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-real-protocol",
+      "available": true
+    },
+    "real_train_recovery": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-real-train-recovery",
+      "available": true
+    },
+    "sequential_protocol": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-sequential-protocol",
+      "available": true
+    },
+    "team_protocol": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-team-protocol",
+      "available": true
+    },
+    "sequential_test_results": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-sequential-test-results",
+      "available": true
+    },
+    "real_only_test_results": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-real-only-test-results",
+      "available": true
+    }
+  },
+  "stage1_checkpoint": {
+    "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/best_binary.weights.h5",
+    "sha256": "b6b5802fa17ae0b1ab855973d9f0c3868032da75ec700c96dd66813bc1aae7f1",
+    "expected_selected_epoch": 46,
+    "identity_verified": true,
+    "historical_selection_audit_completed": false
+  },
+  "historical_training_artifacts": {
+    "architecture.json": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/architecture.json",
+      "size_bytes": 37986,
+      "sha256": "3f9287704d49be087e031f153de1392e7090e4ada293ee1d1eb89c1eb7bf8c19"
+    },
+    "best_binary.weights.h5": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/best_binary.weights.h5",
+      "size_bytes": 58723832,
+      "sha256": "b6b5802fa17ae0b1ab855973d9f0c3868032da75ec700c96dd66813bc1aae7f1"
+    },
+    "best_categories.weights.h5": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/best_categories.weights.h5",
+      "size_bytes": 58723832,
+      "sha256": "b6b5802fa17ae0b1ab855973d9f0c3868032da75ec700c96dd66813bc1aae7f1"
+    },
+    "checkpoint_metadata.json": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/checkpoint_metadata.json",
+      "size_bytes": 368,
+      "sha256": "952671664fb4e69c61df3fee47ee28240eb3cdb3e5522e63d03acaa39b284555"
+    },
+    "config.json": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/config.json",
+      "size_bytes": 685,
+      "sha256": "d381f1d4e5d6afd1e1fce9bd4b1a08f011db3dcafc9ae2338eb38e38c4355006"
+    },
+    "training_history.csv": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/training_history.csv",
+      "size_bytes": 6903,
+      "sha256": "f6f2a4f15db4ca821dc3474e85fe0e3a0d3dbcdfcb79561a45db8a7fbe476d92"
+    },
+    "training_history.json": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/training_history.json",
+      "size_bytes": 8535,
+      "sha256": "011208c34bab836928acc9095cc546f741c75cdccca3eb2643ae0538bd91477c"
+    },
+    "training_summary.json": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/training_summary.json",
+      "size_bytes": 806,
+      "sha256": "52691e9c76086fe88cbe90a18be8f15271b5b21e6564c4903fcd48064edc3ae8"
+    }
+  },
+  "comparison_predictions": {
+    "version_2_real_only": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-real-only-test-results/official_test_predictions.npz",
+      "sha256": "9f1c74454c8234d5b8e09173c80af216b0022abed90161df09dedffe62e5205e"
+    },
+    "version_3_sequential": {
+      "path": "/kaggle/input/datasets/diogoborges14/chart-check-sequential-test-results/official_test_predictions.npz",
+      "sha256": "a16a3edc384e6e2b8a3725df6f041692e342e37af264a3d2ffff5205d114168b"
+    }
+  },
+  "training_performed": false,
+  "model_restored": false,
+  "test_images_decoded": false,
+  "test_inference_performed": false,
+  "test_used_for_selection": false
+}

@@ -1,0 +1,17 @@
+view,metric,numerator,denominator,value
+conditional,hit_at_1,30.0,345,0.08695652173913043
+conditional,hit_at_2_any,52.0,345,0.15072463768115943
+conditional,hit_at_1_on_single_label,24.0,297,0.08080808080808081
+conditional,hit_at_1_on_exactly_two_labels,6.0,46,0.13043478260869565
+conditional,hit_at_2_any_on_exactly_two_labels,11.0,46,0.2391304347826087
+conditional,hit_at_2_any_on_at_least_two_labels,11.0,48,0.22916666666666666
+conditional,both_correct_at_2_on_exactly_two_labels,2.0,46,0.043478260869565216
+conditional,recall_at_2_on_at_least_two_labels,6.5,48,0.13541666666666666
+pipeline,hit_at_1,26.0,345,0.07536231884057971
+pipeline,hit_at_2_any,46.0,345,0.13333333333333333
+pipeline,hit_at_1_on_single_label,21.0,297,0.0707070707070707
+pipeline,hit_at_1_on_exactly_two_labels,5.0,46,0.10869565217391304
+pipeline,hit_at_2_any_on_exactly_two_labels,10.0,46,0.21739130434782608
+pipeline,hit_at_2_any_on_at_least_two_labels,10.0,48,0.20833333333333334
+pipeline,both_correct_at_2_on_exactly_two_labels,2.0,46,0.043478260869565216
+pipeline,recall_at_2_on_at_least_two_labels,6.0,48,0.125

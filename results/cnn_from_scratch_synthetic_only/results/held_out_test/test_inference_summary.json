@@ -1,0 +1,37 @@
+{
+  "experiment": "cnn_from_scratch_synthetic_only",
+  "version": 1,
+  "status": "OFFICIAL_TEST_INFERENCE_COMPLETED",
+  "completed_at_utc": "2026-12-07T14:52:18.453137+00:00",
+  "test_images": 500,
+  "test_batches": 16,
+  "batch_size": 32,
+  "last_batch_size": 20,
+  "selected_epoch": 46,
+  "threshold": 0.5,
+  "logits_shape": [
+    500,
+    13
+  ],
+  "probabilities_shape": [
+    500,
+    13
+  ],
+  "checkpoint_sha256": "b6b5802fa17ae0b1ab855973d9f0c3868032da75ec700c96dd66813bc1aae7f1",
+  "model_weights_before_sha256": "bee6aa79a885559ff060398bad917c24dd27dfa415b3c8a095d53e7f287fe89d",
+  "model_weights_after_sha256": "bee6aa79a885559ff060398bad917c24dd27dfa415b3c8a095d53e7f287fe89d",
+  "model_weights_unchanged": true,
+  "predictions_sha256": "1762be7bb38f09efab64d6af214e593f23053f4a56f1f23616c9e41a134f114d",
+  "frozen_protocol_sha256": "6b9e3f4cadc70d7464cac37da02e3ad6b65edb1b76b834bcdf2c27a846ece682",
+  "images_sha256": "aad11c9cdbe2c7a0586a137937f02b45bb79b14c6cdf9be293b7367241976405",
+  "targets_sha256": "337e499f8e58a25b8d2ac1739c9f6c844a3fc6a4ae1b15688e71f0234a8f0ea4",
+  "ordered_ids_sha256": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301",
+  "preprocessing_seconds": 60.31563634599979,
+  "inference_seconds": 3.063248390999888,
+  "new_training_epochs": 0,
+  "real_gradient_updates": false,
+  "real_adaptation_performed": false,
+  "threshold_optimization": false,
+  "checkpoint_reselection": false,
+  "tensorflow_version": "2.21.0"
+}
