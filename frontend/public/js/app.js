@@ -255,9 +255,11 @@ function showScoreSections(visible) {
   if (!visible) {
     get("verdict").hidden = true;
     get("top-categories").hidden = true;
+    get("inactive-category-scores").hidden = true;
   }
   get("issues").hidden = !visible;
-  get("all-scores").parentElement.hidden = !visible;
+  // showResults then decides again whether this panel is shown.
+  get("category-scores-panel").hidden = !visible;
 }
 
 // The overall decision and the two top-ranked categories (SigLIP models only).
