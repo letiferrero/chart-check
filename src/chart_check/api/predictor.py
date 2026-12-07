@@ -227,9 +227,11 @@ def load_model(path):
     """Load a .keras (Keras) or .pt (PyTorch) model file."""
     if Path(path).suffix == ".keras":
         model = load_keras(path)
-        from chart_check.api.cnn import NAME, CnnChartModel
-        if model.name == NAME:
-            return CnnChartModel(path, model)
+        from chart_check.api import cnn, efficientnet
+        if model.name == cnn.NAME:
+            return cnn.CnnChartModel(path, model)
+        if model.name == efficientnet.NAME:
+            return efficientnet.EfficientNetChartModel(path, model)
         return ChartModel(path, model)
     if Path(path).suffix == ".pt":
         import torch

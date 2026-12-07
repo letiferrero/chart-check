@@ -395,7 +395,8 @@ def test_supported_models_can_be_set(monkeypatch):
     monkeypatch.setenv("SUPPORTED_MODELS", " a, b ,,")
     assert supported_models() == {"a", "b"}
     monkeypatch.delenv("SUPPORTED_MODELS")
-    assert supported_models() == {"siglip_sequential_10k_real_binary", "cnn_from_scratch_real_only"}
+    assert supported_models() == {"siglip_sequential_10k_real_binary", "cnn_from_scratch_real_only",
+                                  "efficientnet_b0_sequential_10k_real"}
     for removed in ["efficientnet_b0_frozen_best", "efficientnet_b0_misviz_1708_396_500_cpu",
                     "efficientnet_b0_train_small_multilabel", "efficientnet_b0_keras_synth10k_to_real"]:
         assert removed not in supported_models()
