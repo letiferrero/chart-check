@@ -15,6 +15,8 @@
   "recorded_source/sequential.py": "d35d2e11ccdd92781d397715e6c63893a4de7a0f9027f6154417cc69bae18264",
   "results/cloud_manifest.json": "47dc7d41b2ca4d9949831959d8425d24e58d2000423bb1cc559b4fa068ddf930",
   "results/comparison.csv": "7b17bcf0ab07d24d8440433863a995ee8ce9c25e12f60e73043774db5dcc9a2e",
+  "results/domain_shift.json": "3d5d3c8945ebe4ce1f3d74c8074ee885b66e65a92ea1a3606860d624e144f039",
+  "results/domain_umap_points.csv": "b32118631a1b5922e6e22a36e0e746c3e2063116e5ebf91879eccc1ae7dd0e57",
   "results/per_category_metrics.csv": "79d43bfb4af80acf7b385c7922f46abfb9518c4cbb3faae912004f13ca03431a",
   "results/ranking_metrics.csv": "68cf4ecf3a10bc1552ae94257a53afcf9229845413d371c69c7956a620475ad7",
   "results/real_only_20261203/TRAINING_COMPLETE.json": "a0427a93fa31a3de369f9b1b0342d7f295f070153e5d185d96ec07f7445b6306",

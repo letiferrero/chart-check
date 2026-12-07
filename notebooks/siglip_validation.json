@@ -1,11 +1,12 @@
 {
-  "notebook_sha256": "097229ef0b183fbe10916fae2b5a534fc0ed6fd388d8cdcfd429010737e87b65",
+  "notebook_sha256": "5481feac6d2e9dd03f70cd461f9b3dcdf2a0af9a8af36f6a94f72eb12dffabec",
   "clean_kernel_report_execution": {
-    "local_code_cells": 17,
+    "local_code_cells": 18,
     "workbench_code_cells": 17,
     "errors": 0,
     "training_started": false,
-    "downloads_started": false
+    "downloads_started": false,
+    "workbench_note": "Prior 17-cell version verified on Workbench; added saved domain-analysis display verified locally."
   },
   "cpu_recovery_tests": {
     "passed": 5
@@ -20,5 +21,7 @@
   },
   "retired_drive_folders_deleted": 6,
   "raw_datasets_deleted": false,
-  "weights_or_credentials_in_git": false
+  "weights_or_credentials_in_git": false,
+  "private_cloud_retained": true,
+  "obsolete_so400m_and_notebooks_drive_status": "moved to Trash; recoverable"
 }

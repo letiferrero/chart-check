@@ -1,0 +1,27 @@
+{
+  "scope": "Training-only exploratory analysis; completed test reports kept separate",
+  "seed": 42,
+  "domain_shift": {
+    "feature_model": "google/siglip-base-patch16-384",
+    "feature_dimension": 768,
+    "images_each_domain": 800,
+    "training_only": true,
+    "domain_auc_oof": 0.999796875,
+    "fold_auc": [
+      0.9998828125,
+      0.99953125,
+      0.9998046875,
+      0.99984375,
+      0.9999218750000001
+    ],
+    "real_vs_real_control_auc": 0.4942411794064576,
+    "clean_only_domain_auc": 0.9996555555555556,
+    "real_neighbors_synthetic_fraction": 0.1115,
+    "neighbor_chance_fraction": 0.5003126954346466,
+    "mmd_random_feature_squared": 0.07585810124874115,
+    "permutation_p": 0.005,
+    "permutations": 199,
+    "mmd_caveat": "Approximate kernel MMD, exploratory sample-level permutation diagnostic; residual within-table correlation may affect p-value. Grouped domain CV is the stronger diagnostic."
+  },
+  "provenance": "Previously executed training-only data analysis; frozen pretrained Base embeddings from the final 10k synthetic and 1708 real training pools."
+}
