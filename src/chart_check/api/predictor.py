@@ -61,14 +61,11 @@ DISCLAIMER = (
 class ChartModel:
     """A trained Keras model that gives one score per issue category."""
 
-    def __init__(self, path):
-        # Imported here so the API can still run the mock without TensorFlow.
-        import keras
-
+    def __init__(self, path, model=None):
+        """model: the Keras model already loaded from path, if it was."""
         path = Path(path)
         self.version = path.stem
-        # safe_mode refuses files that would run arbitrary code when loaded.
-        self.model = keras.saving.load_model(path, compile=False, safe_mode=True)
+        self.model = model if model is not None else load_keras(path)
 
         # A model with two heads gives "binary" (misleading at all) and
         # "issues" (the 12 categories). Both are reported, separately.
@@ -263,8 +260,22 @@ def load_detector(path):
 MODEL_SUFFIXES = (".keras", ".pt")
 
 
+def load_keras(path):
+    # Imported here so the API can still run the mock without TensorFlow.
+    import keras
+
+    # safe_mode refuses files that would run arbitrary code when loaded.
+    return keras.saving.load_model(path, compile=False, safe_mode=True)
+
+
 def load_model(path):
     """Load a .keras (Keras) or .pt (PyTorch) model file."""
+    if Path(path).suffix == ".keras":
+        model = load_keras(path)
+        from chart_check.api.cnn import NAME, CnnChartModel
+        if model.name == NAME:
+            return CnnChartModel(path, model)
+        return ChartModel(path, model)
     if Path(path).suffix == ".pt":
         import torch
         state = torch.load(path, map_location="cpu", weights_only=True)
@@ -312,6 +323,29 @@ def build_dual_response(binary_score, scores, model_version):
     """
     result = build_response(scores, model_version)
     result.update(binary_score=float(binary_score), is_misleading=binary_score >= THRESHOLD)
+    return result
+
+
+def build_conditional_response(binary_score, scores, model_version):
+    """The /predict answer of a model whose categories were trained only on
+    misleading charts (SigLIP, the CNN from scratch): the category scores
+    answer "if it is misleading, how?", so they warn only when the binary
+    decision is positive.
+    """
+    result = build_response(scores, model_version)
+    positive = binary_score >= THRESHOLD
+    result.update(binary_score=binary_score, is_misleading=positive,
+                  category_score_type="conditional_on_misleading")
+    ranked = sorted(range(len(ISSUE_LABELS)), key=lambda index: scores[index], reverse=True)
+    result["top_categories"] = (
+        [result["issue_scores"][index] for index in ranked[:2]] if positive else []
+    )
+    # Apply the threshold before display rounding, as in evaluation.
+    result["warnings"] = [
+        {**result["issue_scores"][index],
+         "explanation": EXPLANATIONS[ISSUE_LABELS[index]]}
+        for index in ranked if positive and scores[index] >= THRESHOLD
+    ]
     return result
 
 

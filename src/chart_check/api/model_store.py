@@ -37,6 +37,8 @@ MAX_LOADED_MODELS = int(os.environ.get("MAX_LOADED_MODELS", "3"))
 DEFAULT_SUPPORTED_MODELS = (
     # Smoke-tested on Cloud Run on 2026-12-04 (see docs/siglip_deployment.md).
     "siglip_sequential_10k_real_binary",
+    # Added on 2026-12-07 (see docs/cnn_deployment.md).
+    "cnn_from_scratch_real_only",
 )
 
 
@@ -387,3 +389,50 @@ class ModelStore:
             while len(self._loaded) > MAX_LOADED_MODELS:
                 self._loaded.popitem(last=False)
             return model
+
+
+class LocalModels:
+    """Models in a folder of this computer (LOCAL_MODELS_DIR), to try them
+    before they are published to the bucket.
+
+    Each model is in its own subfolder and is named after it, e.g.
+    models/local/cnn_from_scratch_real_only/cnn_from_scratch_real_only.keras is
+    "cnn_from_scratch_real_only". All of them are offered: putting a model
+    there is the choice. A model is loaded the first time it is asked for,
+    and again when its file changes.
+    """
+
+    def __init__(self, folder, loader=None):
+        """loader turns a model file into a model: load_model by default."""
+        self.folder = Path(folder)
+        self._loader = loader
+        self._loaded = {}  # {name: ((path, mtime), model)}
+        self._lock = threading.Lock()
+
+    def names(self):
+        """{name: model file} of the subfolders holding exactly one model file."""
+        if not self.folder.is_dir():
+            return {}
+        names = {}
+        for folder in sorted(self.folder.iterdir()):
+            if not folder.is_dir():
+                continue
+            files = [path for path in folder.iterdir() if path.name.endswith(MODEL_SUFFIXES)]
+            if len(files) == 1:
+                names[folder.name] = files[0]
+            elif files:
+                print(f"Chart Check API: {folder} holds {len(files)} model files; "
+                      "keep only one to offer it.", flush=True)
+        return names
+
+    def get(self, name):
+        with self._lock:
+            path = self.names().get(name)
+            if path is None:
+                raise UnknownModelError(name)
+            key = (path, path.stat().st_mtime_ns)
+            if name not in self._loaded or self._loaded[name][0] != key:
+                model = (self._loader or load_model)(path)
+                model.version = name
+                self._loaded[name] = (key, model)
+            return self._loaded[name][1]
