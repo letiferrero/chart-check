@@ -16,12 +16,19 @@ COPY README.md ./
 COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
+# The public SigLIP base used by the SigLIP models, at the pinned revision,
+# so the service never downloads ~0.8 GB at startup (Cloud Run keeps files
+# in memory). The revision comes from the code, so the two cannot drift.
+ENV HF_HOME=/app/hf
+RUN .venv/bin/python -c "from huggingface_hub import snapshot_download; from chart_check.api.siglip import MODEL_ID, REVISION; snapshot_download(MODEL_ID, revision=REVISION, allow_patterns=[\"*.json\", \"*.safetensors\", \"*.model\", \"*.txt\"])"
+
 # Stage 2: only what is needed to run.
 FROM python:3.12-slim
 
 RUN useradd --create-home app
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /app/hf /app/hf
 # The models are not in the image: they are downloaded from the bucket
 # (MODELS_BUCKET) into this folder the first time they are used.
 RUN mkdir -p /app/models/cache && chown -R app /app/models
@@ -33,10 +40,10 @@ RUN mkdir -p /app/models/cache && chown -R app /app/models
 # CHART_DETECTOR says whether an upload is a chart at all (POST /check-chart).
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001 \
     MODELS_BUCKET=gs://charts_models/ \
-    DEFAULT_MODEL=efficientnet_b0_misviz_1708_396_500_cpu \
+    DEFAULT_MODEL=efficientnet_b0_keras_synth10k_to_real \
     CHART_DETECTOR=gs://charts_models/chart_detector/efficientnet_b0_chart_detector_bin/deployment/chart_detector.keras \
     MODELS_CACHE_DIR=/app/models/cache \
-    TF_CPP_MIN_LOG_LEVEL=2
+    TF_CPP_MIN_LOG_LEVEL=2     HF_HOME=/app/hf     HF_HUB_OFFLINE=1
 
 USER app
 EXPOSE 8001

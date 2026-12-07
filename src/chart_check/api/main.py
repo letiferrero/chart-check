@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
+from chart_check.api.gate import get_gate
 from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
     ModelStore,
@@ -17,7 +18,7 @@ from chart_check.api.model_store import (
     RemoteModel,
     UnknownModelError,
 )
-from chart_check.api.predictor import build_response, load_detector, load_model
+from chart_check.api.predictor import load_detector, load_model, predict_response
 from chart_check.api.schemas import (
     ChartCheckResponse,
     ErrorResponse,
@@ -138,6 +139,10 @@ async def lifespan(app):
         print("Chart Check API: no model found, using the mock.", flush=True)
     else:
         print(f"Chart Check API: using model {model.version}.", flush=True)
+    # The chart gate (CHART_GATE_PATH, docs/gate.md) is loaded now too.
+    gate = get_gate()
+    if gate is not None:
+        print(f"Chart Check API: chart gate {gate.version} on (threshold {gate.threshold:.4f}).", flush=True)
     # The detector only adds a warning: it loads meanwhile, without holding
     # up the start.
     threading.Thread(target=_warm_detector, daemon=True).start()
@@ -179,11 +184,15 @@ def root():
 @app.get("/health")
 def health():
     model = get_model()
-    return {
+    status = {
         "status": "ok",
         "model_version": model.version if model else "mock-v0.1",
         "is_mock": model is None,
     }
+    gate = get_gate()
+    if gate is not None:
+        status["chart_gate"] = gate.version
+    return status
 
 
 @app.get(
@@ -305,6 +314,7 @@ def open_image(contents):
 @app.post(
     "/predict",
     response_model=PredictionResponse,
+    response_model_exclude_none=True,
     responses={
         400: {
             "model": ErrorResponse,
@@ -347,9 +357,14 @@ async def predict(
 
     image = open_image(contents)
 
+    # With a chart gate, it first checks that the upload is a chart
+    # (docs/gate.md); without one, the model answers directly.
+    gate = await run_in_threadpool(get_gate)
+    if gate is not None:
+        return await run_in_threadpool(gate.respond, model, image)
+
     # Runs in a thread, so the server keeps answering meanwhile.
-    scores = await run_in_threadpool(model.scores, image)
-    return build_response(scores, model.version)
+    return await run_in_threadpool(predict_response, model, image)
 
 
 @app.post(

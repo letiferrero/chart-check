@@ -54,3 +54,19 @@ The site needs `server.py` running, with the values of `.env` set as environment
 variables on the host, plus `HOST=0.0.0.0` and the host's `PORT`. Use HTTPS, and add
 rate limiting before making it public: `/api/predict` has no login, so anyone who can
 open the site can use the model through it.
+
+## Image-quality advisory
+
+Before uploading a flagged chart for prediction, the page asks whether to continue
+or choose another image. The original file is always sent unchanged. The notice
+remains visible with results and confirmation resets when the file is replaced.
+
+See `../docs/image_quality_warning.md` for the provisional resolution/blur
+heuristics and their limitations. These are advisory checks, not a validated
+readability classifier. No backend changes are required.
+
+Run the quality/consent checks from the repository root:
+
+```bash
+node --test frontend/tests/quality.test.cjs
+```

@@ -1,0 +1,11 @@
+{
+  "checkpoint_epoch": 17,
+  "max_reference_error": 0.0,
+  "cpu_inference_seconds": 0.2558477079728618,
+  "cpu_threads": 2,
+  "http_status": 200,
+  "binary_score": 0.9999840259552002,
+  "category_score_count": 12,
+  "total_smoke_seconds": 4.9173020829912275,
+  "note": "One generated chart, CPU smoke/parity check; not a new performance evaluation or production benchmark."
+}

@@ -8,6 +8,8 @@ const chartPane = document.querySelector(".chart-pane");
 let currentFile = null;      // the original file, sent to the API unchanged
 let previewUrl = null;       // temporary address used to show the preview
 let activeRequest = null;    // AbortController while an analysis is running
+let currentQuality = null;
+let qualityAcknowledged = false;
 let latestSelection = 0;     // lets us ignore an older file that loads late
 
 // ---------- Showing things ----------
@@ -70,16 +72,6 @@ async function findFileProblem(file) {
   return "";
 }
 
-// Checks that the browser can actually open the image.
-function canOpenImage(url) {
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve(true);
-    image.onerror = () => resolve(false);
-    image.src = url;
-  });
-}
-
 async function selectFiles(files) {
   if (activeRequest || files.length === 0) return;
   const selection = ++latestSelection;
@@ -98,8 +90,9 @@ async function selectFiles(files) {
   }
 
   const url = URL.createObjectURL(file);
-  const opens = await canOpenImage(url);
-  if (selection !== latestSelection || !opens) {
+  let quality = null;
+  try { quality = await inspectImageQuality(url); } catch {}
+  if (selection !== latestSelection || !quality) {
     URL.revokeObjectURL(url);
     if (selection === latestSelection) {
       showFileError("This image appears to be damaged and could not be opened. Choose another one.");
@@ -110,7 +103,20 @@ async function selectFiles(files) {
   // The file is fine: it replaces the previous chart and its results.
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = file;
+  currentQuality = quality;
+  qualityAcknowledged = false;
   previewUrl = url;
+  const qualityText = quality.needsConfirmation
+    ? "Potential image-quality issue: " + quality.issues.join(" ") +
+      " Predictions may be less reliable. The image will not be enhanced."
+    : "";
+  get("quality-notice").textContent = qualityText;
+  get("quality-notice").hidden = !qualityText;
+  get("quality-reasons").replaceChildren(...quality.issues.map((reason) => {
+    const item = document.createElement("li");
+    item.textContent = reason;
+    return item;
+  }));
   showFileError("");
   get("preview-image").src = url;
   get("file-name").textContent = file.name;
@@ -133,6 +139,11 @@ function reset() {
   latestSelection++;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = null;
+  currentQuality = null;
+  qualityAcknowledged = false;
+  get("quality-notice").hidden = true;
+  get("quality-notice").textContent = "";
+  get("quality-reasons").replaceChildren();
   previewUrl = null;
   get("preview-image").removeAttribute("src");
   get("preview").hidden = true;
@@ -147,6 +158,10 @@ function reset() {
 
 async function analyze() {
   if (!currentFile || activeRequest) return;
+  if (currentQuality?.needsConfirmation && !qualityAcknowledged) {
+    showPanel("quality");
+    return;  // No API request until the visitor chooses Continue anyway.
+  }
 
   latestSelection++;   // drop any file still being checked
   activeRequest = new AbortController();
@@ -157,7 +172,8 @@ async function analyze() {
     const result = await analyzeChart(
       currentFile, activeRequest, get("demo-scenario").value, get("model-select").value
     );
-    showResults(result);
+    if (result.notChart) showNotChart(result);
+    else showResults(result);
   } catch (error) {
     if (error.name === "AbortError") showPanel("ready");
     else showAnalysisError(error);
@@ -166,11 +182,31 @@ async function analyze() {
   }
 }
 
-function showResults({ modelVersion, isMock, scores, warnings, disclaimer }) {
+function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, binaryScore, topCategories, conditionalCategories = false }) {
+  // Conditional categories (SigLIP) only apply to a misleading chart: defend
+  // the presentation even if an older API includes ungated warnings.
+  // Independent heads (EfficientNet) keep their own warnings: both outputs are
+  // shown side by side, even when they disagree.
+  if (isMisleading === false && conditionalCategories) warnings = [];
   const count = warnings.length;
   const flagged = warnings.map((warning) => warning.category);
 
+  showScoreSections(true);
   get("sample-tag").hidden = !isMock;
+  showBinaryDecision(isMisleading, binaryScore, count === 0 ? topCategories : []);
+  const inactive = isMisleading === false && conditionalCategories;
+  get("category-scores-panel").hidden = inactive;
+  get("inactive-category-scores").hidden = !inactive;
+  get("inactive-category-scores").open = false;
+  get("inactive-score-list").replaceChildren(
+    ...(inactive ? scores.map((item) => createScoreRow(item, false)) : [])
+  );
+  get("category-score-explanation").textContent = conditionalCategories
+    ? "Category scores describe possible issues assuming a misleading chart. They are not calibrated probabilities and do not override the overall decision. Multiple categories can be flagged."
+    : "Each category score is independent. Multiple categories can be flagged; scores do not add up to 1 and are not calibrated probabilities.";
+  get("inactive-score-explanation").textContent = conditionalCategories
+    ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
+    : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
   get("issues").replaceChildren(...warnings.map(createWarning));
   get("all-scores").replaceChildren(
     ...scores.map((item) => createScoreRow(item, flagged.includes(item.category)))
@@ -178,7 +214,30 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer }) {
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
 
-  if (count === 0) {
+  if (isMisleading !== null) {
+    // The binary decision comes from its own head: never infer it from the warnings.
+    get("results-title").textContent = isMisleading ? "Likely misleading" : "Not flagged as misleading";
+    get("results-summary").textContent = isMisleading
+      ? (count === 0
+        ? "The model flagged the chart as a whole, but no single category reached its threshold."
+        : `The model flagged the chart as a whole, with ${count === 1 ? "1 category warning" : `${count} category warnings`}.`)
+      : (conditionalCategories
+        ? "The model did not flag the chart, so no issue category is assigned. This does not prove that the chart is correct or free of design issues."
+        : "The model did not flag the chart, and no category reached its threshold. This does not prove that the chart is correct or free of design issues.");
+    if (isMisleading === false && count > 0) {
+      // Only possible with independent heads: say plainly that they disagree.
+      const names = warnings.map((item) => item.category.name).join(", ");
+      get("results-summary").textContent =
+        `The model's overall decision is not misleading, but its separate category output flagged ${count === 1 ? "1 category" : `${count} categories`}: ${names}. ` +
+        "The two outputs are independent and can disagree; check these categories yourself.";
+    }
+    if (isMisleading && count > 0) {
+      const names = warnings.map((item) => item.category.name);
+      get("results-summary").textContent = count === 1
+        ? `Potential issue: ${names[0]}.`
+        : `Potential issue: ${names[0]}. Also possible: ${names.slice(1).join(", ")}.`;
+    }
+  } else if (count === 0) {
     get("results-title").textContent = "No issues flagged";
     get("results-summary").textContent =
       `None of the ${scores.length} categories was flagged. This does not prove that the chart is correct or free of design issues.`;
@@ -190,13 +249,62 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer }) {
   showPanel("results");
 }
 
+// The chart gate rejected the upload: say so, and show no scores at all.
+function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer }) {
+  showScoreSections(false);
+  get("sample-tag").hidden = !isMock;
+  get("results-title").textContent = "This doesn't look like a chart";
+  get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
+  get("api-disclaimer").textContent = disclaimer;
+  get("model-version").textContent = modelVersion;
+  showPanel("results");
+}
+
+// Hides the verdict, warnings and score lists, or shows the lists again.
+function showScoreSections(visible) {
+  if (!visible) {
+    get("verdict").hidden = true;
+    get("top-categories").hidden = true;
+    get("inactive-category-scores").hidden = true;
+  }
+  get("issues").hidden = !visible;
+  // showResults then decides again whether this panel is shown.
+  get("category-scores-panel").hidden = !visible;
+}
+
+// The overall decision and the two top-ranked categories (SigLIP models only).
+function showBinaryDecision(isMisleading, binaryScore, topCategories) {
+  const hasBinary = isMisleading !== null;
+  get("verdict").hidden = !hasBinary;
+  get("top-categories").hidden = !hasBinary || !isMisleading || topCategories.length === 0;
+  if (!hasBinary) return;
+
+  get("verdict").className = isMisleading ? "verdict positive" : "verdict negative";
+  get("verdict-label").textContent = isMisleading ? "Misleading" : "Not misleading";
+  get("verdict-score").textContent = formatModelScore(binaryScore);
+  get("verdict-score").title = `Raw model score: ${binaryScore}`;
+  get("top-category-list").replaceChildren(
+    ...topCategories.map((item) => createScoreRow(item, false))
+  );
+}
+
+// Do not display near-extreme scores as exact certainty through rounding.
+// This formats only the text; API values and thresholds are unchanged.
+function formatModelScore(score) {
+  if (score >= 0.9995) return ">0.999";
+  if (score <= 0.0005) return "<0.001";
+  if (score >= 0.4995 && score < 0.5) return "<0.500";
+  return score.toFixed(3);
+}
+
 // One line in the list of all scores.
 function createScoreRow({ category, score }, isFlagged) {
   const row = document.createElement("li");
   const name = document.createElement("span");
   const value = document.createElement("span");
   name.textContent = isFlagged ? `${category.name} (flagged)` : category.name;
-  value.textContent = score.toFixed(2);
+  value.textContent = formatModelScore(score);
+  value.title = `Raw model score: ${score}`;
   row.className = isFlagged ? "flagged" : "";
   row.append(name, value);
   return row;
@@ -216,7 +324,8 @@ function createWarning({ category, score, explanation: explanationText }) {
   head.className = "issue-head";
   name.textContent = category.name;
   scoreBox.className = "score";
-  scoreValue.textContent = score.toFixed(2);
+  scoreValue.textContent = formatModelScore(score);
+  scoreValue.title = `Raw model score: ${score}`;
   scoreBox.append("Model score", scoreValue);
   head.append(createDrawing(category), name, scoreBox);
 
@@ -254,7 +363,7 @@ function showAnalysisError(error) {
 
 // ---------- Buttons and drag & drop ----------
 
-for (const id of ["choose-button", "replace-button", "error-replace-button"]) {
+for (const id of ["choose-button", "replace-button", "error-replace-button", "quality-replace-button"]) {
   get(id).addEventListener("click", () => fileInput.click());
 }
 fileInput.addEventListener("change", () => {
@@ -265,8 +374,19 @@ fileInput.addEventListener("change", () => {
 get("reset-button").addEventListener("click", reset);
 get("another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
+get("quality-continue-button").addEventListener("click", () => {
+  if (!currentFile || activeRequest) return;
+  qualityAcknowledged = true;  // Applies only to this selected file.
+  analyze();
+});
+get("quality-back-button").addEventListener("click", () => showPanel("ready"));
 get("retry-button").addEventListener("click", analyze);
 get("cancel-button").addEventListener("click", () => activeRequest?.abort());
+
+// Another model for the same chart: back to "Ready to analyze", chart kept.
+get("model-select").addEventListener("change", () => {
+  if (currentFile && !activeRequest) showPanel("ready");
+});
 
 // Accept drops anywhere, so a missed drop does not leave the page.
 window.addEventListener("dragover", (event) => {

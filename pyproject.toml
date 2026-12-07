@@ -20,6 +20,7 @@ dependencies = [
     "tensorflow>=2.22.0",
     "torch>=2.6",
     "torchvision>=0.21",
+    "transformers==5.22.1",
     "uvicorn>=0.55.0",
 ]
 
@@ -37,6 +38,14 @@ dev = [
     "ipykernel>=7.4.0",
     "ipython>=9.19.1",
     "pytest>=9.2.0",
+]
+# Training the chart gate (python -m chart_check.gate): uv sync --group gate.
+# Serving the gate needs only the backend's dependencies: the image skips this group.
+gate = [
+    "scikit-learn>=1.8",
+    # SigLIP's text tokenizer, for the zero-shot baseline only (it needs both).
+    "protobuf>=7.36",
+    "sentencepiece>=0.2",
 ]
 
 [tool.pytest.ini_options]
