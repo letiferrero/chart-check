@@ -46,6 +46,20 @@ def encode_targets(annotations):
     return targets
 
 
+# Recorded in exported PyTorch models trained on charts padded to white
+# squares, so the API pads uploads the same way before resizing.
+SQUARE_PADDING = "pad_to_white_square"
+
+
+def pad_to_square(image):
+    """Add white borders so width == height (nothing is cropped or stretched)."""
+    width, height = image.size
+    if width == height:
+        return image
+    side = max(width, height)
+    return ImageOps.pad(image, (side, side), color="white")
+
+
 def prepare_image(image, size=(224, 224)):
     """Return an RGB image resized with padding, preserving proportions."""
     # Composite transparency onto a white background.
