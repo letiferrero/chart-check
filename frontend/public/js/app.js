@@ -117,7 +117,16 @@ async function selectFiles(files) {
   get("file-size").textContent = formatSize(file.size);
   get("dropzone").hidden = true;
   get("preview").hidden = false;
+  get("not-chart-warning").hidden = true;
   showPanel("ready");
+  warnIfNotChart(file);
+}
+
+// Warns, without stopping anything, when the image does not look like a chart.
+async function warnIfNotChart(file) {
+  const isChart = await checkIsChart(file);
+  // The visitor may have chosen another image meanwhile.
+  if (isChart === false && file === currentFile) get("not-chart-warning").hidden = false;
 }
 
 function reset() {
@@ -127,6 +136,7 @@ function reset() {
   previewUrl = null;
   get("preview-image").removeAttribute("src");
   get("preview").hidden = true;
+  get("not-chart-warning").hidden = true;
   get("dropzone").hidden = false;
   showFileError("");
   showPanel("empty");

@@ -14,6 +14,9 @@ const CONFIG = {
   // The models that can be chosen on the page (GET /models of the model API).
   MODELS_URL: "/api/models",
 
+  // Says whether an uploaded image looks like a chart (POST /check-chart).
+  CHECK_CHART_URL: "/api/check-chart",
+
   // From the API contract.
   FILE_FIELD_NAME: "file",
   MAX_FILE_BYTES: 10000000,

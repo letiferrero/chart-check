@@ -1,5 +1,5 @@
 # nginx settings for the website. When the container starts, nginx replaces the
-# PORT, CHART_API_URL and NGINX_LOCAL_RESOLVERS placeholders with their values.
+# PORT, CHART_API_URL, CHART_MODELS_URL, CHART_CHECK_URL and NGINX_LOCAL_RESOLVERS placeholders with their values.
 
 server {
     listen ${PORT};
@@ -34,6 +34,22 @@ server {
         proxy_read_timeout 60s;
 
         # Do not show internal errors to visitors.
+        proxy_intercept_errors on;
+        error_page 500 502 503 504 /api-error;
+    }
+
+    # Says whether an uploaded image looks like a chart.
+    location = /api/check-chart {
+        limit_except POST { deny all; }
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+        set $check_url "${CHART_CHECK_URL}";
+        proxy_pass $check_url;
+        proxy_ssl_server_name on;
+
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+
         proxy_intercept_errors on;
         error_page 500 502 503 504 /api-error;
     }

@@ -30,9 +30,11 @@ RUN mkdir -p /app/models/cache && chown -R app /app/models
 # charts_models is public, so no Google login is needed to read it.
 # DEFAULT_MODEL is used when a request names no model; without access to
 # the bucket the API answers with the mock instead.
+# CHART_DETECTOR says whether an upload is a chart at all (POST /check-chart).
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001 \
     MODELS_BUCKET=gs://charts_models/ \
     DEFAULT_MODEL=efficientnet_b0_misviz_1708_396_500_cpu \
+    CHART_DETECTOR=gs://charts_models/chart_detector/efficientnet_b0_chart_detector_bin/deployment/chart_detector.keras \
     MODELS_CACHE_DIR=/app/models/cache \
     TF_CPP_MIN_LOG_LEVEL=2
 

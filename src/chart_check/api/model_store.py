@@ -255,11 +255,13 @@ class RemoteModel:
     already loaded are kept.
     """
 
-    def __init__(self, source, cache_dir=None):
+    def __init__(self, source, cache_dir=None, loader=None):
+        """loader turns the local copy into a model: load_model by default."""
         if not source.startswith(("gs://", "https://", "http://")):
             raise ValueError(f"Not a gs:// or https:// address: {source}")
         self.source = source
         self.cache_dir = cache_dir
+        self._loader = loader
         self._model = None
         self._version = None   # what identifies the weights loaded
         self._checked_at = 0.0
@@ -292,7 +294,8 @@ class RemoteModel:
                 print(f"Chart Check API: {error}; keeping the weights already loaded.", flush=True)
             else:
                 if self._model is None or version != self._version:
-                    self._model = _named_after_folder(load_model(local), path)
+                    loader = self._loader or load_model
+                    self._model = _named_after_folder(loader(local), path)
                     self._version = version
             self._checked_at = time.monotonic()
             return self._model

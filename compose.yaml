@@ -38,6 +38,7 @@ services:
       PORT: "80"
       CHART_API_URL: "http://backend:8001/predict"
       CHART_MODELS_URL: "http://backend:8001/models"
+      CHART_CHECK_URL: "http://backend:8001/check-chart"
     ports:
       - "127.0.0.1:8080:80"
     depends_on:

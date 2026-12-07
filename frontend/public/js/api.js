@@ -118,6 +118,23 @@ async function fetchModels() {
   }
 }
 
+// Asks the API whether the image looks like a chart. Resolves to true or
+// false, or to null when it cannot say (no detector, an error, the mock):
+// the page then shows nothing, as this check only adds a warning.
+async function checkIsChart(file) {
+  if (CONFIG.USE_MOCK) return null;
+  const form = new FormData();
+  form.append(CONFIG.FILE_FIELD_NAME, file, file.name);
+  try {
+    const response = await fetch(CONFIG.CHECK_CHART_URL, { method: "POST", body: form });
+    if (!response.ok) return null;
+    const body = await response.json();
+    return typeof body.is_chart === "boolean" ? body.is_chart : null;
+  } catch {
+    return null;
+  }
+}
+
 // Sends the original, unmodified file. model is a name from fetchModels(),
 // or "" for the API's default model.
 async function apiRequest(file, signal, model) {

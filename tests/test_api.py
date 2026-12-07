@@ -6,9 +6,16 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from chart_check.api import main
-from chart_check.api.main import app, get_default_source, get_model, get_store
+from chart_check.api.main import (
+    app,
+    get_default_source,
+    get_detector_source,
+    get_model,
+    get_store,
+)
 from chart_check.api.model_store import (
     ModelStore,
+    ModelStoreError,
     UnknownModelError,
     name_models,
     split_gs_uri,
@@ -29,11 +36,15 @@ def use_mock(monkeypatch):
     monkeypatch.setenv("MODEL_PATH", "")  # empty: mock, even if models/ has a file
     monkeypatch.delenv("MODELS_BUCKET", raising=False)  # no bucket unless a test sets one
     monkeypatch.delenv("DEFAULT_MODEL", raising=False)
+    monkeypatch.delenv("CHART_DETECTOR", raising=False)
+    monkeypatch.delenv("CHART_THRESHOLD", raising=False)
     get_default_source.cache_clear()
     get_store.cache_clear()
+    get_detector_source.cache_clear()
     yield
     get_default_source.cache_clear()
     get_store.cache_clear()
+    get_detector_source.cache_clear()
 
 
 class FakeModel:
@@ -794,3 +805,67 @@ def test_cors():
         response.headers["access-control-allow-origin"]
         == "http://localhost:5173"
     )
+
+
+class FakeDetector:
+    version = "fake-detector"
+
+    def __init__(self, score):
+        self._score = score
+
+    def score(self, image):
+        return self._score
+
+
+def use_detector(monkeypatch, score):
+    monkeypatch.setattr(main, "get_detector_source", lambda: lambda: FakeDetector(score))
+
+
+def check_chart(image=None, content_type="image/png"):
+    image = create_image() if image is None else image
+    return client.post("/check-chart", files={"file": ("chart.png", image, content_type)})
+
+
+def test_check_chart_without_detector():
+    assert check_chart().status_code == 404
+
+
+@pytest.mark.parametrize("score, is_chart", [(0.05, False), (0.2, True), (0.97, True)])
+def test_check_chart_says_whether_it_is_a_chart(monkeypatch, score, is_chart):
+    use_detector(monkeypatch, score)
+    response = check_chart()
+    assert response.status_code == 200
+    assert response.json() == {
+        "is_chart": is_chart,
+        "score": score,
+        "threshold": main.DEFAULT_CHART_THRESHOLD,
+        "model_version": "fake-detector",
+    }
+
+
+def test_check_chart_threshold_can_be_set(monkeypatch):
+    use_detector(monkeypatch, 0.6)
+    monkeypatch.setenv("CHART_THRESHOLD", "0.7")
+    assert check_chart().json()["is_chart"] is False
+
+
+def test_check_chart_refuses_other_files(monkeypatch):
+    use_detector(monkeypatch, 0.9)
+    assert check_chart(b"not an image", "text/plain").status_code == 415
+    assert check_chart(b"not an image").status_code == 400
+
+
+def test_check_chart_when_the_detector_cannot_be_downloaded(monkeypatch):
+    def fail():
+        raise ModelStoreError("offline")
+
+    monkeypatch.setattr(main, "get_detector_source", lambda: fail)
+    assert check_chart().status_code == 503
+
+
+@pytest.mark.skipif(not REAL_MODEL.exists(), reason="no local model file")
+def test_detector_refuses_an_issue_model():
+    from chart_check.api.predictor import load_detector
+
+    with pytest.raises(ValueError, match="one score"):
+        load_detector(REAL_MODEL)
