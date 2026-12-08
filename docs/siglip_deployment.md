@@ -92,3 +92,38 @@ Cloud Run latency or throughput benchmark.
 
 The shared experiment folder now has a `deployment/` subfolder for the exported
 artifact. Keep the original training checkpoints unchanged.
+
+## Update 2026-12-08: final A/B/C package and new bucket layout
+
+Letizia's final handoff (`SigLIP-ABC-Jacopo.zip`, 112 files, every SHA-256 in
+its `SHA256SUMS.json` checked) is in `gs://charts_models/siglip/shared_protocol/`.
+It holds the following folders, each with its checkpoints, configs,
+histories, predictions and metrics:
+
+- `A_synthetic_only/`
+- `B_real_only/`
+- `C_sequential_synthetic_to_real/`
+- `notebook/`
+
+Its C `primary.pt` is the checkpoint served here: epoch 17, SHA-256
+`c36f896c…2277b70`.
+
+The serving file was exported again from that `primary.pt` with
+`scripts/export_siglip.py`. It holds the same 47 tensors and metadata as the
+previous export. Only the archive bytes differ: SHA-256
+`c93ea29ea861a9c90b05eb5a91255e87b13f5133681124855c82473a1044e37b`.
+
+The file has moved to
+`gs://charts_models/siglip/siglip_sequential_10k_real_binary/siglip_sequential_10k_real_binary.pt`.
+It is named after its folder, so the model id (`siglip_sequential_10k_real_binary`,
+the default) is unchanged.
+
+The following earlier objects were deleted from `charts_models`:
+
+- the old root file `siglip_sequential_10k_real_binary.pt`;
+- `siglip_base_224_misviz_1708_396_500/`;
+- `siglip_base_224_misviz_1708_396_500_cpu/`, which was trained on the old
+  1708/396/500 split.
+
+A and B are not served. Their checkpoints need an adapter in
+`export_siglip.py`, which accepts only C's stage and hash.
