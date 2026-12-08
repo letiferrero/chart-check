@@ -1,0 +1,37 @@
+# charts_models: Chart Check models
+
+The bucket has one folder per model family. All three families were evaluated on the same shared split:
+
+- real images: 1,708 train, 395 validation and the same 500-image test (`real/validation/34` excluded; real manifest SHA-256 `4c6dd7d8…226e`);
+- synthetic images: the shared 10k synthetic training set and 1,858 synthetic validation images.
+
+The website (Cloud Run, project `chart-check-jp`) serves one model per family. A model's id is the name of the folder that holds its single model file.
+
+| Path | Contents | On the website |
+|---|---|---|
+| `siglip/siglip_sequential_10k_real_binary/` | SigLIP C: 10k synthetic, then real; epoch 17 | **yes, the default** |
+| `siglip/shared_protocol/` | Letizia's SigLIP A/B/C package: checkpoints, configs, histories, predictions, metrics, notebook | no (archive) |
+| `efficientnet_b0/efficientnet_b0_sequential_10k_real/` | EfficientNet-B0 C: 10k synthetic, then real; epoch 27 | **yes** |
+| `efficientnet_b0/shared_protocol/` | EfficientNet-B0 A/B/C run `v1_seed42` (all checkpoints, histories, predictions, metrics, figures) and code snapshot | no (archive) |
+| `cnn_from_scratch/cnn_from_scratch_real_only/` | CNN from scratch B (real only); epoch 27 | **yes** |
+| `chart_detector/efficientnet_b0_chart_detector_bin/` | Chart / not-chart filter used before every analysis | **yes**, used by the website (`CHART_DETECTOR`) |
+
+Test-set binary macro-F1 at threshold 0.5:
+
+| Family | Synthetic only (A) | Real only (B) | Synthetic → real (C) |
+|---|---|---|---|
+| SigLIP | 0.561 | 0.862 | **0.867** |
+| EfficientNet-B0 | 0.454 | 0.760 | **0.785** |
+| CNN from scratch | not evaluated | **0.756** | 0.699 |
+
+How each served model was made and checked is described in the repository (github.com/letiferrero/chart-check):
+
+- `docs/siglip_deployment.md`
+- `docs/efficientnet_deployment.md`
+- `docs/cnn_deployment.md`
+
+Experiment results are in `results/`.
+
+The CNN's sequential (C) and synthetic-only checkpoints are not in this bucket. They are on the team Drive (Diogo).
+
+Do not move or rename the served files: the website looks them up by these paths. Deleted objects stay recoverable for 7 days (soft delete).
