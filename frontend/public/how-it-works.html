@@ -3,71 +3,192 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How it works | Chart Check</title>
-  <meta name="description" content="What Chart Check looks for, how to read its results, and what it cannot tell you.">
+  <title>How it works · Chart Check</title>
+  <meta name="description" content="How Chart Check analyzes a chart, how to read its scores, and the twelve design issues it looks for.">
+  <meta name="color-scheme" content="light dark">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
+  <script src="js/theme.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
     <div class="wrap">
-      <a class="logo" href="index.html"><img src="favicon.svg" alt="" width="28" height="28">Chart Check</a>
+      <a class="logo" href="index.html"><img src="favicon.svg" alt="" width="30" height="30"><span>Chart Check</span></a>
       <nav aria-label="Main">
         <a href="index.html">Check a chart</a>
         <a href="how-it-works.html" aria-current="page">How it works</a>
+        <a href="spot.html">Spot the issue</a>
       </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
     </div>
   </header>
 
-  <main class="wrap article" id="main">
-    <div class="intro">
-      <h1>How it works</h1>
-      <p>Chart Check compares the design of a chart with known patterns that can mislead readers.</p>
+  <section class="hero small">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h1>From a picture of a chart to a second opinion</h1>
+      <p class="hero-lead">What happens to your chart, how to read the numbers that come back,
+        and the twelve design issues the models were trained to recognise.</p>
     </div>
+  </section>
 
-    <section>
-      <h2>From upload to results</h2>
-      <ol class="steps">
-        <li><h3>Upload</h3><p>Choose a PNG or JPEG. The website checks the file but does not resize or edit it.</p></li>
-        <li><h3>Analyze</h3><p>The original image goes to the analysis service, where a model looks for each category.</p></li>
-        <li><h3>Review</h3><p>You see the categories the model flagged, with a score, an explanation and something to check yourself.</p></li>
+  <main class="wrap article" id="main">
+    <section id="pipeline" class="reveal">
+      <h2>Four steps, one after the other</h2>
+      <p class="section-lead">Each step only runs if the one before it passed, so a blurry photo or a
+        holiday picture never reaches the model.</p>
+      <ol class="pipeline">
+        <li class="stage">
+          <div class="stage-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5" class="accent"/></svg></div>
+          <h3>Sharp image</h3>
+          <p>Your browser checks the size and sharpness of the image. Nothing is sent yet.</p>
+        </li>
+        <li class="stage">
+          <div class="stage-icon"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-9"/><path class="accent" d="M15 4l2 2 3-3"/></svg></div>
+          <h3>Is it a chart?</h3>
+          <p>A small network trained to tell charts from other images (photos, documents, text) checks it.
+            If it is wrong, you can say “analyze anyway”.</p>
+        </li>
+        <li class="stage">
+          <div class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle class="accent" cx="12" cy="12" r="2"/></svg></div>
+          <h3>The model looks</h3>
+          <p>The model you chose gives an overall score (is it misleading?) and a score for each of the
+            twelve issues. The image is analyzed in memory and not kept.</p>
+        </li>
+        <li class="stage">
+          <div class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L20 20"/><path class="accent" d="M7.5 10h5"/></svg></div>
+          <h3>You decide</h3>
+          <p>Each issue comes with what it means and what to check on the chart. The final judgement is yours.</p>
+          <span class="optional">and you can ask all three models</span>
+        </li>
       </ol>
     </section>
 
-    <section>
-      <h2>The <span id="category-count"></span> categories</h2>
-      <p>A chart can have more than one issue. The drawings below are illustrations. Results do not mark where an issue appears in your chart.</p>
-      <ul class="category-list" id="category-list"></ul>
+    <section id="reading" class="reveal">
+      <h2>How to read a result</h2>
+      <p class="section-lead">A score is how strongly the model responded, from 0 to 1. Above 0.5 the model
+        calls the chart misleading. It is not a probability that you can take at face value, so the site
+        also tells you how often such scores were right on 500 real charts the models never saw in training.</p>
+      <div class="reading">
+        <div class="card">
+          <div id="sample-result"></div>
+          <ol class="callouts">
+            <li><p><strong>The overall verdict</strong>The gauge shows the score; the mark at the top is the
+              0.5 threshold. The words go from “probably not misleading” to “very likely misleading”.</p></li>
+            <li><p><strong>What the score means</strong>How many of our test charts with a similar score were
+              really misleading. This is the honest way to read a number like 0.83.</p></li>
+            <li><p><strong>The issues it spotted</strong>Only when the chart is called misleading, and only issues
+              scoring 0.5 or more. Each card says what the issue is and what to look at.</p></li>
+            <li><p><strong>Ask the other models</strong>On our test charts, when all three models agreed they
+              were right <span id="agree-accuracy">94%</span> of the time; when they disagreed, the default
+              model was right only <span id="disagree-accuracy">74%</span> of the time.</p></li>
+          </ol>
+        </div>
+        <div class="card playground">
+          <h3>Try a score</h3>
+          <p>Move the slider to see what each score means for each model, measured on our 500 test charts.</p>
+          <div class="model-tabs" id="model-tabs" role="group" aria-label="Model"></div>
+          <div class="slider-row">
+            <div class="verdict" id="play-verdict">
+              <div id="play-gauge"></div>
+            </div>
+            <div>
+              <p class="eyebrow" id="play-word"></p>
+              <h3 id="play-title"></h3>
+            </div>
+          </div>
+          <label class="visually-hidden" for="play-slider">Score</label>
+          <input type="range" id="play-slider" min="0" max="1" step="0.01" value="0.83">
+          <div class="slider-scale"><span>0 · not misleading</span><span>0.5</span><span>1 · misleading</span></div>
+          <div class="evidence" id="play-evidence"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="categories" class="reveal">
+      <h2>The twelve design issues</h2>
+      <p class="section-lead">They come from Misviz, a research dataset of real charts annotated by experts.
+        A chart can have several. Click a card to see the same chart drawn without the issue.</p>
+      <ul class="category-grid" id="category-list"></ul>
       <noscript><p>The category list needs JavaScript.</p></noscript>
     </section>
 
-    <section id="limits">
-      <h2>Limits</h2>
-      <dl class="limits">
-        <div><dt>Design, not truth</dt><dd>A flagged chart may contain accurate data. Chart Check does not verify numbers or judge what the author intended.</dd></div>
-        <div><dt>Scores are not certainties</dt><dd>A score shows how strongly the model responded. Scores were adjusted on charts the model did not train on, so that it is less overconfident, but a score of 0.80 is still an estimate, not an 80% guarantee. No score is ever shown as 1.</dd></div>
-        <div><dt>No issues is not proof</dt><dd>The model can miss problems, and other kinds of misleading design are outside these categories.</dd></div>
-        <div><dt>Context matters</dt><dd>Some flagged choices are reasonable for a particular subject or audience. Use the result as a reason to look again.</dd></div>
-      </dl>
+    <section id="models" class="reveal">
+      <h2>Three models, three ways of learning</h2>
+      <p class="section-lead">All three were trained by our team on the same split of real charts and tested
+        on the same 500 charts they never saw. Numbers below are from that test.</p>
+      <div class="model-cards" id="model-cards"></div>
     </section>
 
-    <section>
-      <h2>Dataset</h2>
-      <p>The categories come from <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a>, a dataset of 2,604 real-world visualizations published by UKP Lab for research on misleading charts. Its annotations are available under CC BY-SA 4.0. Chart Check uses its 12 categories.</p>
+    <section id="limits" class="reveal">
+      <h2>Limits and questions</h2>
+      <div class="faq">
+        <details open><summary>Does it check whether the data is true?</summary>
+          <p>No. Chart Check looks at design, not at facts. A flagged chart may contain accurate data,
+            and a clean-looking chart may show false numbers. It also cannot judge what the author intended.</p></details>
+        <details><summary>What does a score like 0.83 mean?</summary>
+          <p>It shows how strongly the model responded, not an 83% guarantee. Scores were adjusted on charts
+            the model did not train on so they are less overconfident, and no score is ever shown as 1.
+            The best guide is the line under the verdict: how many test charts with a similar score were really misleading.</p></details>
+        <details><summary>If no issue is found, is the chart fine?</summary>
+          <p>Not necessarily. The models can miss problems, and some kinds of misleading design are not among
+            the twelve categories. Treat “probably not misleading” as “nothing obvious found”.</p></details>
+        <details><summary>Does it show where the problem is in my chart?</summary>
+          <p>No. The models judge the image as a whole. The drawings are illustrations of each issue,
+            not marks on your chart. The “what to check” line tells you where to look.</p></details>
+        <details><summary>Can it read the numbers on the axes?</summary>
+          <p>No. The models learned from shapes and layout, so they can miss a truncated axis whose numbers
+            give it away. Reading the axis numbers is a possible next step for the project.</p></details>
+        <details><summary>Why do the models sometimes disagree?</summary>
+          <p>They learned in different ways (see above). Disagreement is useful information: on our test
+            charts, the models were wrong much more often when they disagreed.</p></details>
+        <details><summary>Is the context taken into account?</summary>
+          <p>No. Some flagged choices are reasonable for a particular subject or audience: a non-zero axis
+            for body temperature, for example. Use the result as a reason to look again, not as a verdict.</p></details>
+        <details><summary>What happens to my chart?</summary>
+          <p>The sharpness check runs in your browser. The image is then sent to our analysis service,
+            analyzed in memory and not stored. “Save result as image” is made in your browser.</p></details>
+      </div>
     </section>
 
-    <p><a class="button primary" href="index.html">Check a chart</a></p>
+    <section id="dataset" class="reveal">
+      <h2>Where the knowledge comes from</h2>
+      <p class="section-lead">The categories and the real charts come from
+        <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a>, a dataset of 2,604 real-world
+        visualizations published by UKP Lab (TU Darmstadt) for research on misleading charts, with
+        annotations under CC BY-SA 4.0. Two of the models also learned from Misviz-synth, its
+        companion set of synthetic charts.</p>
+    </section>
+
+    <div class="cta reveal">
+      <div>
+        <h2>Ready to try?</h2>
+        <p>Upload a chart, or test your own eye first.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="spot.html">Spot the issue</a>
+        <a class="button primary" href="index.html">Check a chart</a>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>Categories from the <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a> dataset by UKP Lab, annotations under CC BY-SA 4.0.</p>
+      <p>Chart Check is a student project. Categories from the <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a> dataset by UKP Lab, annotations under CC BY-SA 4.0.</p>
+      <p><a href="index.html">Check a chart</a> · <a href="spot.html">Spot the issue</a></p>
     </div>
   </footer>
 
+  <script src="js/config.js"></script>
   <script src="js/categories.js"></script>
+  <script src="js/evidence.js"></script>
+  <script src="js/scores.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/how-it-works.js"></script>
 </body>
 </html>

@@ -18,17 +18,27 @@ Then open http://127.0.0.1:8000. In demo mode you can also open
 
 | File | What it is for |
 |---|---|
-| `public/index.html` | Main page: upload, preview, results, errors |
-| `public/how-it-works.html` | Explanations, categories and limits |
-| `public/css/styles.css` | All the styling. Colours are at the top |
-| `public/js/config.js` | Settings: demo mode, size limit, API address |
-| `public/js/categories.js` | Names, texts and drawings of the 12 categories |
+| `public/index.html` | Main page: upload (file, drop or paste), examples, results, model comparison |
+| `public/how-it-works.html` | The four steps, how to read a result (with a score slider), the 12 issues as flip cards, the models, limits |
+| `public/spot.html` | "Spot the issue": a quiz on the 12 issue sketches |
+| `public/css/styles.css` | All the styling. Light and dark colours are at the top |
+| `public/js/config.js` | Settings: demo mode, size limit, API address, model names |
+| `public/js/theme.js` | Light / dark mode (system setting or the header toggle) |
+| `public/js/categories.js` | Names, definitions, what to check, and drawings (with and without the issue) of the 12 categories |
+| `public/js/evidence.js` | **Generated** by `scripts/site_evidence.py`: what each score band meant on the 500 test charts |
+| `public/js/scores.js` | Scores in words (verdict, strength) and the matching evidence |
+| `public/js/examples.js` | The example charts of `public/examples/`, drawn by `scripts/make_site_examples.py` |
+| `public/js/ui.js` | Shared pieces: gauge, bars |
 | `public/js/mock.js` | Invented responses for demo mode |
 | `public/js/api.js` | Calls the API, checks its response, explains errors |
 | `public/js/app.js` | Behaviour of the main page |
-| `public/js/how-it-works.js` | Fills the category list on the How it works page |
+| `public/js/share.js` | "Save result as image", drawn in the browser |
+| `public/js/how-it-works.js`, `public/js/spot.js` | Behaviour of the other two pages |
 | `server.py` | Serves the site and adds the secret key to API calls |
 | `.env.example` | Template for the private settings |
+
+The numbers in `evidence.js` come from the recorded predictions: after a model changes on
+the site, run `PYTHONPATH=src python scripts/site_evidence.py` from the repository root.
 
 ## Connect the API
 

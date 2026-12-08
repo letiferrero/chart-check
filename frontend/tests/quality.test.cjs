@@ -87,7 +87,7 @@ function page({ clear = true, notChart = null } = {}) {
     checkChart:async()=>{steps.push('chart');return notChart;},
     analyzeChart:async(file)=>{steps.push('analyze');calls.push(file);return {};},
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js/app.js'),'utf8'),scope);
+  for (const name of ['ui.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/js',name),'utf8'),scope);
   scope.showResults=()=>{};
   scope.showNotChart=()=>{steps.push('not-chart');panels.forEach(item=>{item.hidden=item.dataset.panel!=='results';});};
   const file={name:'chart.png',size:80,slice:()=>({arrayBuffer:async()=>Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).buffer})};
