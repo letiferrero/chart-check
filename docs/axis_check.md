@@ -18,8 +18,8 @@ for bar charts. It uses no training.
 4. The axis value at that line decides: about 0 is `from_zero`, above 0 is
    `truncated`. Horizontal bars are read the same way after a quarter turn.
 
-It runs on request. Under every result the page suggests "Read the axis
-(OCR)"; the button calls `POST /check-axis`, which answers
+It runs on request. Under every result the page suggests "Read the axis"
+(for bar charts with numbers on the axis); the button calls `POST /check-axis`, which answers
 `{status, reason, lowest_tick}`, and the page shows the answer for every
 status (truncated, from zero, could not be read). `/predict?axis_check=true`
 adds the same `axis_check` field to an analysis. Tesseract is installed in the
