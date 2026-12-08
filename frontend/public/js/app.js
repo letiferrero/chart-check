@@ -232,7 +232,7 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
   // The rule-based axis check runs only when the visitor asks ("Read the axis").
   get("axis-offer").hidden = isMock;
   get("axis-button").disabled = false;
-  get("axis-button").textContent = "Read the axis (OCR)";
+  get("axis-button").textContent = "Read the axis";
   if (axisCheck) showAxisCheck(axisCheck);
   else get("axis-check").hidden = true;
   get("all-scores").replaceChildren(
@@ -353,7 +353,7 @@ async function readAxis() {
     if (file !== currentFile) return;
     showAxisCheck({ status: "unknown", reason: "The axis check is not available right now." });
     button.disabled = false;
-    button.textContent = "Read the axis (OCR)";
+    button.textContent = "Read the axis";
   }
 }
 
