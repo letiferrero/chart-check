@@ -1,0 +1,8 @@
+{
+  "experiment": "B",
+  "checkpoint": "/home/jupyter/efficientnet_aligned/runs/v1_seed42/real_only/real_adaptation/best_category.weights.h5",
+  "sha256": "0d50e4f34a1a74b006089b3cd7d4f97c4de7e48bd658d440864d13acfcab31d2",
+  "selected_epoch": 4,
+  "selection": "validation conditional category macro-F1 (SECONDARY analysis only)",
+  "test_evaluated": true
+}

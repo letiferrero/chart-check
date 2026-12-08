@@ -1,0 +1,63 @@
+{
+  "never_predicted": [],
+  "zero_recall_or_f1": [],
+  "concentration": {
+    "total_predicted_category_positives_conditional": 397,
+    "top3_categories": [
+      "misrepresentation",
+      "3d",
+      "inconsistent tick intervals"
+    ],
+    "top3_share": 0.7178841309823678,
+    "categories_receiving_any_prediction": 12
+  },
+  "failure_taxonomy": {
+    "binary_miss (failed to detect misleadingness)": 33,
+    "detected, wrong top-1 category (ranking error)": 95,
+    "detected, correct top-1 but no true category >= 0.5 (below threshold)": 22,
+    "detected, multilabel partially recovered at 0.5": 21,
+    "detected, exact category set": 136,
+    "eligible_misleading_images": 345
+  },
+  "single_vs_multi_label": {
+    "single_label": {
+      "images": 297,
+      "hit1": 0.6632996632996633,
+      "exact_match": 0.4478114478114478,
+      "binary_recall": 0.9057239057239057
+    },
+    "multi_label": {
+      "images": 48,
+      "hit1": 0.7291666666666666,
+      "exact_match": 0.20833333333333334,
+      "binary_recall": 0.8958333333333334
+    }
+  },
+  "examples": {
+    "false_positive_binary": [
+      "real/test/1448",
+      "real/test/1451",
+      "real/test/1452",
+      "real/test/1464",
+      "real/test/1490",
+      "real/test/1511"
+    ],
+    "false_negative_binary": [
+      "real/test/1081",
+      "real/test/1083",
+      "real/test/1088",
+      "real/test/1107",
+      "real/test/1143",
+      "real/test/1144"
+    ],
+    "detected_wrong_top1": [
+      "real/test/1008",
+      "real/test/101",
+      "real/test/1010",
+      "real/test/1011",
+      "real/test/1012",
+      "real/test/1025"
+    ]
+  },
+  "rarity_note": "12 categories are too few to attribute poor performance to rarity from a correlation; rare categories have wide uncertainty (few positives) and AP/AUC can be unavailable."
+}

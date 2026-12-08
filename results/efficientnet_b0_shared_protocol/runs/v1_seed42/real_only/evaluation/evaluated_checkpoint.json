@@ -1,0 +1,8 @@
+{
+  "experiment": "B",
+  "checkpoint": "/home/jupyter/efficientnet_aligned/runs/v1_seed42/real_only/real_adaptation/best_primary.weights.h5",
+  "sha256": "b2c365d2413a87c71e226f8021410887695422c3d478a2a413607b71580dc503",
+  "selected_epoch": 0,
+  "selection": "validation binary macro-F1 (PRIMARY)",
+  "test_evaluated": true
+}
