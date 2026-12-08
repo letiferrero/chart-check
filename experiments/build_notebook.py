@@ -767,7 +767,7 @@ ones). The website therefore adds a separate check, with **no training**
 4. The axis value at that line decides: about 0 is *from zero*, above 0 is *truncated*.
    Horizontal bars are read the same way after a quarter turn.
 
-On the website it runs **on request**: under every result a "Read the axis (OCR)" button calls
+On the website it runs **on request**: under every result a "Read the axis" button calls
 `/check-axis`, and the page shows the answer (truncated, from zero, or could not be read). The
 check never changes the model's scores or decision. With `RUN_AXIS_CHECK` (and Tesseract installed), the next cell draws the same bar
 charts with the axis from zero and truncated and runs the check on them.
