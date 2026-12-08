@@ -21,7 +21,6 @@ TEMPERATURES = {"binary": 2.96, "categories": 1.66}
 
 
 def make_tail(base):
-    import torch
     from torch import nn
 
     class Tail(nn.Module):

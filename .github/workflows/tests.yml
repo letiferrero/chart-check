@@ -27,6 +27,8 @@ jobs:
           version: "0.13.x"
           enable-cache: true
       # All groups: the training and chart gate tests need their own extras.
+      # Real errors only (undefined names, unused imports): see [tool.ruff] in pyproject.toml.
+      - run: uvx ruff@0.17.6 check .
       - run: uv sync --frozen --all-groups
       - run: uv run pytest -q
         env:

@@ -1,7 +1,7 @@
 """The shared data protocol: which images are in which split, and their labels.
 
 All three families were trained and evaluated on exactly these memberships
-(Letizia Ferrero's protocol packages, copied unchanged into experiments/protocol/):
+(Letizia Ferrero's protocol packages, copied unchanged into protocol/):
 
 - real charts (Misviz, UKPLab): 1,708 train / 395 validation / 500 test;
   real/validation/34 is excluded;
@@ -24,7 +24,7 @@ import pandas as pd
 
 from .registry import REPO
 
-PROTOCOL = REPO / "experiments" / "protocol"
+PROTOCOL = REPO / "protocol"
 REAL_PACKAGE = PROTOCOL / "siglip_shared_real_protocol" / "real-data-protocol"
 SYNTHETIC_PACKAGE = PROTOCOL / "siglip_shared_10k_protocol" / "sequential_protocol"
 REAL_MANIFEST_SHA256 = "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e"
