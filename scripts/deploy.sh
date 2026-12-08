@@ -70,7 +70,7 @@ API=$(gcloud run services describe "$BACKEND" --project "$PROJECT" --region "$RE
   --format='value(status.url)')
 run gcloud run deploy "$FRONTEND" --project "$PROJECT" --region "$REGION" \
   --image "$REGISTRY/frontend:$TAG" \
-  --update-env-vars "CHART_API_URL=$API/predict,CHART_MODELS_URL=$API/models,CHART_CHECK_URL=$API/check-chart" \
+  --update-env-vars "CHART_API_URL=$API/predict,CHART_MODELS_URL=$API/models,CHART_CHECK_URL=$API/check-chart,CHART_MEDIA_URL=$API/media" \
   --quiet
 
 if [[ -z "${DRY_RUN:-}" ]]; then

@@ -32,8 +32,8 @@
     <div class="wrap">
       <p class="eyebrow">Spot the issue</p>
       <h1>Can you beat the model?</h1>
-      <p class="hero-lead">Eight sketches, each with one design trick. Pick what is wrong with it,
-        then see the issue highlighted and explained.</p>
+      <p class="hero-lead">Eight real charts found on the web, from the Misviz dataset. Some hide a
+        design trick, some are drawn fairly. Pick your answer, then see what the experts and our model said.</p>
     </div>
   </section>
 
@@ -45,13 +45,20 @@
           <div class="quiz-progress" aria-hidden="true"><span id="quiz-bar"></span></div>
           <p class="quiz-score" id="quiz-score"></p>
         </div>
-        <div class="quiz-figure" id="quiz-figure"></div>
-        <h2 class="quiz-question" tabindex="-1" id="quiz-question">What makes this chart misleading?</h2>
+        <figure class="quiz-figure"><img id="quiz-image" alt="A real chart from the Misviz dataset"></figure>
+        <h2 class="quiz-question" tabindex="-1" id="quiz-question">Is anything misleading in this chart?</h2>
         <div class="quiz-options" id="quiz-options"></div>
         <div class="quiz-feedback" id="quiz-feedback" hidden>
-          <h3 id="feedback-title"></h3>
-          <p id="feedback-text"></p>
+          <div class="feedback-head">
+            <div id="feedback-drawing"></div>
+            <div>
+              <h3 id="feedback-title"></h3>
+              <p id="feedback-text"></p>
+            </div>
+          </div>
+          <p class="feedback-model" id="feedback-model"></p>
           <p id="feedback-check"></p>
+          <p class="source-line"><a id="feedback-source" href="#" target="_blank" rel="noopener noreferrer">Original source of this chart</a></p>
           <button type="button" class="button primary" id="next-button">Next chart</button>
         </div>
       </div>
@@ -70,12 +77,14 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>Sketches drawn for Chart Check. Categories from the <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a> dataset by UKP Lab, annotations under CC BY-SA 4.0.</p>
+      <p>Charts from the Misviz dataset, collected from the web by its authors; each links to its source. Categories from the <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a> dataset by UKP Lab, annotations under CC BY-SA 4.0.</p>
       <p><a href="index.html">Check a chart</a> · <a href="how-it-works.html">How it works</a></p>
     </div>
   </footer>
 
   <script src="js/categories.js"></script>
+  <script src="js/evidence.js"></script>
+  <script src="js/scores.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/spot.js"></script>
 </body>

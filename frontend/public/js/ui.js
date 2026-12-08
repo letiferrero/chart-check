@@ -44,7 +44,9 @@ function createGauge(score, tone, small = false) {
     '<text class="gauge-number" x="60" y="58"></text>' +
     '<text class="gauge-end" x="12" y="79">0</text><text class="gauge-end" x="108" y="79">1</text>' +
     "</svg>";
-  box.querySelector(".gauge-number").textContent = formatModelScore(score);
+  const number = box.querySelector(".gauge-number");
+  number.textContent = formatModelScore(score);
+  if (number.textContent.length > 4) number.classList.add("long");
   const value = box.querySelector(".gauge-value");
   value.style.setProperty("--offset", "100");
   nextFrame(() => value.style.setProperty("--offset", String(100 - Math.round(score * 100))));

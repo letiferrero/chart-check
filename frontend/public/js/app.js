@@ -19,6 +19,9 @@ let availableModels = [];    // the API's models, in menu order
 let defaultModel = "";       // the API's default model
 let lastResult = null;       // the result on screen, for "Save result as image"
 let compareRun = 0;          // lets us ignore a comparison for an older chart
+let examples = [];           // real test charts offered as examples (media/examples.json)
+let currentExample = null;   // the example on screen, if the chart is one
+const EXAMPLES_SHOWN = 6;    // examples shown before "Show all"
 
 // ---------- Showing things ----------
 
@@ -50,7 +53,7 @@ function showPanel(name, stepperName = name) {
   }
   showStepper(name === "empty" ? null : stepperName);
   get("chart-actions").hidden = name === "loading";
-  get("examples").hidden = name !== "empty";
+  get("examples").hidden = name !== "empty" || examples.length === 0;
   for (const id of ["demo-scenario", "model-select", "analyze-button", "retry-button"]) {
     get(id).disabled = name === "loading";
   }
@@ -104,7 +107,8 @@ async function findFileProblem(file) {
 }
 
 // autoAnalyze: go straight on to the analysis once the checks pass (examples).
-async function selectFiles(files, { autoAnalyze = false } = {}) {
+// example: the entry of media/examples.json the file comes from, if any.
+async function selectFiles(files, { autoAnalyze = false, example = null } = {}) {
   if (activeRequest || files.length === 0) return;
   const selection = ++latestSelection;
 
@@ -135,6 +139,7 @@ async function selectFiles(files, { autoAnalyze = false } = {}) {
   // The file opens: it replaces the previous chart and its results.
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = file;
+  currentExample = example;
   previewUrl = url;
   readyToAnalyze = false;
   forceAnalyze = false;
@@ -145,6 +150,8 @@ async function selectFiles(files, { autoAnalyze = false } = {}) {
   get("file-size").textContent = formatSize(file.size);
   get("dropzone").hidden = true;
   get("preview").hidden = false;
+  get("source-line").hidden = !example;
+  if (example) get("source-link").href = example.source;
 
   // Step 1: a blurred or too small image goes no further.
   if (!quality.isClear) {
@@ -174,9 +181,11 @@ function reset() {
   compareRun++;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = null;
+  currentExample = null;
   readyToAnalyze = false;
   forceAnalyze = false;
   lastResult = null;
+  get("source-line").hidden = true;
   get("quality-reasons").replaceChildren();
   previewUrl = null;
   get("preview-image").removeAttribute("src");
@@ -187,15 +196,22 @@ function reset() {
   get("choose-button").focus();
 }
 
+// The categories the experts gave a chart, in words.
+function expertLabel(example) {
+  const names = example.labels.map((label) => findCategory(label)?.name ?? label);
+  return names.length ? names.join(" + ") : "No issue";
+}
+
 // An example chart: fetched from the site, then handled like an upload.
 async function loadExample(example) {
   if (activeRequest) return;
   chartPane.scrollIntoView({ block: "start", behavior: "smooth" });
   try {
-    const response = await fetch(`examples/${example.file}`);
+    const response = await fetch(`media/${example.file}`);
     if (!response.ok) throw new Error(String(response.status));
     const blob = await response.blob();
-    selectFiles([new File([blob], example.file, { type: "image/png" })], { autoAnalyze: true });
+    const name = example.file.split("/").pop();
+    selectFiles([new File([blob], name, { type: "image/png" })], { autoAnalyze: true, example });
   } catch {
     showFileError("The example could not be loaded. Try again, or choose a file of your own.");
   }
@@ -323,6 +339,7 @@ function showResults(result) {
     ? "Overall verdict"
     : `Overall score ${formatModelScore(described.score)} · ${described.word}`;
   showBinaryEvidence(modelVersion, described.score);
+  showExampleTruth();
 
   showTopCategories(isMisleading, count === 0 ? topCategories : []);
   const inactive = isMisleading === false && conditionalCategories;
@@ -367,6 +384,7 @@ function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer })
   get("results-title").textContent = "This doesn't look like a chart";
   get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
   get("binary-evidence").hidden = true;
+  get("example-truth").hidden = true;
   get("issues-title").hidden = true;
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
@@ -394,6 +412,17 @@ function showTopCategories(isMisleading, topCategories) {
   get("top-category-list").replaceChildren(
     ...topCategories.map((item) => createScoreRow(item, false))
   );
+}
+
+// For an example: what the experts said about this chart, to compare.
+function showExampleTruth() {
+  const box = get("example-truth");
+  box.hidden = !currentExample;
+  if (!currentExample) return;
+  box.replaceChildren(element("strong", "", "The experts' answer: "),
+    currentExample.labels.length
+      ? `${expertLabel(currentExample)}. Does the model agree?`
+      : "no misleading design in this chart. Does the model agree?");
 }
 
 // "On our test charts, N got a score like this: M were misleading", with a bar.
@@ -626,17 +655,38 @@ for (const category of CATEGORIES) {
   item.append(link);
   get("mini-list").append(item);
 }
-for (const example of typeof EXAMPLES === "undefined" ? [] : EXAMPLES) {
+// The real example charts: shown only if the site can serve them.
+function exampleButton(example) {
   const item = element("li");
   const button = element("button", "example");
   button.type = "button";
   const image = element("img");
-  image.src = `examples/${example.file}`;
+  image.src = `media/${example.file}`;
   image.alt = "";
   image.loading = "lazy";
-  const tag = example.drawnWith ? `Drawn with: ${findCategory(example.drawnWith).name}` : "Drawn without issues";
-  button.append(image, element("span", "example-title", example.title), element("span", "example-tag", tag));
+  const type = example.chartType?.[0] ?? "chart";
+  const title = type.charAt(0).toUpperCase() + type.slice(1);
+  const tag = example.labels.length ? `Experts: ${expertLabel(example)}` : "Experts: no issue";
+  button.append(image, element("span", "example-title", title), element("span", "example-tag", tag));
   button.addEventListener("click", () => loadExample(example));
   item.append(button);
-  get("example-list").append(item);
+  return item;
+}
+
+function showExamples(all) {
+  get("example-list").replaceChildren(...(all ? examples : examples.slice(0, EXAMPLES_SHOWN)).map(exampleButton));
+  get("more-examples").hidden = all || examples.length <= EXAMPLES_SHOWN;
+  get("more-examples").textContent = `Show all ${examples.length} charts`;
+}
+
+get("more-examples").addEventListener("click", () => showExamples(true));
+if (typeof fetch === "function") {
+  fetch("media/examples.json")
+    .then((response) => (response.ok ? response.json() : []))
+    .then((list) => {
+      examples = Array.isArray(list) ? list.filter((item) => item && item.file && Array.isArray(item.labels)) : [];
+      showExamples(false);
+      if (!currentFile) get("examples").hidden = examples.length === 0;
+    })
+    .catch(() => {});
 }
