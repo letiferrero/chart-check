@@ -541,32 +541,46 @@ async function compareModels() {
   grid.hidden = false;
   get("compare-summary").hidden = true;
 
-  const decisions = await Promise.all(availableModels.map(async (model, index) => {
+  const answers = await Promise.all(availableModels.map(async (model, index) => {
     try {
       const result = await analyzeChart(file, new AbortController(), get("demo-scenario").value, model, forceAnalyze);
       if (run !== compareRun) return undefined;
-      return fillCompareCard(cards[index], result);
+      return { model, decision: fillCompareCard(cards[index], result) };
     } catch (error) {
       if (run !== compareRun) return undefined;
       cards[index].dataset.state = "error";
       cards[index].replaceChildren(cards[index].firstChild, element("p", "compare-status",
         error instanceof AnalysisError ? error.title : "The analysis failed"));
-      return null;
+      return { model, decision: null };
     }
   }));
   if (run !== compareRun) return;
   get("compare-button").hidden = true;
-  get("compare-summary").textContent = agreementText(decisions);
+  get("compare-summary").textContent = agreementText(answers);
   get("compare-summary").hidden = false;
 }
 
-// What agreement meant on the test charts.
-function agreementText(decisions) {
-  const known = decisions.filter((decision) => decision === true || decision === false);
-  if (known.length < 2) return "Not enough models answered to compare them.";
+// What the comparison says. answers: [{ model, decision }] with decision true
+// (misleading), false (not misleading) or null (the model gave no answer: an
+// error, or "not a chart"). The test-chart figures describe the three recorded
+// website models answering together (EVIDENCE.agreement.models), so they are
+// shown only when exactly those models all answered.
+function agreementText(answers) {
+  const known = answers.filter((answer) => answer.decision === true || answer.decision === false);
+  const missing = answers.filter((answer) => !known.includes(answer)).map((answer) => modelName(answer.model));
+  const missingText = missing.length
+    ? ` ${listNames(missing)} gave no answer, so this is not a full comparison.`
+    : "";
+  if (known.length < 2) return "Not enough models answered to compare them." + missingText;
+
+  const agree = known.every((answer) => answer.decision === known[0].decision);
   const agreement = typeof EVIDENCE !== "undefined" ? EVIDENCE.agreement : null;
-  const agree = known.every((decision) => decision === known[0]);
-  if (!agreement) return agree ? "The models agree." : "The models disagree.";
+  const recorded = agreement?.models ?? [];
+  const sameModels = missing.length === 0 && recorded.length === known.length &&
+    recorded.every((model) => known.some((answer) => answer.model === model));
+  const who = missing.length ? `The ${known.length} models that answered` : "The models";
+  if (!agreement || !sameModels) return `${who} ${agree ? "agree" : "disagree"}.` + missingText;
+
   return agree
     ? `The models agree. On our test charts, when all three agreed, the default model was right ` +
       `${percent(Math.round(agreement.agreeAccuracy * agreement.agreeCharts), agreement.agreeCharts)}% of the time ` +
@@ -574,6 +588,10 @@ function agreementText(decisions) {
     : `The models disagree, so treat this result with extra care. On our test charts, when they disagreed, ` +
       `the default model was right only ${percent(Math.round(agreement.disagreeAccuracy * agreement.disagreeCharts), agreement.disagreeCharts)}% ` +
       `of the time (${agreement.disagreeCharts} of ${EVIDENCE.charts} charts).`;
+}
+
+function listNames(names) {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 // ---------- Buttons, drag & drop, paste ----------

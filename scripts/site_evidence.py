@@ -7,7 +7,8 @@ For each of the three served models, with the website's temperatures applied:
 - for the categories the website shows (chart flagged and category score ≥ 0.5),
   how often the category was right, per band of the category score;
 - accuracy, precision and recall at the 0.5 threshold;
-- how accurate SigLIP is when the three models agree and when they do not.
+- how accurate SigLIP is when the three models agree and when they do not
+  (only meaningful when all three answer: the site checks agreement.models).
 
 Run from the repository root (it downloads the recorded predictions once):
 
@@ -67,6 +68,8 @@ def main():
         "misleadingCharts": int(misleading.sum()),
         "models": models,
         "agreement": {
+            # The figures hold only when these three models all gave an answer.
+            "models": [API_NAMES[key] for key in W.SERVED_KEYS],
             "agreeCharts": int(agreement["charts"].iloc[0]),
             "agreeAccuracy": round(float(agreement["SigLIP C accuracy"].iloc[0]), 3),
             "disagreeCharts": int(agreement["charts"].iloc[1]),

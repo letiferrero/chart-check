@@ -196,6 +196,11 @@ const EVIDENCE = {
     }
   },
   "agreement": {
+    "models": [
+      "siglip_sequential_10k_real_binary",
+      "efficientnet_b0_sequential_10k_real",
+      "cnn_from_scratch_real_only"
+    ],
     "agreeCharts": 363,
     "agreeAccuracy": 0.939,
     "disagreeCharts": 137,
