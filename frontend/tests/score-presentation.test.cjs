@@ -28,11 +28,13 @@ function page() {
 }
 test('extreme score formatting never rounds a high response to certainty',()=>{
   const p=page();
-  assert.equal(p.scope.formatModelScore(0.9996676445),'>0.999');
-  assert.equal(p.scope.formatModelScore(1),'>0.999');
-  assert.equal(p.scope.formatModelScore(0),'<0.001');
-  assert.equal(p.scope.formatModelScore(0.49999),'<0.500');
-  assert.equal(p.scope.formatModelScore(0.8),'0.800');
+  assert.equal(p.scope.formatModelScore(0.9996676445),'>0.99');
+  assert.equal(p.scope.formatModelScore(1),'>0.99');
+  assert.equal(p.scope.formatModelScore(0.995),'>0.99');
+  assert.equal(p.scope.formatModelScore(0),'<0.01');
+  assert.equal(p.scope.formatModelScore(0.49999),'<0.50');
+  assert.equal(p.scope.formatModelScore(0.496),'<0.50');
+  assert.equal(p.scope.formatModelScore(0.8),'0.80');
 });
 test('negative binary hides all assignments; preserves raw scores only in closed details',()=>{
   const p=page();
