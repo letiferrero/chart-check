@@ -189,3 +189,14 @@ def test_notebook_builder_writes_valid_code(tmp_path, monkeypatch):
             ast.parse("".join(cell["source"]))
     settings = "".join(notebook["cells"][1]["source"])
     assert "RERUN_INFERENCE = False" in settings and '"efficientnet": False' in settings
+
+
+def test_drawn_pairs_differ_only_in_the_axis_and_ignore_the_caller_style():
+    pytest.importorskip("matplotlib")
+    from chart_check_experiments import drawn, plots
+    pairs = drawn.pairs()
+    assert len(pairs) == 18
+    _, truncated, zero = pairs[0]
+    assert truncated.size == zero.size and truncated.tobytes() != zero.tobytes()
+    plots.style()                                       # the notebook's own style must not leak in
+    assert drawn.pairs()[0][1].tobytes() == truncated.tobytes()

@@ -18,8 +18,9 @@ NAME = "cnn_from_scratch_real_only"
 SIZE = 224
 
 # Temperatures fitted on the 395 real validation charts only (binary head on
-# all of them, category head on the misleading ones), by
-# audit_20261207/scripts/calibrate.py on 2026-12-08. No decision changes.
+# all of them, category head on the misleading ones), lowest log-loss, on
+# 2026-12-08; re-fitted and measured in notebooks/Chart_Check_complete.ipynb
+# (section 15.1). No decision changes.
 # The CNN's category head fitted 0.97: already calibrated, left as it is.
 TEMPERATURES = {"binary": 1.67, "categories": 1.0}
 
