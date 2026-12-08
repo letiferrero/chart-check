@@ -45,9 +45,7 @@ function sampleResult() {
 
   const band = binaryEvidence(DEFAULT_MODEL, score);
   const evidence = element("div", "evidence");
-  evidence.append(element("p", "evidence-title", "② What does this score mean?"),
-    createShareBar(band.misleading, band.charts, "misleading", "not misleading"),
-    element("p", "", binaryEvidenceText(band)));
+  evidence.append(...createBinaryEvidence(band, "② How often is a score like this right?"));
 
   const category = findCategory("truncated axis");
   const card = element("div", "issue-card");
@@ -78,11 +76,7 @@ function updatePlayground() {
   $("play-word").textContent = `Score ${formatModelScore(score)} · ${verdict.word}`;
   $("play-title").textContent = verdict.title;
   const band = binaryEvidence(playModel, score);
-  $("play-evidence").replaceChildren(
-    element("p", "evidence-title", `${modelLabel(playModel)} on our test charts`),
-    createShareBar(band.misleading, band.charts, "misleading", "not misleading"),
-    element("p", "", binaryEvidenceText(band)),
-  );
+  $("play-evidence").replaceChildren(...createBinaryEvidence(band, `${modelLabel(playModel)} on our test charts`));
 }
 
 function modelTabs() {

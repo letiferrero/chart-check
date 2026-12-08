@@ -151,7 +151,8 @@ test('a result shows what such a score meant on the test charts',()=>{
   const box=p.elements.get('binary-evidence');
   assert.equal(box.hidden,false);
   const text=box.children.map(child=>child.textContent).join(' ');
-  assert.match(text,/On our 500 test charts, this model gave \d+ a score between 0\.9 and 1\.0\. \d+ of them \(\d+%\) really were misleading/);
+  assert.match(text,/Of our 500 test charts, \d+ got a score between 0\.9 and 1\.0 from this model\. This is how the experts labelled them:/);
+  assert.match(text,/the model says “misleading”, and it was right for \d+ of these \d+ charts \(\d+%\)/);
   assert.equal(p.elements.get('verdict').dataset.tone,'flag');
   assert.match(p.elements.get('verdict-eyebrow').textContent,/Overall score 0\.95/);
 });

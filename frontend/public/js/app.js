@@ -431,9 +431,7 @@ function showBinaryEvidence(model, score) {
   const band = score === null ? null : binaryEvidence(model, score);
   box.hidden = !band;
   if (!band) return box.replaceChildren();
-  const title = element("p", "evidence-title", "What does this score mean?");
-  const text = element("p", "", binaryEvidenceText(band));
-  box.replaceChildren(title, createShareBar(band.misleading, band.charts, "misleading", "not misleading"), text);
+  box.replaceChildren(...createBinaryEvidence(band, "How often is a score like this right?"));
 }
 
 // One line in a list of scores: name, bar, number.

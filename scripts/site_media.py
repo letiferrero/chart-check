@@ -34,7 +34,7 @@ MAX_SIDE = 1600
 # "Try a chart from our test set": real test charts that the website models
 # recognise well, at least one per category they can find, and four with no
 # annotated issue (the Demo Day selection, without one chart below the
-# site's minimum size: 480 pixels on the long side).
+# 480 pixels on the long side, the site's minimum when they were chosen).
 EXAMPLES = [
     # The first six are shown at first.
     "real/test/532", "real/test/1259", "real/test/961", "real/test/1082", "real/test/925", "real/test/1753",

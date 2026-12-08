@@ -331,10 +331,13 @@ nav a[aria-current] { color: var(--action); background: var(--action-soft); }
 .evidence { margin-top: 14px; padding: 16px 18px; background: var(--surface-2); border-radius: var(--radius-small); }
 .evidence-title { font-weight: 700; }
 .evidence p:last-child { margin-top: 8px; color: var(--muted); font-size: 0.9375rem; }
+.evidence .evidence-lead { margin-top: 4px; color: var(--muted); font-size: 0.9375rem; }
+.evidence p.evidence-result { color: var(--ink); font-weight: 600; }
 .share { margin-top: 10px; }
 .share-bar { height: 12px; background: var(--ok); border-radius: 999px; overflow: hidden; }
 .share-fill { display: block; height: 100%; width: var(--share, 0%); background: var(--flag); border-radius: 999px 0 0 999px; transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.share-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 0.8125rem; color: var(--muted); }
+.share-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 0.875rem; color: var(--muted); }
+.share-legend strong { color: var(--ink); }
 .key::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
 .key.part::before { background: var(--flag); }
 .key.rest::before { background: var(--ok); }

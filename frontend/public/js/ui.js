@@ -24,10 +24,26 @@ function createShareBar(part, whole, partLabel, restLabel) {
   fill.style.setProperty("--share", "0%");
   bar.append(fill);
   const legend = element("p", "share-legend");
-  legend.append(element("span", "key part", `${part} ${partLabel}`), element("span", "key rest", `${whole - part} ${restLabel}`));
+  const key = (className, count, label) => {
+    const item = element("span", `key ${className}`);
+    item.append(element("strong", "", String(count)), ` ${label}`);
+    return item;
+  };
+  legend.append(key("part", part, partLabel), key("rest", whole - part, restLabel));
   wrap.append(bar, legend);
   nextFrame(() => fill.style.setProperty("--share", `${percent(part, whole)}%`));
   return wrap;
+}
+
+// "How often is a score like this right?": the test charts that got a score in
+// the same band, split by the experts' answer, then how often the model was right.
+function createBinaryEvidence(band, title) {
+  return [
+    element("p", "evidence-title", title),
+    element("p", "evidence-lead", binaryEvidenceLead(band)),
+    createShareBar(band.misleading, band.charts, "misleading", "not misleading"),
+    element("p", "evidence-result", binaryEvidenceText(band)),
+  ];
 }
 
 // A half-circle gauge from 0 to 1 with the 0.5 threshold marked at the top.

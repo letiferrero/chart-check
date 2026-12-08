@@ -54,11 +54,26 @@ function bandText(band) {
   return `${band.from.toFixed(1)} and ${band.to.toFixed(1)}`;
 }
 
-// "On our 500 test charts, 270 got a score between 0.9 and 1.0 from this model: 267 of them (99%) were misleading."
-function binaryEvidenceText(band) {
+// A score of 0.5 or more means "misleading", below 0.5 "not misleading": every
+// band lies on one side, so the model's answer was right for one part of the bar.
+function binaryAnswer(band) {
+  const saysMisleading = band.from >= 0.5;
+  return { says: saysMisleading ? "misleading" : "not misleading",
+    right: saysMisleading ? band.misleading : band.charts - band.misleading };
+}
+
+// "Of our 500 test charts, 270 got a score between 0.9 and 1.0. This is how the experts labelled them:"
+function binaryEvidenceLead(band) {
   const total = typeof EVIDENCE !== "undefined" ? EVIDENCE.charts : 500;
-  return `On our ${total} test charts, this model gave ${band.charts} a score between ${bandText(band)}. ` +
-    `${band.misleading} of them (${percent(band.misleading, band.charts)}%) really were misleading.`;
+  return `Of our ${total} test charts, ${band.charts} got a score between ${bandText(band)} from this model. ` +
+    "This is how the experts labelled them:";
+}
+
+// "With a score like this the model says misleading, and it was right for 267 of these 270 charts (99%)."
+function binaryEvidenceText(band) {
+  const { says, right } = binaryAnswer(band);
+  return `With a score like this the model says “${says}”, and it was right for ${right} of these ` +
+    `${band.charts} charts (${percent(right, band.charts)}%).`;
 }
 
 function categoryEvidenceText(band) {

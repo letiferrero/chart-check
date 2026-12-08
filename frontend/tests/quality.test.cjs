@@ -42,7 +42,7 @@ test('low resolution is not clear, and the message gives the minimum size', () =
   const result = assess(200, 150, chart(200,150),200,150);
   assert.equal(result.isClear, false);
   assert.match(result.issues.join(' '), /200 × 150 pixels/);
-  assert.match(result.issues.join(' '), /at least 480 pixels on its longer side and 160 pixels on its shorter side/);
+  assert.match(result.issues.join(' '), /at least 320 pixels on its longer side and 160 pixels on its shorter side/);
 });
 test('clear chart is not flagged just because it has white background', () => {
   assert.equal(assess(600,400,chart(600,400),600,400).isClear, true);
@@ -81,7 +81,7 @@ function page({ clear = true, notChart = null } = {}) {
     URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},
     window:{matchMedia:()=>({matches:false}),addEventListener(){}},
     CONFIG:{MAX_FILE_BYTES:10_000_000,USE_MOCK:true}, CATEGORIES:[],
-    QUALITY_POLICY:context.QUALITY_POLICY ?? {minLongSide:480,minShortSide:160},
+    QUALITY_POLICY:context.QUALITY_POLICY ?? {minLongSide:320,minShortSide:160},
     fetchModels:async()=>({names:[]}),
     inspectImageQuality:async()=>{steps.push('quality');return clear?{isClear:true,issues:[]}:{isClear:false,issues:['Potential blur']};},
     checkChart:async()=>{steps.push('chart');return notChart;},
