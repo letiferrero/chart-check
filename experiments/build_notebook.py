@@ -77,6 +77,7 @@ TRAIN = {                  # what to re-train (needs the data; a GPU in practice
     "siglip": False,       # True = B, then C (which also gives A)
 }
 BOOTSTRAP_SAMPLES = 2000   # paired bootstrap resamples for the confidence intervals
+RUN_AXIS_CHECK = False     # run the website's OCR axis check on drawn charts (needs Tesseract)
 FIGURES_DIR = None         # a folder name to also save every figure as PNG
 """)
 
@@ -745,6 +746,79 @@ user. A majority vote does *not* beat SigLIP C alone: the two weaker models are 
 too often.
 """)
 
+md(r"""
+**"Analyze anyway".** Before a model runs, a chart detector checks that the upload is a chart.
+It turned away 19 of the 500 real test charts, which then got no result. After a "this doesn't
+look like a chart" answer, the visitor can now ask for the analysis anyway
+(`/predict?skip_chart_check=true`); the result then says that the chart check had doubts.
+
+**A rule-based check of the value axis.** No model here reads the numbers on an axis, so none
+can tell whether a bar chart's axis starts at zero (section 11: the axis misleaders are the hard
+ones). The website therefore adds a separate check, with **no training**
+(`src/chart_check/axis_check.py`, `docs/axis_check.md`):
+
+1. Tesseract (OCR) reads the numbers in the image.
+2. Numbers lined up in a column, evenly spaced, growing upward on a straight line, are the value
+   axis. Misread numbers off the line are dropped; years, log scales, values that are not
+   multiples of the step and negative values give *unknown*.
+3. The bars are blocks of one colour, taller than a third of a tick step, that stop on the same
+   row; the lowest such row is the line they stand on. No bars (a line or pie chart) gives
+   *unknown*.
+4. The axis value at that line decides: about 0 is *from zero*, above 0 is *truncated*.
+   Horizontal bars are read the same way after a quarter turn.
+
+The website shows a box only for *truncated*, and the check never changes the model's scores or
+decision. With `RUN_AXIS_CHECK` (and Tesseract installed), the next cell draws the same bar
+charts with the axis from zero and truncated and runs the check on them.
+""")
+
+code(r"""
+from chart_check import axis_check
+
+if RUN_AXIS_CHECK and axis_check.available():
+    import io
+    import matplotlib.pyplot as plt
+    from PIL import Image
+
+    def drawn(values, start, style):
+        with plt.style.context(style):
+            fig, ax = plt.subplots(figsize=(8, 5), dpi=110)
+            ax.bar([str(i) for i in range(len(values))], values, color="#4472c4")
+            ax.set_ylim(start, max(values) * (1.02 if start else 1.15))
+            buffer = io.BytesIO(); fig.savefig(buffer, format="png"); plt.close(fig)
+        return Image.open(buffer)
+
+    DATA = [([512, 528, 541, 560], 500), ([81, 84, 88], 78), ([7.9, 8.1, 8.6], 7.6),
+            ([92, 88, 86], 84), ([905, 930, 962, 990, 1015], 890), ([412, 389], 370)]
+    found = []
+    for values, start in DATA:
+        for style in ["default", "ggplot", "dark_background"]:
+            for truncated in (True, False):
+                result = axis_check.check_axis(drawn(values, start if truncated else 0, style))
+                found.append({"axis": "truncated" if truncated else "from zero", "answer": result.status})
+    display(pd.crosstab(pd.DataFrame(found)["axis"], pd.DataFrame(found)["answer"]))
+else:
+    print("Axis check not run (RUN_AXIS_CHECK is False or Tesseract is not installed).")
+
+# Recorded results (docs/axis_check.md): rules set on the real validation bar charts,
+# then measured once on the real test bar charts.
+AXIS_CHECK = pd.DataFrame({
+    "bar charts": [36, 146, 175],
+    "truncated found": ["18 of 18", "6 of 25", "10 of 31"],
+    "flags on charts not labelled truncated": ["0 of 18", "3 of 121", "6 of 144"],
+}, index=["drawn pairs (zero vs truncated)", "real validation", "real test"])
+AXIS_CHECK
+""")
+
+md(r"""
+On the drawn pairs the check is never wrong: it finds all 18 truncated axes and calls 15 of the
+18 zero-based ones *from zero* (3 *unknown*). On real charts it is cautious: it finds about a
+third of the truncated axes on test and is right on 10 of its 16 flags. Most real charts give
+*unknown* (no numbers on the axis; small, rotated or blurry labels). Its errors on test are 3D
+bars, value labels printed above the bars and read as an axis, and very small stacked bars. It
+complements the models where they are blind, but it is far from a full answer.
+""")
+
 # =====================================================================================
 md(r"""
 ## 16. Conclusions and limits
@@ -774,6 +848,9 @@ md(r"""
   `audit_20261207/` measured lower but similar scores on the mixed sources only.
 - **Axis blindness.** In controlled pairs (the same chart with the y-axis from zero vs truncated),
   the models' scores barely move (audit in `audit_20261207/`): they do not read axis values.
+  The website's rule-based OCR check (section 15) covers part of this for bar charts only: it
+  finds about a third of the truncated axes on the real test, and stays silent when it cannot
+  read the axis.
 - **Calibration** was fitted on Misviz validation charts; on charts unlike Misviz the scores may
   again be over-confident.
 """)
