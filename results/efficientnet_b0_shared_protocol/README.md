@@ -51,4 +51,6 @@ The EfficientNet-B0 experiments, rerun with the team's shared protocol. This is 
 | `model_summary.txt`, `verification_report.json` | Keras summary; 53 controlled checks and 34 protocol checks. |
 | `reference/siglip_final_20261207/` | SigLIP final results, copied unchanged. Same real manifest SHA-256. |
 
-**Weights are not in Git.** They are in `gs://charts_models/efficientnet_aligned/v1_seed42/` (MD5-verified; code snapshot in `gs://charts_models/efficientnet_aligned/workspace_snapshot_20261207/`), with SHA-256 values recorded in each `COMPLETE.json`. To load a model, rebuild it with `effnet_aligned.model.build_model(weights="imagenet")`, then call `model.load_weights(...)`.
+**Weights are not in Git.** They are in `gs://charts_models/efficientnet_b0/shared_protocol/v1_seed42/` (MD5-verified; code snapshot in `gs://charts_models/efficientnet_b0/shared_protocol/workspace_snapshot_20261207/`), with SHA-256 values recorded in each `COMPLETE.json`. To load a model, rebuild it with `effnet_aligned.model.build_model(weights="imagenet")`, then call `model.load_weights(...)`.
+
+The backup was first written to `gs://charts_models/efficientnet_aligned/` (the path recorded in `runs/v1_seed42/provenance.json`) and moved, MD5-verified, to `gs://charts_models/efficientnet_b0/shared_protocol/` on 8 December 2026. The served model C is `gs://charts_models/efficientnet_b0/efficientnet_b0_sequential_10k_real/` (see `docs/efficientnet_deployment.md`).

@@ -85,7 +85,7 @@ libraries ahead of the system CUDA 13 in `/usr/local/cuda`.
 * protocol packages (unchanged copies): `efficientnet_aligned/protocol/`
 * runs: `efficientnet_aligned/runs/v1_seed42/{sequential,real_only,synthetic_only,comparison}/`
 * local image cache: `/home/jupyter/efficientnet_aligned_cache/` (not in Git, not backed up)
-* cloud backup: `gs://charts_models/efficientnet_aligned/v1_seed42/` (verified by MD5)
+* cloud backup: `gs://charts_models/efficientnet_b0/shared_protocol/v1_seed42/` (verified by MD5)
 
 Historical notebooks (`Efficient_net.ipynb`, `efficient_net_restructured_data.ipynb`,
 `EfficientNet_Mixed_data.ipynb`, `eval_efficientnet_b0_issues.ipynb`, `Chart_detector_model.ipynb`) and all
@@ -355,7 +355,7 @@ validation binary macro-F1 used for selection, the best epoch so far and the ear
 **Expected outputs.** `runs/v1_seed42/{phases_dirname}/<phase>/` containing `best_primary.weights.h5`
 (primary, validation binary macro-F1), `best_category.weights.h5` (secondary), `latest.weights.h5` +
 `latest_optimizer.npz` + `latest_state.json` (resumable), `history.csv`, `epochs/*.json`,
-`phase_info.json`, `COMPLETE.json`. Backups go to `gs://charts_models/efficientnet_aligned/v1_seed42/`
+`phase_info.json`, `COMPLETE.json`. Backups go to `gs://charts_models/efficientnet_b0/shared_protocol/v1_seed42/`
 and count as backed up only once `backup_manifest.json` marks them verified.
 
 **Indicative runtime.** See notebook 00 section 9 (measured on this GPU).

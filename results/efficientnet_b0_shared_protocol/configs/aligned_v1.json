@@ -9,7 +9,7 @@
     "real_hf_dataset": "/home/jupyter/charts_project/data-chart-check/misviz",
     "synthetic_metadata_json": "/home/jupyter/charts_project/data-chart-check/extracted/data/misviz_synth/misviz_synth.json",
     "synthetic_image_root": "/home/jupyter/charts_project/data-chart-check/extracted/data/misviz_synth/vis_output",
-    "cloud_backup_prefix": "gs://charts_models/efficientnet_aligned"
+    "cloud_backup_prefix": "gs://charts_models/efficientnet_b0/shared_protocol"
   },
   "run_id": "v1_seed42",
   "protocol": {

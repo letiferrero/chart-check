@@ -75,7 +75,7 @@ code('''
 #
 # # Code + configuration + protocol packages live in /home/jupyter/efficientnet_aligned (copy that folder,
 # # or restore it from the backup):
-# !gcloud storage cp -r gs://charts_models/efficientnet_aligned/v1_seed42 /home/jupyter/efficientnet_aligned/runs/
+# !gcloud storage cp -r gs://charts_models/efficientnet_b0/shared_protocol/v1_seed42 /home/jupyter/efficientnet_aligned/runs/
 '''),
 code('''
 # ---------------- EVERY RUN: imports, paths, safe switches ----------------
@@ -115,7 +115,7 @@ md('''
 **What the cell does.** For every training phase it reads `COMPLETE.json` (written only when a phase ends
 normally), checks that the selected checkpoint file still has the recorded SHA-256, and checks that the
 cloud backup recorded the same file as MD5-verified. If a file is missing locally it is restored from
-`gs://charts_models/efficientnet_aligned/v1_seed42/` (read-only retrieval).
+`gs://charts_models/efficientnet_b0/shared_protocol/v1_seed42/` (read-only retrieval).
 '''),
 code('''
 import subprocess
@@ -600,7 +600,7 @@ md('''
 **Where everything is.** Code: `effnet_aligned/` · config: `configs/aligned_v1.json` · runs:
 `runs/v1_seed42/{sequential,real_only,synthetic_only,comparison,figures}` · image cache:
 `/home/jupyter/efficientnet_aligned_cache/` (not backed up, rebuildable) · cloud backup (MD5-verified):
-`gs://charts_models/efficientnet_aligned/v1_seed42/`. Historical EfficientNet notebooks and the deployed
+`gs://charts_models/efficientnet_b0/shared_protocol/v1_seed42/`. Historical EfficientNet notebooks and the deployed
 model were not modified.
 '''),
 ]
