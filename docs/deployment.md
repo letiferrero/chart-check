@@ -22,10 +22,22 @@ DRY_RUN=1 scripts/deploy.sh                    # see what will run
 scripts/deploy.sh                              # build, push, deploy, check
 ```
 
-The script refuses a working tree with uncommitted changes, deploys the
-backend first, points the frontend at it (`CHART_API_URL`,
-`CHART_MODELS_URL`, `CHART_CHECK_URL`) and finally prints the live
-`/health` and the models the site offers.
+The script:
+
+- refuses to run if a tracked file has uncommitted changes, or if an
+  untracked file sits in what the images are built from (`src/`,
+  `frontend/`, `Dockerfile`, `.dockerignore`, `pyproject.toml`, `uv.lock`,
+  `README.md`); ignored files and untracked files elsewhere are fine;
+- builds both images from the commit itself (`git archive … | docker build -`),
+  so a file that is not in the commit can never enter an image tagged with it;
+- deploys the backend first, points the frontend at it (`CHART_API_URL`,
+  `CHART_MODELS_URL`, `CHART_CHECK_URL`, `CHART_AXIS_URL`) and finally
+  prints the live `/health` and the models the site offers.
+
+It runs with the Bash 3.2 that macOS ships; `tests/test_deploy_script.py`
+checks it with stubbed `docker` and `gcloud`. Settings not passed by the
+script (memory, CPU, other variables) keep the values the services already
+have: the backend needs 2 CPU and 8 GiB.
 
 To go back, deploy an earlier image: `gcloud run services update-traffic`
 or `gcloud run deploy <service> --image …:<earlier commit>`.

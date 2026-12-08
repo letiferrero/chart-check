@@ -21,13 +21,18 @@ split (1,708 train, 395 validation, 500 test images) and reports a binary
 
 | Model on the site | What it is | Real test (500 images) | Details |
 |---|---|---|---|
-| Vision-language model (SigLIP), **default** | SigLIP base, 10k synthetic then real | accuracy 0.886, binary macro-F1 0.868, ROC-AUC 0.949 | [docs/siglip_deployment.md](docs/siglip_deployment.md) |
+| Vision-language model (SigLIP), **default** | SigLIP base, 10k synthetic then real | accuracy 0.886, binary macro-F1 0.867, ROC-AUC 0.949 | [docs/siglip_deployment.md](docs/siglip_deployment.md) |
+| Vision model (EfficientNet) | EfficientNet-B0 (ImageNet), 10k synthetic then real | accuracy 0.818, binary macro-F1 0.785, ROC-AUC 0.881 | [docs/efficientnet_deployment.md](docs/efficientnet_deployment.md) |
 | Basic model (CNN) | CNN trained from scratch, real data only | accuracy 0.794, binary macro-F1 0.756, ROC-AUC 0.853 | [docs/cnn_deployment.md](docs/cnn_deployment.md) |
 
-The EfficientNet-B0 classifiers are being retrained on the shared protocol
-and are not offered for now. Category scores are experimental and
-conditional on a misleading chart: see
+The scores shown are temperature-scaled, with the temperature fitted on the
+real validation charts only: no decision changes. Category scores are
+experimental and conditional on a misleading chart: see
 [docs/siglip_score_interpretation.md](docs/siglip_score_interpretation.md).
+On request the site also runs a rule-based truncated-axis check
+([docs/axis_check.md](docs/axis_check.md)). All nine models trained by the
+team, and how these three were chosen, are in
+`notebooks/Chart_Check_complete.ipynb`.
 
 Run the whole site locally with `docker compose up --build`
 (website on <http://localhost:8080>); deploy it with `scripts/deploy.sh`

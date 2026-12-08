@@ -7,6 +7,7 @@
 #
 # Needs docker, gcloud (logged in, with push rights on the registry) and a
 # clean working tree: the images are tagged with the commit they come from.
+# Works with the Bash 3.2 that macOS ships.
 set -euo pipefail
 
 PROJECT=${PROJECT:-chart-check-jp}
@@ -17,37 +18,59 @@ FRONTEND=${FRONTEND:-chart-check-frontend}
 
 cd "$(git rev-parse --show-toplevel)"
 
-if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
-  echo "The working tree has uncommitted changes: commit them first," >&2
-  echo "so the images match the commit they are tagged with." >&2
+# The images are built from the commit itself (build, below), so nothing
+# outside it can enter them. These checks only make sure that what you have
+# on disk is what gets deployed: no uncommitted change anywhere, and no
+# untracked file in what the two images are built from. Ignored files
+# (datasets, .env, models/) and other untracked files elsewhere are fine.
+BUILD_INPUTS=(Dockerfile .dockerignore pyproject.toml uv.lock README.md src frontend)
+changed=$(git status --porcelain --untracked-files=no)
+untracked=$(git ls-files --others --exclude-standard -- "${BUILD_INPUTS[@]}")
+if [[ -n "$changed" || -n "$untracked" ]]; then
+  echo "Not deploying: commit these first, so the images match the commit they are tagged with." >&2
+  if [[ -n "$changed" ]]; then echo "$changed" >&2; fi
+  if [[ -n "$untracked" ]]; then echo "$untracked" | sed 's/^/?? /' >&2; fi
   exit 1
 fi
 TAG=$(git rev-parse --short HEAD)
+COMMIT=$(git rev-parse HEAD)
 
 run() {
   echo "+ $*"
   if [[ -z "${DRY_RUN:-}" ]]; then "$@"; fi
 }
 
-run docker build -t "$REGISTRY/backend:$TAG" .
-run docker build -t "$REGISTRY/frontend:$TAG" frontend
+# build <image> <folder>: the folder as it is in the commit, sent to docker
+# as a tar archive, so no file outside the commit can enter the image.
+build() {
+  local tree=$COMMIT
+  if [[ "$2" != "." ]]; then tree="$COMMIT:$2"; fi
+  echo "+ git archive --format=tar $tree | docker build -t $1 -"
+  if [[ -z "${DRY_RUN:-}" ]]; then
+    git archive --format=tar "$tree" | docker build -t "$1" -
+  fi
+}
+
+build "$REGISTRY/backend:$TAG" .
+build "$REGISTRY/frontend:$TAG" frontend
 run docker push "$REGISTRY/backend:$TAG"
 run docker push "$REGISTRY/frontend:$TAG"
 
 # The models offered come from DEFAULT_SUPPORTED_MODELS in model_store.py,
-# unless SUPPORTED_MODELS is set when running this script.
-backend_env=()
+# unless SUPPORTED_MODELS is set when running this script. The argument list
+# is never empty, so set -u accepts it on every Bash version.
+backend_deploy=(run deploy "$BACKEND" --project "$PROJECT" --region "$REGION"
+  --image "$REGISTRY/backend:$TAG" --quiet)
 if [[ -n "${SUPPORTED_MODELS:-}" ]]; then
-  backend_env=(--update-env-vars "^@^SUPPORTED_MODELS=$SUPPORTED_MODELS")
+  backend_deploy+=(--update-env-vars "^@^SUPPORTED_MODELS=$SUPPORTED_MODELS")
 fi
-run gcloud run deploy "$BACKEND" --project "$PROJECT" --region "$REGION" \
-  --image "$REGISTRY/backend:$TAG" "${backend_env[@]}" --quiet
+run gcloud "${backend_deploy[@]}"
 
 API=$(gcloud run services describe "$BACKEND" --project "$PROJECT" --region "$REGION" \
   --format='value(status.url)')
 run gcloud run deploy "$FRONTEND" --project "$PROJECT" --region "$REGION" \
   --image "$REGISTRY/frontend:$TAG" \
-  --update-env-vars "CHART_API_URL=$API/predict,CHART_MODELS_URL=$API/models,CHART_CHECK_URL=$API/check-chart" \
+  --update-env-vars "CHART_API_URL=$API/predict,CHART_MODELS_URL=$API/models,CHART_CHECK_URL=$API/check-chart,CHART_AXIS_URL=$API/check-axis" \
   --quiet
 
 if [[ -z "${DRY_RUN:-}" ]]; then
