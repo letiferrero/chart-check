@@ -201,7 +201,7 @@ async function analyze() {
   }
 }
 
-function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, topCategories, conditionalCategories = false, axisCheck = null }) {
+function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, topCategories, conditionalCategories = false }) {
   // Conditional categories (SigLIP) only apply to a misleading chart: defend
   // the presentation even if an older API includes ungated warnings.
   // Independent heads (EfficientNet) keep their own warnings: both outputs are
@@ -229,12 +229,6 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
     ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
     : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
   get("issues").replaceChildren(...warnings.map(createWarning));
-  // The rule-based axis check runs only when the visitor asks ("Read the axis").
-  get("axis-offer").hidden = isMock;
-  get("axis-button").disabled = false;
-  get("axis-button").textContent = "Read the axis";
-  if (axisCheck) showAxisCheck(axisCheck);
-  else get("axis-check").hidden = true;
   get("all-scores").replaceChildren(
     ...scores.map((item) => createScoreRow(item, flagged.includes(item.category)))
   );
@@ -302,8 +296,6 @@ function showScoreSections(visible) {
   if (!visible) {
     get("top-categories").hidden = true;
     get("inactive-category-scores").hidden = true;
-    get("axis-check").hidden = true;
-    get("axis-offer").hidden = true;
   }
   get("issues").hidden = !visible;
   // showResults then decides again whether this panel is shown.
@@ -319,42 +311,6 @@ function showTopCategories(isMisleading, topCategories) {
   get("top-category-list").replaceChildren(
     ...topCategories.map((item) => createScoreRow(item, false))
   );
-}
-
-// The answer of the rule-based axis check, whatever it found.
-const AXIS_TITLES = {
-  truncated: "Axis check: the value axis may not start at zero",
-  from_zero: "Axis check: the bars start at zero",
-  unknown: "Axis check: the axis could not be read",
-};
-
-function showAxisCheck({ status, reason }) {
-  get("axis-check").hidden = false;
-  get("axis-check").dataset.status = status;
-  get("axis-check-title").textContent = AXIS_TITLES[status];
-  get("axis-check-reason").textContent = status === "unknown"
-    ? `${reason} It works on bar charts with readable numbers on the value axis.`
-    : reason;
-  get("axis-check-what").hidden = status !== "truncated";
-}
-
-async function readAxis() {
-  if (!currentFile) return;
-  const file = currentFile;
-  const button = get("axis-button");
-  button.disabled = true;
-  button.textContent = "Reading the axis...";
-  try {
-    const result = await checkAxis(file);
-    if (file !== currentFile) return;
-    showAxisCheck(result);
-    get("axis-offer").hidden = true;
-  } catch {
-    if (file !== currentFile) return;
-    showAxisCheck({ status: "unknown", reason: "The axis check is not available right now." });
-    button.disabled = false;
-    button.textContent = "Read the axis";
-  }
 }
 
 // Scores are estimates: never shown as certainty, nor with false precision.
@@ -444,7 +400,6 @@ get("reset-button").addEventListener("click", reset);
 get("another-button").addEventListener("click", reset);
 get("quality-another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
-get("axis-button").addEventListener("click", readAxis);
 get("force-button").addEventListener("click", () => {
   if (!currentFile || activeRequest) return;
   forceAnalyze = true;     // kept for this file, also if another model is chosen

@@ -26,9 +26,6 @@ const CONFIG = {
   // Says whether an uploaded image looks like a chart (POST /check-chart).
   CHECK_CHART_URL: "/api/check-chart",
 
-  // Reads a chart's value axis on request, the "Read the axis" button (POST /check-axis).
-  AXIS_CHECK_URL: "/api/check-axis",
-
   // From the API contract.
   FILE_FIELD_NAME: "file",
   MAX_FILE_BYTES: 10000000,

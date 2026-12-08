@@ -78,7 +78,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parts = urlsplit(self.path)
-        if parts.path not in ("/api/predict", "/api/check-chart", "/api/check-axis"):
+        if parts.path not in ("/api/predict", "/api/check-chart"):
             return self.reply(404)
 
         try:
@@ -92,12 +92,10 @@ class Handler(SimpleHTTPRequestHandler):
         body = self.rfile.read(length)
 
         api_url = os.environ.get("CHART_API_URL", "")
-        if parts.path in ("/api/check-chart", "/api/check-axis"):
-            name = parts.path.removeprefix("/api/")
-            variable = "CHART_CHECK_URL" if name == "check-chart" else "CHART_AXIS_URL"
-            check_url = os.environ.get(variable, "")
+        if parts.path == "/api/check-chart":
+            check_url = os.environ.get("CHART_CHECK_URL", "")
             if not check_url and api_url.endswith("/predict"):
-                check_url = api_url[: -len("predict")] + name
+                check_url = api_url[: -len("predict")] + "check-chart"
             if not check_url:
                 return self.reply(501)  # API not connected yet
             return self.forward(check_url, body, "POST")
