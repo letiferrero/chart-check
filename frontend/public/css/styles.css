@@ -195,3 +195,9 @@ nav a[aria-current] { color: var(--ink); border-bottom-color: var(--flag); }
 }
 
 /* Advisory only: remains beside the original chart after continuing. */
+
+.forced-note { padding: 10px 14px; border-left: 4px solid var(--demo-ink); background: var(--demo-bg); color: var(--ink); }
+.axis-check { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line, #d8dde6); border-left: 4px solid var(--action); border-radius: 6px; }
+.axis-check h3 { margin: 0 0 6px; font-size: 1rem; }
+.axis-check p { margin: 6px 0 0; }
+.axis-check-note { font-size: 0.875rem; color: var(--muted); }

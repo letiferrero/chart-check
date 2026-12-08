@@ -1008,3 +1008,15 @@ def test_predict_analyzes_anyway_when_the_detector_fails(monkeypatch):
     response = client.post("/predict", files={"file": ("chart.png", create_image(), "image/png")})
     assert response.status_code == 200
     assert len(response.json()["issue_scores"]) == 12
+
+
+def test_predict_can_skip_the_chart_check(monkeypatch):
+    # "Analyze anyway": the detector would refuse this image, the visitor insists.
+    monkeypatch.setattr(main, "get_model", lambda: FakeModel([0.7] + [0.1] * 11))
+    use_detector(monkeypatch, 0.05)
+    response = client.post("/predict?skip_chart_check=true",
+                           files={"file": ("chart.png", create_image(), "image/png")})
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["issue_scores"]) == 12
+    assert "is_chart" not in data
