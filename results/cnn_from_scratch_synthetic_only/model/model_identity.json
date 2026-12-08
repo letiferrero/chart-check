@@ -1,0 +1,37 @@
+{
+  "experiment": "cnn_from_scratch_synthetic_only",
+  "version": 1,
+  "source_experiment": "cnn_from_scratch_sequential",
+  "source_stage": 1,
+  "checkpoint_source": "/kaggle/input/datasets/diogoborges14/chart-check-cnn-stage1-checkpoint/stage1_synthetic/best_binary.weights.h5",
+  "checkpoint_sha256": "b6b5802fa17ae0b1ab855973d9f0c3868032da75ec700c96dd66813bc1aae7f1",
+  "restored_weights_sha256": "bee6aa79a885559ff060398bad917c24dd27dfa415b3c8a095d53e7f287fe89d",
+  "historical_weights_verified": true,
+  "selected_epoch": 46,
+  "historical_training_epochs": 50,
+  "historical_training_images": 10000,
+  "historical_validation_images": 1858,
+  "selection_metric": "binary_macro_f1",
+  "selection_domain": "synthetic_validation",
+  "selection_score": 0.7243618901227596,
+  "input_shape": [
+    null,
+    224,
+    224,
+    3
+  ],
+  "output_shape": [
+    null,
+    13
+  ],
+  "total_parameters": 4884077,
+  "trainable_parameters": 4880109,
+  "non_trainable_parameters": 3968,
+  "tensorflow_version": "2.21.0",
+  "optimizer_attached": false,
+  "new_training_performed": false,
+  "real_adaptation_performed": false,
+  "checkpoint_reselection": false,
+  "threshold_optimization": false,
+  "test_inference_performed": false
+}

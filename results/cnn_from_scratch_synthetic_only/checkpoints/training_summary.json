@@ -1,0 +1,23 @@
+{
+  "architecture": "Enhanced CNN from scratch",
+  "stage": 1,
+  "training_domain": "synthetic",
+  "validation_domain": "synthetic",
+  "training_images": 10000,
+  "validation_images": 1858,
+  "epochs_completed": 50,
+  "training_seconds": 6699.682613134384,
+  "training_minutes": 111.66137688557306,
+  "training_hours": 1.8610229480928844,
+  "best_binary_epoch": 46,
+  "best_binary_macro_f1": 0.7243618901227596,
+  "best_category_epoch": 46,
+  "best_category_macro_f1": 0.6576546403460523,
+  "selected_checkpoint": "/kaggle/working/cnn_from_scratch_sequential/20261204_111549/stage1_synthetic/best_binary.weights.h5",
+  "early_stopping_triggered": false,
+  "class_weighting": false,
+  "oversampling": false,
+  "random_augmentation": false,
+  "pretrained_weights": false,
+  "test_used_for_selection": false
+}

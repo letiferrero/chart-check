@@ -1,0 +1,43 @@
+# Runs the tests on every pull request and on every push to master,
+# so a change that breaks the API, the training code or the website is
+# seen before it is merged.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+# A newer push to the same branch replaces the run still going.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.x"
+          enable-cache: true
+      # All groups: the training and chart gate tests need their own extras.
+      - run: uv sync --frozen --all-groups
+      - run: uv run pytest -q
+        env:
+          TF_CPP_MIN_LOG_LEVEL: "2"
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test frontend/tests/*.test.cjs

@@ -1,0 +1,14 @@
+{
+  "stage": 1,
+  "validation_domain": "synthetic",
+  "selection_metric": "binary_macro_f1",
+  "best_binary_macro_f1": 0.7243618901227596,
+  "best_binary_epoch": 46,
+  "best_category_macro_f1": 0.6576546403460523,
+  "best_category_epoch": 46,
+  "last_completed_epoch": 50,
+  "threshold": 0.5,
+  "patience": 20,
+  "stale_epochs": 4,
+  "test_used_for_selection": false
+}

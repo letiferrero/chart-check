@@ -1,0 +1,163 @@
+{
+  "experiment": "cnn_from_scratch_synthetic_only",
+  "version": 1,
+  "status": "FROZEN_BEFORE_VERSION_1_TEST_INFERENCE",
+  "frozen_at_utc": "2026-12-07T14:51:13.197034+00:00",
+  "model": {
+    "source_experiment": "cnn_from_scratch_sequential",
+    "source_stage": 1,
+    "architecture": "Enhanced CNN from scratch",
+    "checkpoint_sha256": "b6b5802fa17ae0b1ab855973d9f0c3868032da75ec700c96dd66813bc1aae7f1",
+    "model_weights_sha256": "bee6aa79a885559ff060398bad917c24dd27dfa415b3c8a095d53e7f287fe89d",
+    "selected_epoch": 46,
+    "historical_training_images": 10000,
+    "historical_validation_images": 1858,
+    "historical_training_epochs": 50,
+    "selection_metric": "binary_macro_f1",
+    "selection_domain": "synthetic_validation",
+    "selection_score": 0.7243618901227596,
+    "real_training_images": 0,
+    "new_training_epochs": 0
+  },
+  "evaluation": {
+    "domain": "real",
+    "split": "test",
+    "images": 500,
+    "batch_size": 32,
+    "seed": 42,
+    "threshold": 0.5,
+    "threshold_operator": ">=",
+    "categories": [
+      "3d",
+      "discretized continuous variable",
+      "dual axis",
+      "inappropriate axis range",
+      "inappropriate item order",
+      "inappropriate use of line chart",
+      "inappropriate use of pie chart",
+      "inconsistent binning size",
+      "inconsistent tick intervals",
+      "inverted axis",
+      "misrepresentation",
+      "truncated axis"
+    ],
+    "real_manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+    "ordered_ids_sha256": "36c4a7823924d69e137f9032dbf51f82d36f104c66c6baa341dd195ba71b1301",
+    "targets_sha256": "337e499f8e58a25b8d2ac1739c9f6c844a3fc6a4ae1b15688e71f0234a8f0ea4",
+    "expected_images_sha256": "aad11c9cdbe2c7a0586a137937f02b45bb79b14c6cdf9be293b7367241976405",
+    "preprocessing_source_sha256": "3468aeb4f52ac2462fa075c848185efa5afd85f0bfc11c32d704f288299e7625",
+    "preprocessing": {
+      "input": "PIL RGBA",
+      "image_size": [
+        224,
+        224,
+        3
+      ],
+      "dtype": "float32",
+      "range": [
+        0.0,
+        1.0
+      ],
+      "resize": "bilinear",
+      "antialias": true,
+      "preserve_aspect_ratio": true,
+      "padding": "white",
+      "alpha_compositing": "white",
+      "device": "CPU"
+    },
+    "binary_activation": "sigmoid",
+    "category_activation": "sigmoid",
+    "primary_metric": "binary_macro_f1",
+    "zero_division": 0,
+    "undefined_ranking_metric": null,
+    "undefined_roc_auc": null,
+    "undefined_average_precision": null
+  },
+  "metric_definitions": {
+    "binary": [
+      "accuracy",
+      "balanced_accuracy",
+      "per_class_precision",
+      "per_class_recall",
+      "per_class_f1",
+      "per_class_support",
+      "macro_precision",
+      "macro_recall",
+      "macro_f1",
+      "roc_auc",
+      "average_precision",
+      "confusion_matrix",
+      "specificity",
+      "matthews_correlation_coefficient",
+      "brier_score"
+    ],
+    "multilabel": {
+      "conditional_population": "ground_truth_misleading_images",
+      "conditional_scores": "raw_category_probabilities",
+      "pipeline_population": "all_500_test_images",
+      "pipeline_predictions": "(category_probability >= 0.5) AND (binary_probability >= 0.5)",
+      "cnn_pipeline_continuous_scores": "category_probability multiplied by hard binary prediction",
+      "team_pipeline_continuous_scores": "category_probability multiplied by binary probability",
+      "macro_average": "all_12_categories",
+      "metrics": [
+        "micro_precision",
+        "micro_recall",
+        "micro_f1",
+        "macro_precision",
+        "macro_recall",
+        "macro_f1",
+        "weighted_f1",
+        "samples_f1",
+        "exact_match_accuracy",
+        "hamming_loss",
+        "per_category_support",
+        "per_category_predicted_positives",
+        "per_category_precision",
+        "per_category_recall",
+        "per_category_f1",
+        "per_category_average_precision",
+        "per_category_roc_auc"
+      ]
+    },
+    "ranking": {
+      "ranking_scores": "raw_category_probabilities",
+      "sorting": "descending_stable",
+      "tie_break": "original_category_order",
+      "conditional_gate": null,
+      "pipeline_gate": "binary_probability >= 0.5",
+      "hit_at_1": "top-ranked category is a true issue; denominator: all true misleading images",
+      "hit_at_2_any": "at least one of the top two categories is a true issue; denominator: all true misleading images",
+      "hit_at_2_any_exactly_two": "at least one of the top two categories is correct; denominator: images with exactly two true issues",
+      "both_at_2_exactly_two": "both top-ranked categories are correct; denominator: images with exactly two true issues",
+      "recall_at_2_at_least_two": "mean fraction of true issues recovered in the top two; denominator: images with at least two true issues",
+      "binary_misses_in_pipeline": "counted_as_ranking_failures",
+      "empty_denominator": null
+    },
+    "team_evaluator": {
+      "sha256": "d52d25eb404098995e0cf766a70537ddd49abb929449bd9e2fe6c1d7f23081a3",
+      "preserved_without_modification": true,
+      "reported_separately": true
+    }
+  },
+  "comparison": {
+    "version_2_cache_sha256": "9f1c74454c8234d5b8e09173c80af216b0022abed90161df09dedffe62e5205e",
+    "version_3_cache_sha256": "a16a3edc384e6e2b8a3725df6f041692e342e37af264a3d2ffff5205d114168b",
+    "identical_test_ids": true,
+    "identical_targets": true,
+    "identical_category_order": true
+  },
+  "restrictions": {
+    "additional_training_allowed": false,
+    "real_adaptation_allowed": false,
+    "threshold_optimization_allowed": false,
+    "checkpoint_reselection_allowed": false,
+    "test_based_model_selection_allowed": false,
+    "test_based_preprocessing_changes_allowed": false
+  },
+  "test_status_at_freeze": {
+    "version_1_test_images_preprocessed": false,
+    "version_1_test_inference_performed": false,
+    "version_1_test_metrics_computed": false,
+    "previous_versions_test_results_exist": true
+  }
+}

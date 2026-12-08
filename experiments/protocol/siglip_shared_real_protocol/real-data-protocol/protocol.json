@@ -1,0 +1,19 @@
+{
+  "experiment": "sequential_10k_real_20261203",
+  "training": "stage 1: shared 10k synthetic; stage 2: these real training images",
+  "counts": {
+    "train": 1708,
+    "validation": 395,
+    "test": 500
+  },
+  "excluded_image_id": "real/validation/34",
+  "membership": "Exact existing manifest; no new random split generated",
+  "dataset_source": "Existing team shared Drive dataset snapshot",
+  "original_dataset_archive_sha256": "86ece26d6e82dd94ed611d09bd89921081bd80744e9e0b44fc776e52bbcd5a43",
+  "upstream_revision": "Not recorded in original Drive snapshot; validate every row against the manifest",
+  "manifest_sha256": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
+  "saved_original_split_sha256": "b05e23f8622f5350b5986bcf317a88ab764efddd084efa27290fdc7a4936b4fb",
+  "verified_test_membership_against_latest_500_predictions": true,
+  "split_method": "Existing iterative multilabel-stratified split with deterministic size repair; original validation membership preserved",
+  "checkpoint_selection": "Use validation only; keep test untouched until final evaluation"
+}

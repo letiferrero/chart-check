@@ -1,0 +1,37 @@
+version,score_definition,category,precision,recall,f1,support,predicted_positives,roc_auc,average_precision
+V1,category_probability_times_binary_probability,3d,0.21428571428571427,0.04225352112676056,0.07058823529411765,71,14,0.6435536294691223,0.2230402122052905
+V1,category_probability_times_binary_probability,discretized continuous variable,0.0,0.0,0.0,10,2,0.49020408163265305,0.022034258429833906
+V1,category_probability_times_binary_probability,dual axis,0.0,0.0,0.0,15,4,0.40206185567010305,0.0266438474624875
+V1,category_probability_times_binary_probability,inappropriate axis range,0.0,0.0,0.0,5,0,0.4545454545454546,0.011217218807796513
+V1,category_probability_times_binary_probability,inappropriate item order,0.012987012987012988,0.125,0.023529411764705882,8,77,0.251270325203252,0.012248752256300585
+V1,category_probability_times_binary_probability,inappropriate use of line chart,1.0,0.1111111111111111,0.2,9,1,0.7202987101154108,0.21730194522371085
+V1,category_probability_times_binary_probability,inappropriate use of pie chart,0.0,0.0,0.0,31,3,0.540649288121604,0.07958070203317151
+V1,category_probability_times_binary_probability,inconsistent binning size,0.0,0.0,0.0,14,0,0.3430335097001764,0.02097815261414373
+V1,category_probability_times_binary_probability,inconsistent tick intervals,0.05555555555555555,0.04,0.046511627906976744,25,18,0.4625684210526316,0.0527104254222794
+V1,category_probability_times_binary_probability,inverted axis,0.013953488372093023,0.5,0.027149321266968326,6,215,0.4892037786774629,0.04175590654742161
+V1,category_probability_times_binary_probability,misrepresentation,0.2916666666666667,0.04430379746835443,0.07692307692307693,158,24,0.5072174106151456,0.31655372801167264
+V1,category_probability_times_binary_probability,truncated axis,0.0,0.0,0.0,43,0,0.42333723474632334,0.09724046844171731
+V2,category_probability_times_binary_probability,3d,0.0,0.0,0.0,71,0,0.7382382875340621,0.27322801721188583
+V2,category_probability_times_binary_probability,discretized continuous variable,0.0,0.0,0.0,10,0,0.7024489795918367,0.0775938724117905
+V2,category_probability_times_binary_probability,dual axis,0.0,0.0,0.0,15,0,0.7193127147766323,0.09053595614774398
+V2,category_probability_times_binary_probability,inappropriate axis range,0.0,0.0,0.0,5,0,0.7280808080808081,0.03403300839236038
+V2,category_probability_times_binary_probability,inappropriate item order,0.0,0.0,0.0,8,0,0.5594512195121951,0.020597020453511788
+V2,category_probability_times_binary_probability,inappropriate use of line chart,0.0,0.0,0.0,9,0,0.7766463000678887,0.07226375270095718
+V2,category_probability_times_binary_probability,inappropriate use of pie chart,0.0,0.0,0.0,31,0,0.7050691244239631,0.11677852678293449
+V2,category_probability_times_binary_probability,inconsistent binning size,0.0,0.0,0.0,14,0,0.602145796590241,0.06045394651988566
+V2,category_probability_times_binary_probability,inconsistent tick intervals,0.0,0.0,0.0,25,0,0.6035368421052631,0.08611533695196469
+V2,category_probability_times_binary_probability,inverted axis,0.0,0.0,0.0,6,0,0.4986504723346828,0.013639522873829158
+V2,category_probability_times_binary_probability,misrepresentation,0.5374449339207048,0.7721518987341772,0.6337662337662338,158,227,0.7975053667925086,0.5987043573746068
+V2,category_probability_times_binary_probability,truncated axis,0.0,0.0,0.0,43,0,0.5937102437534985,0.11098378816667959
+V3,category_probability_times_binary_probability,3d,0.3125,0.07042253521126761,0.11494252873563218,71,16,0.6920122131389737,0.2634937908475477
+V3,category_probability_times_binary_probability,discretized continuous variable,0.0,0.0,0.0,10,1,0.6875510204081633,0.0436636077906137
+V3,category_probability_times_binary_probability,dual axis,0.0,0.0,0.0,15,0,0.6112714776632302,0.05953879863782584
+V3,category_probability_times_binary_probability,inappropriate axis range,0.0,0.0,0.0,5,0,0.7272727272727273,0.04895364744052955
+V3,category_probability_times_binary_probability,inappropriate item order,0.0,0.0,0.0,8,0,0.6483739837398373,0.03258730840666328
+V3,category_probability_times_binary_probability,inappropriate use of line chart,0.5,0.1111111111111111,0.18181818181818182,9,2,0.6139398053858338,0.16584558996319493
+V3,category_probability_times_binary_probability,inappropriate use of pie chart,0.0,0.0,0.0,31,0,0.721851571634913,0.11524768293066733
+V3,category_probability_times_binary_probability,inconsistent binning size,0.0,0.0,0.0,14,0,0.5799529688418577,0.0658375024175225
+V3,category_probability_times_binary_probability,inconsistent tick intervals,0.0,0.0,0.0,25,0,0.6460631578947369,0.10504305720103863
+V3,category_probability_times_binary_probability,inverted axis,0.0,0.0,0.0,6,0,0.812753036437247,0.07679417619059131
+V3,category_probability_times_binary_probability,misrepresentation,0.4976303317535545,0.6645569620253164,0.5691056910569106,158,211,0.7618254497001999,0.574751702169207
+V3,category_probability_times_binary_probability,truncated axis,0.0,0.0,0.0,43,0,0.5413464963615083,0.14245309381688814

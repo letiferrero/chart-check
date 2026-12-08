@@ -12,6 +12,7 @@ let currentFile = null;      // the original file, sent to the API unchanged
 let previewUrl = null;       // temporary address used to show the preview
 let activeRequest = null;    // AbortController while an analysis is running
 let readyToAnalyze = false;  // true once the image passed steps 1 and 2
+let forceAnalyze = false;    // the visitor chose "Analyze anyway" after a "not a chart"
 let latestSelection = 0;     // lets us ignore an older file that loads late
 
 // ---------- Showing things ----------
@@ -107,6 +108,7 @@ async function selectFiles(files) {
   currentFile = file;
   previewUrl = url;
   readyToAnalyze = false;
+  forceAnalyze = false;
   showFileError("");
   get("preview-image").src = url;
   get("file-name").textContent = file.name;
@@ -145,6 +147,7 @@ function reset() {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = null;
   readyToAnalyze = false;
+  forceAnalyze = false;
   get("quality-reasons").replaceChildren();
   previewUrl = null;
   get("preview-image").removeAttribute("src");
@@ -153,6 +156,20 @@ function reset() {
   showFileError("");
   showPanel("empty");
   get("choose-button").focus();
+}
+
+// The name visitors see for a model of the API (CONFIG.MODEL_NAMES), else its id.
+function modelName(id) {
+  return CONFIG.MODEL_NAMES?.find((item) => item.id === id)?.name ?? id;
+}
+
+// The models of the API in the order of CONFIG.MODEL_NAMES; others after them.
+function orderModels(ids) {
+  const rank = (id) => {
+    const index = (CONFIG.MODEL_NAMES ?? []).findIndex((item) => item.id === id);
+    return index === -1 ? Infinity : index;
+  };
+  return [...ids].sort((a, b) => rank(a) - rank(b));
 }
 
 // ---------- Analyzing ----------
@@ -168,7 +185,7 @@ async function analyze() {
 
   try {
     const result = await analyzeChart(
-      currentFile, activeRequest, get("demo-scenario").value, get("model-select").value
+      currentFile, activeRequest, get("demo-scenario").value, get("model-select").value, forceAnalyze
     );
     if (result.notChart) {
       readyToAnalyze = false;  // no other model can analyze it either
@@ -184,7 +201,7 @@ async function analyze() {
   }
 }
 
-function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, topCategories, conditionalCategories = false }) {
+function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, topCategories, conditionalCategories = false, axisCheck = null }) {
   // Conditional categories (SigLIP) only apply to a misleading chart: defend
   // the presentation even if an older API includes ungated warnings.
   // Independent heads (EfficientNet) keep their own warnings: both outputs are
@@ -194,6 +211,8 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
   const flagged = warnings.map((warning) => warning.category);
 
   showScoreSections(true);
+  get("force-button").hidden = true;
+  get("forced-note").hidden = !forceAnalyze;
   get("sample-tag").hidden = !isMock;
   showTopCategories(isMisleading, count === 0 ? topCategories : []);
   const inactive = isMisleading === false && conditionalCategories;
@@ -204,17 +223,24 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
     ...(inactive ? scores.map((item) => createScoreRow(item, false)) : [])
   );
   get("category-score-explanation").textContent = conditionalCategories
-    ? "Category scores describe possible issues assuming a misleading chart. They are not calibrated probabilities and do not override the overall decision. Multiple categories can be flagged."
-    : "Each category score is independent. Multiple categories can be flagged; scores do not add up to 1 and are not calibrated probabilities.";
+    ? "Category scores describe possible issues assuming a misleading chart. They are estimates, not certainties, and do not override the overall decision. Multiple categories can be flagged."
+    : "Each category score is independent. Multiple categories can be flagged; scores do not add up to 1 and are estimates, not certainties.";
   get("inactive-score-explanation").textContent = conditionalCategories
     ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
     : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
   get("issues").replaceChildren(...warnings.map(createWarning));
+  // The rule-based axis check runs only when the visitor asks ("Read the axis").
+  get("axis-offer").hidden = isMock;
+  get("axis-button").disabled = false;
+  get("axis-button").textContent = "Read the axis (OCR)";
+  if (axisCheck) showAxisCheck(axisCheck);
+  else get("axis-check").hidden = true;
   get("all-scores").replaceChildren(
     ...scores.map((item) => createScoreRow(item, flagged.includes(item.category)))
   );
   get("api-disclaimer").textContent = disclaimer;
-  get("model-version").textContent = modelVersion;
+  get("model-version").textContent = modelName(modelVersion);
+  get("model-version").title = modelVersion;
 
   if (isMisleading !== null) {
     // The binary decision comes from its own head: never infer it from the warnings.
@@ -259,11 +285,15 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
 // The chart gate rejected the upload: say so, and show no scores at all.
 function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer }) {
   showScoreSections(false);
+  // The detector can be wrong: the visitor may ask for the analysis anyway.
+  get("force-button").hidden = isMock;
+  get("forced-note").hidden = true;
   get("sample-tag").hidden = !isMock;
   get("results-title").textContent = "This doesn't look like a chart";
   get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
+  get("model-version").title = modelVersion;
   showPanel("results");
 }
 
@@ -272,6 +302,8 @@ function showScoreSections(visible) {
   if (!visible) {
     get("top-categories").hidden = true;
     get("inactive-category-scores").hidden = true;
+    get("axis-check").hidden = true;
+    get("axis-offer").hidden = true;
   }
   get("issues").hidden = !visible;
   // showResults then decides again whether this panel is shown.
@@ -289,13 +321,49 @@ function showTopCategories(isMisleading, topCategories) {
   );
 }
 
-// Do not display near-extreme scores as exact certainty through rounding.
+// The answer of the rule-based axis check, whatever it found.
+const AXIS_TITLES = {
+  truncated: "Axis check: the value axis may not start at zero",
+  from_zero: "Axis check: the bars start at zero",
+  unknown: "Axis check: the axis could not be read",
+};
+
+function showAxisCheck({ status, reason }) {
+  get("axis-check").hidden = false;
+  get("axis-check").dataset.status = status;
+  get("axis-check-title").textContent = AXIS_TITLES[status];
+  get("axis-check-reason").textContent = status === "unknown"
+    ? `${reason} It works on bar charts with readable numbers on the value axis.`
+    : reason;
+  get("axis-check-what").hidden = status !== "truncated";
+}
+
+async function readAxis() {
+  if (!currentFile) return;
+  const file = currentFile;
+  const button = get("axis-button");
+  button.disabled = true;
+  button.textContent = "Reading the axis...";
+  try {
+    const result = await checkAxis(file);
+    if (file !== currentFile) return;
+    showAxisCheck(result);
+    get("axis-offer").hidden = true;
+  } catch {
+    if (file !== currentFile) return;
+    showAxisCheck({ status: "unknown", reason: "The axis check is not available right now." });
+    button.disabled = false;
+    button.textContent = "Read the axis (OCR)";
+  }
+}
+
+// Scores are estimates: never shown as certainty, nor with false precision.
 // This formats only the text; API values and thresholds are unchanged.
 function formatModelScore(score) {
-  if (score >= 0.9995) return ">0.999";
-  if (score <= 0.0005) return "<0.001";
-  if (score >= 0.4995 && score < 0.5) return "<0.500";
-  return score.toFixed(3);
+  if (score > 0.99) return ">0.99";
+  if (score < 0.01) return "<0.01";
+  if (score >= 0.495 && score < 0.5) return "<0.50";
+  return score.toFixed(2);
 }
 
 // One line in the list of all scores.
@@ -305,7 +373,7 @@ function createScoreRow({ category, score }, isFlagged) {
   const value = document.createElement("span");
   name.textContent = isFlagged ? `${category.name} (flagged)` : category.name;
   value.textContent = formatModelScore(score);
-  value.title = `Raw model score: ${score}`;
+  value.title = `Model score: ${score}`;
   row.className = isFlagged ? "flagged" : "";
   row.append(name, value);
   return row;
@@ -326,7 +394,7 @@ function createWarning({ category, score, explanation: explanationText }) {
   name.textContent = category.name;
   scoreBox.className = "score";
   scoreValue.textContent = formatModelScore(score);
-  scoreValue.title = `Raw model score: ${score}`;
+  scoreValue.title = `Model score: ${score}`;
   scoreBox.append("Model score", scoreValue);
   head.append(createDrawing(category), name, scoreBox);
 
@@ -376,6 +444,13 @@ get("reset-button").addEventListener("click", reset);
 get("another-button").addEventListener("click", reset);
 get("quality-another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
+get("axis-button").addEventListener("click", readAxis);
+get("force-button").addEventListener("click", () => {
+  if (!currentFile || activeRequest) return;
+  forceAnalyze = true;     // kept for this file, also if another model is chosen
+  readyToAnalyze = true;
+  analyze();
+});
 get("retry-button").addEventListener("click", analyze);
 get("cancel-button").addEventListener("click", () => activeRequest?.abort());
 
@@ -406,7 +481,7 @@ fetchModels().then(({ names, default: defaultName }) => {
   if (names.length === 0) return;
   const select = get("model-select");
   select.replaceChildren(
-    ...names.map((name) => new Option(name, name, false, name === defaultName))
+    ...orderModels(names).map((name) => new Option(modelName(name), name, false, name === defaultName))
   );
   get("model-choice").hidden = false;
 });

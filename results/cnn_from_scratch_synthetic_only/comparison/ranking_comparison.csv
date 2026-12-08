@@ -1,0 +1,49 @@
+version,experiment,view,metric,numerator,denominator,value
+V1,Synthetic Only,conditional,hit_at_1,30.0,345,0.08695652173913043
+V1,Synthetic Only,conditional,hit_at_2_any,52.0,345,0.15072463768115943
+V1,Synthetic Only,conditional,hit_at_1_on_single_label,24.0,297,0.08080808080808081
+V1,Synthetic Only,conditional,hit_at_1_on_exactly_two_labels,6.0,46,0.13043478260869565
+V1,Synthetic Only,conditional,hit_at_2_any_on_exactly_two_labels,11.0,46,0.2391304347826087
+V1,Synthetic Only,conditional,hit_at_2_any_on_at_least_two_labels,11.0,48,0.22916666666666666
+V1,Synthetic Only,conditional,both_correct_at_2_on_exactly_two_labels,2.0,46,0.043478260869565216
+V1,Synthetic Only,conditional,recall_at_2_on_at_least_two_labels,6.5,48,0.13541666666666666
+V1,Synthetic Only,pipeline,hit_at_1,26.0,345,0.07536231884057971
+V1,Synthetic Only,pipeline,hit_at_2_any,46.0,345,0.13333333333333333
+V1,Synthetic Only,pipeline,hit_at_1_on_single_label,21.0,297,0.0707070707070707
+V1,Synthetic Only,pipeline,hit_at_1_on_exactly_two_labels,5.0,46,0.10869565217391304
+V1,Synthetic Only,pipeline,hit_at_2_any_on_exactly_two_labels,10.0,46,0.21739130434782608
+V1,Synthetic Only,pipeline,hit_at_2_any_on_at_least_two_labels,10.0,48,0.20833333333333334
+V1,Synthetic Only,pipeline,both_correct_at_2_on_exactly_two_labels,2.0,46,0.043478260869565216
+V1,Synthetic Only,pipeline,recall_at_2_on_at_least_two_labels,6.0,48,0.125
+V2,Real Only,conditional,hit_at_1,161.0,345,0.4666666666666667
+V2,Real Only,conditional,hit_at_2_any,229.0,345,0.663768115942029
+V2,Real Only,conditional,hit_at_1_on_single_label,142.0,297,0.4781144781144781
+V2,Real Only,conditional,hit_at_1_on_exactly_two_labels,18.0,46,0.391304347826087
+V2,Real Only,conditional,hit_at_2_any_on_exactly_two_labels,31.0,46,0.6739130434782609
+V2,Real Only,conditional,hit_at_2_any_on_at_least_two_labels,33.0,48,0.6875
+V2,Real Only,conditional,both_correct_at_2_on_exactly_two_labels,9.0,46,0.1956521739130435
+V2,Real Only,conditional,recall_at_2_on_at_least_two_labels,21.0,48,0.4375
+V2,Real Only,pipeline,hit_at_1,148.0,345,0.4289855072463768
+V2,Real Only,pipeline,hit_at_2_any,209.0,345,0.6057971014492753
+V2,Real Only,pipeline,hit_at_1_on_single_label,132.0,297,0.4444444444444444
+V2,Real Only,pipeline,hit_at_1_on_exactly_two_labels,16.0,46,0.34782608695652173
+V2,Real Only,pipeline,hit_at_2_any_on_exactly_two_labels,26.0,46,0.5652173913043478
+V2,Real Only,pipeline,hit_at_2_any_on_at_least_two_labels,27.0,48,0.5625
+V2,Real Only,pipeline,both_correct_at_2_on_exactly_two_labels,9.0,46,0.1956521739130435
+V2,Real Only,pipeline,recall_at_2_on_at_least_two_labels,17.833333333333332,48,0.37152777777777773
+V3,Synthetic to Real,conditional,hit_at_1,155.0,345,0.4492753623188406
+V3,Synthetic to Real,conditional,hit_at_2_any,223.0,345,0.6463768115942029
+V3,Synthetic to Real,conditional,hit_at_1_on_single_label,134.0,297,0.4511784511784512
+V3,Synthetic to Real,conditional,hit_at_1_on_exactly_two_labels,20.0,46,0.43478260869565216
+V3,Synthetic to Real,conditional,hit_at_2_any_on_exactly_two_labels,30.0,46,0.6521739130434783
+V3,Synthetic to Real,conditional,hit_at_2_any_on_at_least_two_labels,32.0,48,0.6666666666666666
+V3,Synthetic to Real,conditional,both_correct_at_2_on_exactly_two_labels,8.0,46,0.17391304347826086
+V3,Synthetic to Real,conditional,recall_at_2_on_at_least_two_labels,19.666666666666664,48,0.40972222222222215
+V3,Synthetic to Real,pipeline,hit_at_1,142.0,345,0.4115942028985507
+V3,Synthetic to Real,pipeline,hit_at_2_any,203.0,345,0.5884057971014492
+V3,Synthetic to Real,pipeline,hit_at_1_on_single_label,125.0,297,0.4208754208754209
+V3,Synthetic to Real,pipeline,hit_at_1_on_exactly_two_labels,16.0,46,0.34782608695652173
+V3,Synthetic to Real,pipeline,hit_at_2_any_on_exactly_two_labels,24.0,46,0.5217391304347826
+V3,Synthetic to Real,pipeline,hit_at_2_any_on_at_least_two_labels,26.0,48,0.5416666666666666
+V3,Synthetic to Real,pipeline,both_correct_at_2_on_exactly_two_labels,7.0,46,0.15217391304347827
+V3,Synthetic to Real,pipeline,recall_at_2_on_at_least_two_labels,16.166666666666664,48,0.3368055555555555

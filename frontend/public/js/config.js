@@ -14,8 +14,20 @@ const CONFIG = {
   // The models that can be chosen on the page (GET /models of the model API).
   MODELS_URL: "/api/models",
 
+  // The names visitors see for the models of GET /models, in the order of the
+  // menu. "id" is the name the API uses (the model's folder or file in the
+  // bucket). A model not listed here appears after these, under its id.
+  MODEL_NAMES: [
+    { id: "cnn_from_scratch_real_only", name: "Basic model (CNN)" },
+    { id: "efficientnet_b0_sequential_10k_real", name: "Vision model (EfficientNet)" },
+    { id: "siglip_sequential_10k_real_binary", name: "Vision-language model (SigLIP)" },
+  ],
+
   // Says whether an uploaded image looks like a chart (POST /check-chart).
   CHECK_CHART_URL: "/api/check-chart",
+
+  // Reads a chart's value axis on request, the "Read the axis" button (POST /check-axis).
+  AXIS_CHECK_URL: "/api/check-axis",
 
   // From the API contract.
   FILE_FIELD_NAME: "file",

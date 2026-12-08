@@ -52,7 +52,7 @@ EXPLANATIONS = {
 }
 
 DISCLAIMER = (
-    "Experimental model. Scores are not calibrated probabilities. "
+    "Experimental model. Scores are estimates, not certainties. "
     "Design warnings do not constitute factual verification or precise "
     "issue localization, and no warnings does not mean the chart is accurate."
 )
@@ -61,14 +61,11 @@ DISCLAIMER = (
 class ChartModel:
     """A trained Keras model that gives one score per issue category."""
 
-    def __init__(self, path):
-        # Imported here so the API can still run the mock without TensorFlow.
-        import keras
-
+    def __init__(self, path, model=None):
+        """model: the Keras model already loaded from path, if it was."""
         path = Path(path)
         self.version = path.stem
-        # safe_mode refuses files that would run arbitrary code when loaded.
-        self.model = keras.saving.load_model(path, compile=False, safe_mode=True)
+        self.model = model if model is not None else load_keras(path)
 
         # A model with two heads gives "binary" (misleading at all) and
         # "issues" (the 12 categories). Both are reported, separately.
@@ -263,8 +260,24 @@ def load_detector(path):
 MODEL_SUFFIXES = (".keras", ".pt")
 
 
+def load_keras(path):
+    # Imported here so the API can still run the mock without TensorFlow.
+    import keras
+
+    # safe_mode refuses files that would run arbitrary code when loaded.
+    return keras.saving.load_model(path, compile=False, safe_mode=True)
+
+
 def load_model(path):
     """Load a .keras (Keras) or .pt (PyTorch) model file."""
+    if Path(path).suffix == ".keras":
+        model = load_keras(path)
+        from chart_check.api import cnn, efficientnet
+        if model.name == cnn.NAME:
+            return cnn.CnnChartModel(path, model)
+        if model.name == efficientnet.NAME:
+            return efficientnet.EfficientNetChartModel(path, model)
+        return ChartModel(path, model)
     if Path(path).suffix == ".pt":
         import torch
         state = torch.load(path, map_location="cpu", weights_only=True)
@@ -312,6 +325,52 @@ def build_dual_response(binary_score, scores, model_version):
     """
     result = build_response(scores, model_version)
     result.update(binary_score=float(binary_score), is_misleading=binary_score >= THRESHOLD)
+    return result
+
+
+def temperature_scale(score, temperature):
+    """sigmoid(logit(score) / temperature), in float64.
+
+    A temperature above 1 moves scores away from 0 and 1 without moving any
+    across 0.5, so every decision at the 0.5 threshold stays the same.
+    """
+    score = min(max(float(score), 1e-15), 1 - 1e-15)
+    logit = np.log(score) - np.log1p(-score)
+    return float(1.0 / (1.0 + np.exp(-logit / temperature)))
+
+
+def build_conditional_response(binary_score, scores, model_version, temperatures=None):
+    """The /predict answer of a model whose categories were trained only on
+    misleading charts (SigLIP, the CNN from scratch, EfficientNet C): the
+    category scores answer "if it is misleading, how?", so they warn only when
+    the binary decision is positive.
+
+    temperatures: {"binary": T, "categories": T}, fitted on the real
+    validation set only (audit_20261207/scripts/calibrate.py). Scores are then
+    reported temperature-scaled, so the model is less overconfident; the raw
+    binary score is kept in raw_binary_score. Decisions do not change.
+    """
+    raw_binary = float(binary_score)
+    if temperatures:
+        binary_score = temperature_scale(binary_score, temperatures["binary"])
+        scores = [temperature_scale(score, temperatures["categories"]) for score in scores]
+    result = build_response(scores, model_version)
+    positive = binary_score >= THRESHOLD
+    result.update(binary_score=binary_score, is_misleading=positive,
+                  category_score_type="conditional_on_misleading")
+    if temperatures:
+        result.update(raw_binary_score=raw_binary,
+                      score_calibration="temperature_scaled_on_validation")
+    ranked = sorted(range(len(ISSUE_LABELS)), key=lambda index: scores[index], reverse=True)
+    result["top_categories"] = (
+        [result["issue_scores"][index] for index in ranked[:2]] if positive else []
+    )
+    # Apply the threshold before display rounding, as in evaluation.
+    result["warnings"] = [
+        {**result["issue_scores"][index],
+         "explanation": EXPLANATIONS[ISSUE_LABELS[index]]}
+        for index in ranked if positive and scores[index] >= THRESHOLD
+    ]
     return result
 
 

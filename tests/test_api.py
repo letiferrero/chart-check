@@ -10,6 +10,7 @@ from chart_check.api.main import (
     app,
     get_default_source,
     get_detector_source,
+    get_local_models,
     get_model,
     get_store,
 )
@@ -38,13 +39,16 @@ def use_mock(monkeypatch):
     monkeypatch.delenv("DEFAULT_MODEL", raising=False)
     monkeypatch.delenv("CHART_DETECTOR", raising=False)
     monkeypatch.delenv("CHART_THRESHOLD", raising=False)
+    monkeypatch.delenv("LOCAL_MODELS_DIR", raising=False)
     get_default_source.cache_clear()
     get_store.cache_clear()
     get_detector_source.cache_clear()
+    get_local_models.cache_clear()
     yield
     get_default_source.cache_clear()
     get_store.cache_clear()
     get_detector_source.cache_clear()
+    get_local_models.cache_clear()
 
 
 class FakeModel:
@@ -391,7 +395,8 @@ def test_supported_models_can_be_set(monkeypatch):
     monkeypatch.setenv("SUPPORTED_MODELS", " a, b ,,")
     assert supported_models() == {"a", "b"}
     monkeypatch.delenv("SUPPORTED_MODELS")
-    assert supported_models() == {"siglip_sequential_10k_real_binary"}
+    assert supported_models() == {"siglip_sequential_10k_real_binary", "cnn_from_scratch_real_only",
+                                  "efficientnet_b0_sequential_10k_real"}
     for removed in ["efficientnet_b0_frozen_best", "efficientnet_b0_misviz_1708_396_500_cpu",
                     "efficientnet_b0_train_small_multilabel", "efficientnet_b0_keras_synth10k_to_real"]:
         assert removed not in supported_models()
@@ -1003,3 +1008,15 @@ def test_predict_analyzes_anyway_when_the_detector_fails(monkeypatch):
     response = client.post("/predict", files={"file": ("chart.png", create_image(), "image/png")})
     assert response.status_code == 200
     assert len(response.json()["issue_scores"]) == 12
+
+
+def test_predict_can_skip_the_chart_check(monkeypatch):
+    # "Analyze anyway": the detector would refuse this image, the visitor insists.
+    monkeypatch.setattr(main, "get_model", lambda: FakeModel([0.7] + [0.1] * 11))
+    use_detector(monkeypatch, 0.05)
+    response = client.post("/predict?skip_chart_check=true",
+                           files={"file": ("chart.png", create_image(), "image/png")})
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["issue_scores"]) == 12
+    assert "is_chart" not in data

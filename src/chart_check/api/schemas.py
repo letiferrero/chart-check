@@ -44,6 +44,17 @@ class Warning(IssueScore):
     explanation: str
 
 
+class AxisCheck(BaseModel):
+    """Rule-based check of the value axis of a bar chart (chart_check.axis_check).
+
+    Separate from the model: it reads the axis numbers with OCR and does not
+    change the model's scores or decision.
+    """
+    status: Literal["truncated", "from_zero", "unknown"]
+    reason: str
+    lowest_tick: float | None = None
+
+
 class PredictionResponse(BaseModel):
     model_version: str
     is_mock: bool
@@ -54,6 +65,10 @@ class PredictionResponse(BaseModel):
     disclaimer: str
     category_score_type: Literal["conditional_on_misleading"] | None = None
     binary_score: float | None = Field(default=None, ge=0, le=1)
+    # With score_calibration, binary_score and issue_scores are temperature
+    # scaled; raw_binary_score is the model's own output.
+    raw_binary_score: float | None = Field(default=None, ge=0, le=1)
+    score_calibration: Literal["temperature_scaled_on_validation"] | None = None
     is_misleading: bool | None = None
     top_categories: list[IssueScore] | None = Field(default=None, max_length=2)
     # Chart gate (docs/gate.md). Absent when the gate is off.
@@ -61,6 +76,8 @@ class PredictionResponse(BaseModel):
     chart_score: float | None = Field(default=None, ge=0, le=1)
     gate_version: str | None = None
     message: str | None = None
+    # Rule-based axis check; absent when OCR is not installed or it failed.
+    axis_check: AxisCheck | None = None
 
     @model_validator(mode="after")
     def validate_categories(self):

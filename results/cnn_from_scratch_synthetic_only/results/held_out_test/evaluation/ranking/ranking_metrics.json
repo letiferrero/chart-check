@@ -1,0 +1,86 @@
+{
+  "conditional": {
+    "hit_at_1": {
+      "numerator": 30.0,
+      "denominator": 345,
+      "value": 0.08695652173913043
+    },
+    "hit_at_2_any": {
+      "numerator": 52.0,
+      "denominator": 345,
+      "value": 0.15072463768115943
+    },
+    "hit_at_1_on_single_label": {
+      "numerator": 24.0,
+      "denominator": 297,
+      "value": 0.08080808080808081
+    },
+    "hit_at_1_on_exactly_two_labels": {
+      "numerator": 6.0,
+      "denominator": 46,
+      "value": 0.13043478260869565
+    },
+    "hit_at_2_any_on_exactly_two_labels": {
+      "numerator": 11.0,
+      "denominator": 46,
+      "value": 0.2391304347826087
+    },
+    "hit_at_2_any_on_at_least_two_labels": {
+      "numerator": 11.0,
+      "denominator": 48,
+      "value": 0.22916666666666666
+    },
+    "both_correct_at_2_on_exactly_two_labels": {
+      "numerator": 2.0,
+      "denominator": 46,
+      "value": 0.043478260869565216
+    },
+    "recall_at_2_on_at_least_two_labels": {
+      "numerator": 6.5,
+      "denominator": 48,
+      "value": 0.13541666666666666
+    }
+  },
+  "pipeline": {
+    "hit_at_1": {
+      "numerator": 26.0,
+      "denominator": 345,
+      "value": 0.07536231884057971
+    },
+    "hit_at_2_any": {
+      "numerator": 46.0,
+      "denominator": 345,
+      "value": 0.13333333333333333
+    },
+    "hit_at_1_on_single_label": {
+      "numerator": 21.0,
+      "denominator": 297,
+      "value": 0.0707070707070707
+    },
+    "hit_at_1_on_exactly_two_labels": {
+      "numerator": 5.0,
+      "denominator": 46,
+      "value": 0.10869565217391304
+    },
+    "hit_at_2_any_on_exactly_two_labels": {
+      "numerator": 10.0,
+      "denominator": 46,
+      "value": 0.21739130434782608
+    },
+    "hit_at_2_any_on_at_least_two_labels": {
+      "numerator": 10.0,
+      "denominator": 48,
+      "value": 0.20833333333333334
+    },
+    "both_correct_at_2_on_exactly_two_labels": {
+      "numerator": 2.0,
+      "denominator": 46,
+      "value": 0.043478260869565216
+    },
+    "recall_at_2_on_at_least_two_labels": {
+      "numerator": 6.0,
+      "denominator": 48,
+      "value": 0.125
+    }
+  }
+}
