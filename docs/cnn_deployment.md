@@ -25,7 +25,7 @@ real-validation binary macro-F1, epoch **27**.
 - Export: `cnn_from_scratch_real_only.keras`, SHA256
   `b7933597349a6b63b130fdf53d65f6f026f021128d1f24e35ce108b62f71ef2a`.
   Kept in the Drive folder's `deployment/` subfolder and in the bucket as
-  `gs://charts_models/cnn_from_scratch_real_only/cnn_from_scratch_real_only.keras`.
+  `gs://charts_models/cnn_from_scratch/cnn_from_scratch_real_only/cnn_from_scratch_real_only.keras`.
 
 ## Serving
 

@@ -9,6 +9,16 @@ from chart_check.api.siglip import FORMAT, MODEL_ID, REVISION, SiglipChartModel,
 from chart_check.preprocessing import ISSUE_LABELS
 
 
+@pytest.fixture(autouse=True)
+def uncalibrated(monkeypatch, request):
+    """These tests check gating, ranking and precision on the raw scores;
+    the last tests of this file check the calibration itself."""
+    if "temperature" in request.node.name:
+        return
+    from chart_check.api import siglip
+    monkeypatch.setattr(siglip, "TEMPERATURES", None)
+
+
 def metadata():
     return dict(format=FORMAT, model_id=MODEL_ID, revision=REVISION,
                 category_order=list(ISSUE_LABELS), stage="real_adaptation",
@@ -107,3 +117,46 @@ def test_positive_binary_does_not_invent_an_above_threshold_category():
     assert result["warnings"] == []
     assert len(result["top_categories"]) == 2
     assert all(r["score"] < 0.5 for r in result["top_categories"])
+
+
+def test_temperature_scaling_keeps_every_decision():
+    from chart_check.api.predictor import build_conditional_response, temperature_scale
+
+    temps = {"binary": 2.96, "categories": 1.66}
+    for raw in [1.0, 0.99999, 0.9, 0.5000001, 0.4999999, 0.2, 1e-9, 0.0]:
+        scaled = temperature_scale(raw, 2.96)
+        assert 0 < scaled < 1
+        assert (scaled >= 0.5) == (raw >= 0.5)
+        assert abs(scaled - 0.5) <= abs(raw - 0.5) + 1e-12
+    scores = [0.999999, 0.7, 0.2] + [0.01] * 9
+    plain = build_conditional_response(0.9999999, scores, "m")
+    scaled = build_conditional_response(0.9999999, scores, "m", temps)
+    assert scaled["is_misleading"] == plain["is_misleading"]
+    assert [w["category"] for w in scaled["warnings"]] == [w["category"] for w in plain["warnings"]]
+    assert [c["category"] for c in scaled["top_categories"]] == [c["category"] for c in plain["top_categories"]]
+    assert scaled["raw_binary_score"] == 0.9999999
+    assert scaled["binary_score"] < 0.996
+    assert scaled["score_calibration"] == "temperature_scaled_on_validation"
+    assert "raw_binary_score" not in plain
+
+
+def test_served_models_declare_validation_temperature_values():
+    from chart_check.api import cnn, efficientnet, siglip
+
+    for module in (siglip, cnn, efficientnet):
+        assert module.TEMPERATURES["binary"] > 1
+        assert module.TEMPERATURES["categories"] >= 1
+
+
+def test_response_is_temperature_scaled(monkeypatch):
+    from chart_check.api import siglip
+    monkeypatch.setattr(siglip, "TEMPERATURES", {"binary": 2.96, "categories": 1.66})
+    model = object.__new__(SiglipChartModel)
+    model.version = "siglip"
+    model.predict = lambda image: (0.9999999, [0.9999999, 0.6] + [0.4] * 10)
+    result = PredictionResponse(**model.response(Image.new("RGB", (16, 16))))
+    assert result.raw_binary_score == 0.9999999
+    assert 0.99 < result.binary_score < 0.996
+    assert result.is_misleading is True
+    assert 0.999 < result.issue_scores[0].score < 0.99995
+    assert [w.category for w in result.warnings] == ["3d", "discretized continuous variable"]

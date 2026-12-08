@@ -218,8 +218,8 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
     ...(inactive ? scores.map((item) => createScoreRow(item, false)) : [])
   );
   get("category-score-explanation").textContent = conditionalCategories
-    ? "Category scores describe possible issues assuming a misleading chart. They are not calibrated probabilities and do not override the overall decision. Multiple categories can be flagged."
-    : "Each category score is independent. Multiple categories can be flagged; scores do not add up to 1 and are not calibrated probabilities.";
+    ? "Category scores describe possible issues assuming a misleading chart. They are estimates, not certainties, and do not override the overall decision. Multiple categories can be flagged."
+    : "Each category score is independent. Multiple categories can be flagged; scores do not add up to 1 and are estimates, not certainties.";
   get("inactive-score-explanation").textContent = conditionalCategories
     ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
     : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
@@ -305,13 +305,13 @@ function showTopCategories(isMisleading, topCategories) {
   );
 }
 
-// Do not display near-extreme scores as exact certainty through rounding.
+// Scores are estimates: never shown as certainty, nor with false precision.
 // This formats only the text; API values and thresholds are unchanged.
 function formatModelScore(score) {
-  if (score >= 0.9995) return ">0.999";
-  if (score <= 0.0005) return "<0.001";
-  if (score >= 0.4995 && score < 0.5) return "<0.500";
-  return score.toFixed(3);
+  if (score > 0.99) return ">0.99";
+  if (score < 0.01) return "<0.01";
+  if (score >= 0.495 && score < 0.5) return "<0.50";
+  return score.toFixed(2);
 }
 
 // One line in the list of all scores.
@@ -321,7 +321,7 @@ function createScoreRow({ category, score }, isFlagged) {
   const value = document.createElement("span");
   name.textContent = isFlagged ? `${category.name} (flagged)` : category.name;
   value.textContent = formatModelScore(score);
-  value.title = `Raw model score: ${score}`;
+  value.title = `Model score: ${score}`;
   row.className = isFlagged ? "flagged" : "";
   row.append(name, value);
   return row;
@@ -342,7 +342,7 @@ function createWarning({ category, score, explanation: explanationText }) {
   name.textContent = category.name;
   scoreBox.className = "score";
   scoreValue.textContent = formatModelScore(score);
-  scoreValue.title = `Raw model score: ${score}`;
+  scoreValue.title = `Model score: ${score}`;
   scoreBox.append("Model score", scoreValue);
   head.append(createDrawing(category), name, scoreBox);
 

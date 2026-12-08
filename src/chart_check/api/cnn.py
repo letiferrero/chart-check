@@ -17,6 +17,12 @@ from chart_check.preprocessing import ISSUE_LABELS
 NAME = "cnn_from_scratch_real_only"
 SIZE = 224
 
+# Temperatures fitted on the 395 real validation charts only (binary head on
+# all of them, category head on the misleading ones), by
+# audit_20261207/scripts/calibrate.py on 2026-12-08. No decision changes.
+# The CNN's category head fitted 0.97: already calibrated, left as it is.
+TEMPERATURES = {"binary": 1.67, "categories": 1.0}
+
 
 def prepare(image):
     """The training's preprocess_real_image_aligned (protocol/frozen_preprocessing.py):
@@ -73,4 +79,4 @@ class CnnChartModel:
         from chart_check.api.predictor import build_conditional_response
 
         binary, scores = self.predict(image)
-        return build_conditional_response(binary, scores, self.version)
+        return build_conditional_response(binary, scores, self.version, TEMPERATURES)

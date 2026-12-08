@@ -19,8 +19,7 @@ const CONFIG = {
   // bucket). A model not listed here appears after these, under its id.
   MODEL_NAMES: [
     { id: "cnn_from_scratch_real_only", name: "Basic model (CNN)" },
-    // TODO: the fine-tuned EfficientNet-B0 chosen (real only or sequential).
-    // { id: "...", name: "Vision model (EfficientNet)" },
+    { id: "efficientnet_b0_sequential_10k_real", name: "Vision model (EfficientNet)" },
     { id: "siglip_sequential_10k_real_binary", name: "Vision-language model (SigLIP)" },
   ],
 

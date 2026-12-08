@@ -39,6 +39,8 @@ DEFAULT_SUPPORTED_MODELS = (
     "siglip_sequential_10k_real_binary",
     # Added on 2026-12-07 (see docs/cnn_deployment.md).
     "cnn_from_scratch_real_only",
+    # Added on 2026-12-07 (see docs/efficientnet_deployment.md).
+    "efficientnet_b0_sequential_10k_real",
 )
 
 
