@@ -33,7 +33,10 @@ and full JSONL manifests are preserved in the complete archive.
 
 ## Notebook
 
-notebooks/CNN_from_scratch_Synthetic_Only.ipynb
+The original notebook is archived in the bucket:
+gs://charts_models/cnn_from_scratch/shared_protocol/A_synthetic_only/notebooks/CNN_from_scratch_Synthetic_Only.ipynb
+
+The team's results for all models are in notebooks/Chart_Check_complete.ipynb.
 
 The default execution loads and verifies the saved archive
 and displays the existing experimental results.

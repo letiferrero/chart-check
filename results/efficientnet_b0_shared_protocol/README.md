@@ -39,10 +39,8 @@ The EfficientNet-B0 experiments, rerun with the team's shared protocol. This is 
 
 | Path | What it holds |
 |---|---|
-| `../../notebooks/efficientnet_b0_shared_protocol/EfficientNet_B0_final_A_B_C.ipynb` | Final executed report, ordered A → B → C, with comparison, 12 categories, statistics, failures, CAM and SigLIP. Run All only reads saved results; first-run steps are commented out. |
-| `../../notebooks/efficientnet_b0_shared_protocol/00_…04_…` | Verification and per-experiment working notebooks. |
+| `../../notebooks/Chart_Check_complete.ipynb` | The team's complete notebook (all three families). The original EfficientNet notebooks (00–04 and the final A/B/C report) are archived in `gs://charts_models/efficientnet_b0/shared_protocol/workspace_snapshot_20261207/notebooks/`. |
 | `code/effnet_aligned/` | Shared package: protocol loading and checks, preprocessing, model, losses, metrics, training loop, evaluation, reporting. |
-| `code/build_*.py`, `code/interpretations.json` | Generators for the notebooks. |
 | `configs/aligned_v1.json` | Every setting, in one file. |
 | `runs/v1_seed42/{sequential,real_only}/<phase>/` | Per phase: `COMPLETE.json` (selected epochs, checkpoint SHA-256, parameter counts), `history.csv`, per-epoch validation JSON, `phase_info.json`. |
 | `runs/v1_seed42/{synthetic_only,real_only,sequential}/evaluation*/` | Ordered predictions (`.npz`) and full metric reports per split; primary and secondary checkpoints. |

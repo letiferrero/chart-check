@@ -1,5 +1,5 @@
 {
-  "README.md": "faa125131dc7f68e12c54269c3d00b49f51f6bd318149ac6a1303e28c39c07ef",
+  "README.md": "a2f84b50d14088ee5286fffc9ccce9a919cfdb63a5d23fbfc8b5338ce3a17668",
   "protocol/labels.json": "b5017b61906c639feb3f3a12b0a13e9345b3078ded3828de3f76b554c7d77cb3",
   "protocol/real_manifest.jsonl": "4c6dd7d8dce2a7cf060175e54620ea9112c36aaa377ecb24408ec766bb21226e",
   "protocol/selection_policy.json": "d5a5a7195297f418b5e86b5582d6dda0cc73ea3a0b03b44128863c5f9a0eea9a",
@@ -47,7 +47,5 @@
   "results/synthetic_only/comparison.csv": "6d2b55189a6082b20f700274a00afa8ce3f2a48700b4291285710b7d03877612",
   "results/synthetic_only/comparison.json": "80b2554552394db035f0f6c7c45e7d39da9075d02909100310211cdc88db3a65",
   "results/synthetic_only/metrics.json": "c6bad427888a390465133d9c32f682628977f422e36a8faa29851878dfaa6c2c",
-  "results/synthetic_only/provenance.json": "7487d223e3cc45fc374c8c1c9ae453fd5afa271c78019f51c0f70e489bcfaea0",
-  "test_recovery.py": "4c223b237775f8926bb4adf809409b240aea87d39365f81af1ca7c433ef7a0ee",
-  "workflow.py": "9cda52602064e1b280df3935d14f2b5dd5b7350d4eed4d78b70593f09d29851c"
+  "results/synthetic_only/provenance.json": "7487d223e3cc45fc374c8c1c9ae453fd5afa271c78019f51c0f70e489bcfaea0"
 }

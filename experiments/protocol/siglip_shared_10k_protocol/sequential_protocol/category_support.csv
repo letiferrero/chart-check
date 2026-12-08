@@ -1,0 +1,14 @@
+category,original_train,unique_train,selected_10k,synthetic_validation
+3d,991,939,209,58
+discretized continuous variable,1865,1839,409,57
+dual axis,1441,1391,309,72
+inappropriate axis range,1761,1676,373,109
+inappropriate item order,3881,3839,855,146
+inappropriate use of line chart,1023,1023,228,31
+inappropriate use of pie chart,538,528,118,19
+inconsistent binning size,943,902,201,52
+inconsistent tick intervals,7234,7101,1581,316
+inverted axis,5485,5485,1221,223
+misrepresentation,2551,2423,540,83
+truncated axis,343,324,72,17
+NO_ISSUE,18108,17440,3884,675

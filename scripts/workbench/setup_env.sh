@@ -63,7 +63,7 @@ uv pip install \
     "matplotlib>=3.11.2" "plotly>=6.0.0" "umap-learn>=0.5.7" \
     "pytest>=9.2.0" "ipykernel"
 
-# Step 5: the Jupyter kernel for notebooks/05_training_workbench.ipynb.
+# Step 5: a Jupyter kernel for this environment.
 python -m ipykernel install --user --name chart-check-train --display-name "Chart Check (PyTorch GPU)"
 
 # Step 6: prove it works.
