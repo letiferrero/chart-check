@@ -14,7 +14,7 @@ The website (Cloud Run, project `chart-check-jp`) serves one model per family. A
 | `efficientnet_b0/efficientnet_b0_sequential_10k_real/` | EfficientNet-B0 C: 10k synthetic, then real; epoch 27 | **yes** |
 | `efficientnet_b0/shared_protocol/` | EfficientNet-B0 A/B/C run `v1_seed42` (all checkpoints, histories, predictions, metrics, figures) and code snapshot | no (archive) |
 | `cnn_from_scratch/cnn_from_scratch_real_only/` | CNN from scratch B (real only); epoch 27 | **yes** |
-| `cnn_from_scratch/shared_protocol/` | Diogo's CNN A (synthetic only) and C (synthetic → real) packages: checkpoints, histories, predictions, metrics, figures, notebooks, final backups | no (archive) |
+| `cnn_from_scratch/shared_protocol/` | CNN A/B/C archive: Diogo's A and C packages (checkpoints, histories, predictions, metrics, figures, notebooks, final backups) and B's experiment record | no (archive) |
 | `chart_detector/efficientnet_b0_chart_detector_bin/` | Chart / not-chart filter used before every analysis | **yes**, used by the website (`CHART_DETECTOR`) |
 
 Test-set binary macro-F1 at threshold 0.5:
@@ -33,6 +33,6 @@ How each served model was made and checked is described in the repository (githu
 
 Experiment results are in `results/`.
 
-The real-only CNN B's full experiment record (beyond the served model file) is in the repository, in `results/cnn_from_scratch_real_only/`.
+Each `shared_protocol/` folder has its own README that says where A, B and C's checkpoints and results are.
 
 Do not move or rename the served files: the website looks them up by these paths. Deleted objects stay recoverable for 7 days (soft delete).
