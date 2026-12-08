@@ -1,9 +1,9 @@
 # Rule-based axis check
 
-The three models do not react to a truncated value axis: in 18 controlled
-pairs (the same bar chart with the axis from zero and truncated) their scores
-barely move (audit_20261207). This check adds a separate, rule-based answer
-for bar charts. It uses no training.
+The three models do not react to a truncated value axis: on 18 drawn pairs
+(the same bar chart with the axis from zero and truncated) their scores barely
+move (notebooks/Chart_Check_complete.ipynb, section 15.3). This check adds a
+separate, rule-based answer for bar charts. It uses no training.
 
 ## How it works (`src/chart_check/axis_check.py`)
 
@@ -32,10 +32,9 @@ Rules set on the real validation bar charts only, then measured once on test.
 
 | Set | Truncated found | Flags on charts not labelled truncated |
 |---|---|---|
-| Controlled pairs | 18 of 18 | 0 of 18 |
+| Drawn pairs (`experiments/chart_check_experiments/drawn.py`) | 18 of 18 | 0 of 18 |
 | Validation (146 bar charts) | 6 of 25 | 3 of 121 (one, 287, is truly truncated but not labelled) |
 | Test (175 bar charts) | 10 of 31 | 6 of 144 |
-| 26 web charts | 2 of 5 | 0 of 21 |
 
 On test a flag is right 10 times out of 16. It answers "unknown" for most
 real charts: no numbers on the axis, small, rotated or blurry labels.

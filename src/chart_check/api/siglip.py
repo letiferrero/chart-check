@@ -14,8 +14,9 @@ MODEL_ID = "google/siglip-base-patch16-384"
 REVISION = "41aec1c83b32e0a6fca20ad88ba058aa5b5ea394"
 
 # Temperatures fitted on the 395 real validation charts only (binary head on
-# all of them, category head on the misleading ones), by
-# audit_20261207/scripts/calibrate.py on 2026-12-08. No decision changes.
+# all of them, category head on the misleading ones), lowest log-loss, on
+# 2026-12-08; re-fitted and measured in notebooks/Chart_Check_complete.ipynb
+# (section 15.1). No decision changes.
 TEMPERATURES = {"binary": 2.96, "categories": 1.66}
 
 

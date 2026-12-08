@@ -53,7 +53,7 @@ so, as is usual for a published experiment, the notebook *retrieves* what the tr
 produced instead: checkpoints, training histories and test predictions, from the team's
 public bucket `gs://charts_models` (no Google account needed), each checked against its
 recorded SHA-256. It then recomputes every metric and figure from those files. This mode
-needs no GPU and no dataset (about 0.5 GB of downloads, a few minutes).
+needs no GPU and no dataset (about 1 GB of downloads, a few minutes).
 
 The switches in the next cell turn on the heavier parts:
 
@@ -61,6 +61,8 @@ The switches in the next cell turn on the heavier parts:
 |---|---|---|
 | `DOWNLOAD_DATA` | downloads the real (Hugging Face, gated) and synthetic (TU Darmstadt, ~5 GB) data into `raw_data/` | HF access to `UKPLab/misviz`, ~25 GB free |
 | `RERUN_INFERENCE` | re-runs the nine checkpoints on real test charts and compares with the saved predictions | the real data |
+| `RUN_CHART_DETECTOR` | runs the website's chart detector on the 500 real test charts (section 15.2) | the real data |
+| `RUN_AXIS_CHECK` | runs the website's OCR axis check on drawn bar charts (section 15.3) | Tesseract |
 | `TRAIN` | re-trains the chosen families with their recorded code, into `runs/` | the data; a CUDA GPU (hours per model) |
 
 Re-training never overwrites the recorded results or the bucket.
@@ -77,6 +79,7 @@ TRAIN = {                  # what to re-train (needs the data; a GPU in practice
     "siglip": False,       # True = B, then C (which also gives A)
 }
 BOOTSTRAP_SAMPLES = 2000   # paired bootstrap resamples for the confidence intervals
+RUN_CHART_DETECTOR = False # run the website's chart detector on the 500 test charts (needs the real data)
 RUN_AXIS_CHECK = False     # run the website's OCR axis check on drawn charts (needs Tesseract)
 FIGURES_DIR = None         # a folder name to also save every figure as PNG
 """)
@@ -655,12 +658,41 @@ md(r"""
 The website (`chart-check` on Cloud Run) serves the best model of each family: **SigLIP C**
 (default), **EfficientNet C** and **CNN B**, each with the same preprocessing as here.
 
-**Calibrated scores.** The raw scores were over-confident: SigLIP gave ≥ 0.99 or ≤ 0.01 to most
-charts, including some it got wrong. The website divides each logit by a *temperature* T before
+Looking at how these three behave led to three changes on the website. For each one, the cells
+below first show the problem, then the change:
+
+1. **calibrated scores** (temperature scaling);
+2. **"Analyze anyway"**, when the chart detector turns a chart away;
+3. **a rule-based check of the value axis**, because no model reads the axis.
+
+### 15.1 Over-confident scores
+
+What a visitor sees is a probability: if the model says 0.999, it should almost never be wrong.
+For each website model on the 500 test charts: how many raw scores are that extreme, and how
+many of those near-certain answers are wrong.
+""")
+
+code(r"""
+SERVED_KEYS = ["siglip_C", "efficientnet_C", "cnn_B"]
+rows = []
+for key in SERVED_KEYS:
+    p, y = predictions[key]["probabilities"][:, 0], TARGETS[:, 0] == 1
+    extreme = (p >= 0.99) | (p <= 0.01)
+    wrong = (p >= 0.5) != y
+    rows.append({"model": R.MODELS[key].label, "scores ≥ 0.99 or ≤ 0.01": int(extreme.sum()),
+                 "… of which wrong": int((extreme & wrong).sum()), "all wrong answers": int(wrong.sum())})
+pd.DataFrame(rows).set_index("model")
+""")
+
+md(r"""
+SigLIP gives an extreme score to most charts, and some of those near-certain answers are wrong:
+a visitor would read "99.9 % misleading" for a chart that is not.
+
+**The change: temperature scaling.** The website divides each logit by a temperature T before
 the sigmoid, with T chosen on the **395 validation charts only** (lowest log-loss; for the
 categories, on the misleading validation charts). Dividing by T > 0 keeps the sign of every
 logit, so **no decision, ranking or AUC changes**: only the confidence does. Below, T is
-re-fitted from the saved validation predictions and compared with the values the website uses,
+re-fitted from the saved validation predictions, compared with the values the website uses,
 then measured on test.
 """)
 
@@ -704,12 +736,15 @@ for key, served in SERVED.items():
                                        v["targets"][misleading, 1:].ravel())
     T = served["binary"]
     raw, scaled = 1 / (1 + np.exp(-zt)), 1 / (1 + np.exp(-zt / T))
+    wrong = (raw >= 0.5) != (yt == 1)
     rows.append({"model": R.MODELS[key].label, "T binary (website)": T, "T binary (re-fitted)": refit_binary,
                  "T categories (website)": served["categories"], "T categories (re-fitted)": refit_categories,
                  "test log-loss raw": log_loss(zt, yt), "test log-loss scaled": log_loss(zt / T, yt),
                  "test ECE raw": ece(zt, yt), "test ECE scaled": ece(zt / T, yt),
                  "scores ≥0.99 or ≤0.01 raw": np.mean((raw >= .99) | (raw <= .01)),
                  "… scaled": np.mean((scaled >= .99) | (scaled <= .01)),
+                 "near-certain wrong answers raw": int((wrong & ((raw >= .99) | (raw <= .01))).sum()),
+                 "… scaled": int((wrong & ((scaled >= .99) | (scaled <= .01))).sum()),
                  "decisions changed": int(((raw >= .5) != (scaled >= .5)).sum())})
     curves[R.MODELS[key].label] = {"raw": (yt, raw), f"T = {T}": (yt, scaled)}
 CALIBRATION = pd.DataFrame(rows).set_index("model")
@@ -722,11 +757,12 @@ The temperatures re-fitted here from the saved validation predictions match the 
 (up to rounding). Scaling roughly halves SigLIP's test log-loss, cuts the calibration error (ECE)
 from about 9 % to 2-3 % for all three models and moves the reliability curves onto the diagonal,
 without changing a single decision.
+
+**For the presentation: how often do the three website models agree?**
 """)
 
 code(r"""
-served_keys = ["siglip_C", "efficientnet_C", "cnn_B"]
-decisions = np.stack([predictions[k]["probabilities"][:, 0] >= 0.5 for k in served_keys], 1)
+decisions = np.stack([predictions[k]["probabilities"][:, 0] >= 0.5 for k in SERVED_KEYS], 1)
 truth = TARGETS[:, 0] == 1
 agree = decisions.all(1) | (~decisions).all(1)
 majority = decisions.sum(1) >= 2
@@ -741,21 +777,105 @@ pd.DataFrame({
 
 md(r"""
 When the three website models agree (about 72 % of the charts), SigLIP C is right 94 % of the
-time; when they disagree it drops to about 75 %. Agreement is a useful confidence signal for a
-user. A majority vote does *not* beat SigLIP C alone: the two weaker models are wrong together
-too often.
+time; when they disagree it drops to about 75 %. A majority vote does *not* beat SigLIP C alone:
+the two weaker models are wrong together too often.
+
+### 15.2 Charts turned away by the chart detector
+
+Before any model runs, the website's chart detector (an EfficientNet-B0 in
+`gs://charts_models/chart_detector/`) checks that the upload is a chart at all, and refuses
+scores below 0.2. With `RUN_CHART_DETECTOR` (and the real data), the next cell runs it on the
+500 real test charts, which are all charts.
+""")
+
+code(r"""
+from chart_check.api.main import DEFAULT_CHART_THRESHOLD
+
+if RUN_CHART_DETECTOR and P.real_dataset() is not None:
+    from chart_check.api.predictor import ChartDetector
+    from chart_check.preprocessing import prepare_image
+
+    detector = ChartDetector(R.fetch(
+        "chart_detector/efficientnet_b0_chart_detector_bin/deployment/chart_detector.keras"))
+    chart_scores = []
+    images = [image for _, image in P.real_images("test")]
+    for start in range(0, len(images), 32):
+        batch = np.stack([np.asarray(prepare_image(i), dtype=np.float32) for i in images[start:start + 32]])
+        chart_scores.append(np.clip(np.asarray(detector.model(batch, training=False)).reshape(-1), 0, 1))
+    chart_scores = np.concatenate(chart_scores)
+    refused = chart_scores < DEFAULT_CHART_THRESHOLD
+    test_order = P.real_manifest().query("split == 'test'")
+    refused_misleading = int(P.targets(test_order)[refused, 0].sum())
+    print(f"Refused as 'not a chart': {refused.sum()} of {len(refused)} real test charts "
+          f"({refused_misleading} of them misleading). Threshold {DEFAULT_CHART_THRESHOLD}.")
+else:
+    print("Not run (RUN_CHART_DETECTOR is False or the real data is missing). "
+          "Measured with this cell: 20 of the 500 test charts refused, 19 of them misleading.")
 """)
 
 md(r"""
-**"Analyze anyway".** Before a model runs, a chart detector checks that the upload is a chart.
-It turned away 19 of the 500 real test charts, which then got no result. After a "this doesn't
-look like a chart" answer, the visitor can now ask for the analysis anyway
-(`/predict?skip_chart_check=true`); the result then says that the chart check had doubts.
+About 4 % of real charts are turned away, almost all of them misleading ones, and the visitor
+then got no result at all.
 
-**A rule-based check of the value axis.** No model here reads the numbers on an axis, so none
-can tell whether a bar chart's axis starts at zero (section 11: the axis misleaders are the hard
-ones). The website therefore adds a separate check, with **no training**
-(`src/chart_check/axis_check.py`, `docs/axis_check.md`):
+**The change: "Analyze anyway".** After a "this doesn't look like a chart" answer, the visitor
+can now ask for the analysis anyway (`/predict?skip_chart_check=true`); the result then says
+that the chart check had doubts.
+
+### 15.3 Truncated axes: no model reads the axis
+
+Section 11 showed that the axis misleaders are the hard ones. The direct test: the same bar chart
+drawn twice, once with the value axis from zero and once truncated, in three styles (18 pairs,
+drawn by `chart_check_experiments/drawn.py`). A model that reads the axis should call the
+truncated version misleading and warn "truncated axis" on it, and not on the other.
+""")
+
+code(r"""
+from chart_check_experiments import drawn
+
+PAIRS_DRAWN = drawn.pairs()
+truncated_axis = 1 + LABELS.index("truncated axis")
+show(plots.preprocessing_examples({"truncated": np.asarray(PAIRS_DRAWN[0][1].convert("RGB")),
+                                   "from zero": np.asarray(PAIRS_DRAWN[0][2].convert("RGB"))},
+                                  "One of the 18 drawn pairs"), "drawn_pair")
+rows = []
+for key in SERVED_KEYS:
+    model = I.load(key)
+    t = model.predict([pair[1] for pair in PAIRS_DRAWN])
+    z = model.predict([pair[2] for pair in PAIRS_DRAWN])
+    warn_t = (t[:, 0] >= 0.5) & (t[:, truncated_axis] >= 0.5)
+    warn_z = (z[:, 0] >= 0.5) & (z[:, truncated_axis] >= 0.5)
+    rows.append({"model": R.MODELS[key].label,
+                 "'misleading': truncated / from zero": f"{(t[:, 0] >= .5).sum()} / {(z[:, 0] >= .5).sum()}",
+                 "'truncated axis' warning: truncated / from zero": f"{warn_t.sum()} / {warn_z.sum()}",
+                 "pairs told apart (only the truncated one misleading)": int(((t[:, 0] >= .5) & (z[:, 0] < .5)).sum()),
+                 "mean |change| of P(misleading)": float(np.abs(t[:, 0] - z[:, 0]).mean())})
+    del model
+pd.DataFrame(rows).set_index("model")
+""")
+
+code(r"""
+# The same blindness on the real test: "truncated axis" warnings (misleading ≥ 0.5 and the
+# category ≥ 0.5, as the website shows them) on the 43 truncated test charts and on the others.
+truncated_test = TARGETS[:, truncated_axis] == 1
+rows = []
+for key in SERVED_KEYS:
+    p = predictions[key]["probabilities"]
+    warn = (p[:, 0] >= 0.5) & (p[:, truncated_axis] >= 0.5)
+    rows.append({"model": R.MODELS[key].label, f"warned, of the {truncated_test.sum()} truncated": int((warn & truncated_test).sum()),
+                 "warned on other charts": int((warn & ~truncated_test).sum())})
+pd.DataFrame(rows).set_index("model")
+""")
+
+md(r"""
+No model reads the axis. SigLIP calls all 36 charts misleading and warns "truncated axis" on
+every one of them, truncated or not; the CNN never gives that warning; EfficientNet warns on 6
+truncated and 4 zero-based charts. At most 3 of the 18 pairs are told apart, and the probability
+of "misleading" moves by about 0.1 on average between a pair's two charts. On the real test, the
+CNN never warns about a truncated axis and SigLIP finds about a third of them. The models
+recognise the *look* of charts that are often truncated, not the axis values.
+
+**The change: a rule-based check of the value axis**, separate from the models, with **no
+training** (`src/chart_check/axis_check.py`, `docs/axis_check.md`):
 
 1. Tesseract (OCR) reads the numbers in the image.
 2. Numbers lined up in a column, evenly spaced, growing upward on a straight line, are the value
@@ -769,34 +889,16 @@ ones). The website therefore adds a separate check, with **no training**
 
 On the website it runs **on request**: under every result a "Read the axis (OCR)" button calls
 `/check-axis`, and the page shows the answer (truncated, from zero, or could not be read). The
-check never changes the model's scores or decision. With `RUN_AXIS_CHECK` (and Tesseract installed), the next cell draws the same bar
-charts with the axis from zero and truncated and runs the check on them.
+check never changes the model's scores or decision. With `RUN_AXIS_CHECK` (and Tesseract
+installed), the next cell runs it on the same 18 drawn pairs.
 """)
 
 code(r"""
 from chart_check import axis_check
 
 if RUN_AXIS_CHECK and axis_check.available():
-    import io
-    import matplotlib.pyplot as plt
-    from PIL import Image
-
-    def drawn(values, start, style):
-        with plt.style.context(style):
-            fig, ax = plt.subplots(figsize=(8, 5), dpi=110)
-            ax.bar([str(i) for i in range(len(values))], values, color="#4472c4")
-            ax.set_ylim(start, max(values) * (1.02 if start else 1.15))
-            buffer = io.BytesIO(); fig.savefig(buffer, format="png"); plt.close(fig)
-        return Image.open(buffer)
-
-    DATA = [([512, 528, 541, 560], 500), ([81, 84, 88], 78), ([7.9, 8.1, 8.6], 7.6),
-            ([92, 88, 86], 84), ([905, 930, 962, 990, 1015], 890), ([412, 389], 370)]
-    found = []
-    for values, start in DATA:
-        for style in ["default", "ggplot", "dark_background"]:
-            for truncated in (True, False):
-                result = axis_check.check_axis(drawn(values, start if truncated else 0, style))
-                found.append({"axis": "truncated" if truncated else "from zero", "answer": result.status})
+    found = [{"axis": axis, "answer": axis_check.check_axis(image).status}
+             for _, truncated, zero in PAIRS_DRAWN for axis, image in [("truncated", truncated), ("from zero", zero)]]
     display(pd.crosstab(pd.DataFrame(found)["axis"], pd.DataFrame(found)["answer"]))
 else:
     print("Axis check not run (RUN_AXIS_CHECK is False or Tesseract is not installed).")
@@ -816,11 +918,10 @@ On the drawn pairs the check is never wrong: it finds all 18 truncated axes and 
 18 zero-based ones *from zero* (3 *unknown*). On real charts it is cautious: it finds about a
 third of the truncated axes on test and is right on 10 of its 16 flags. Most real charts give
 *unknown* (no numbers on the axis; small, rotated or blurry labels). Its errors on test are 3D
-bars, value labels printed above the bars and read as an axis, and very small stacked bars. It
-complements the models where they are blind, but it is far from a full answer.
+bars, value labels printed above the bars and read as an axis, and very small stacked bars.
 
-**Before and after, with each website model** (recorded; the check run on all 500 test charts,
-"after" = the model's warning or the check's flag):
+**Before and after, with each website model** (recorded in `docs/axis_check.md`: the check run on
+all 500 test charts; "before" is the table above, "after" = the model's warning or the check's flag):
 
 | Deployed model | "Truncated axis" warning on the 43 truncated test charts | Same warning on other charts | Verdict accuracy (500 charts) |
 |---|---|---|---|
@@ -857,18 +958,13 @@ md(r"""
 - **The website's choice of model per family** (EfficientNet C, CNN B) was made after seeing the
   test results, so those two test scores are slightly optimistic. SigLIP C and all A/B/C rows
   above were selected on validation only.
-- **Source shortcut.** In Misviz some sources are almost all misleading (e.g. galleries of bad
-  charts), so a model can score partly by recognising a source's look. The audit in
-  `audit_20261207/` measured lower but similar scores on the mixed sources only.
-- **Axis blindness.** In controlled pairs (the same chart with the y-axis from zero vs truncated),
-  the models' scores barely move (audit in `audit_20261207/`): they do not read axis values.
-  The website's rule-based OCR check (section 15) covers part of this for bar charts only: it
+- **The axis is not read.** The models do not react to where the value axis starts
+  (section 15.3). The website's rule-based OCR check covers part of this, for bar charts only: it
   finds about a third of the truncated axes on the real test, and stays silent when it cannot
   read the axis.
 - **Calibration** was fitted on Misviz validation charts; on charts unlike Misviz the scores may
   again be over-confident.
 """)
-
 
 def notebook():
     cells = []

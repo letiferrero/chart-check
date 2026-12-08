@@ -346,7 +346,7 @@ def build_conditional_response(binary_score, scores, model_version, temperatures
     the binary decision is positive.
 
     temperatures: {"binary": T, "categories": T}, fitted on the real
-    validation set only (audit_20261207/scripts/calibrate.py). Scores are then
+    validation set only (notebooks/Chart_Check_complete.ipynb, section 15.1). Scores are then
     reported temperature-scaled, so the model is less overconfident; the raw
     binary score is kept in raw_binary_score. Decisions do not change.
     """

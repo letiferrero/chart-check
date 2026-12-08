@@ -7,8 +7,8 @@ are taken as the value axis. A bar chart whose value axis does not reach zero
 
 It is deliberately cautious: anything it cannot read cleanly (fewer than three
 ticks, uneven steps, a log scale, negative values) gives "unknown", never a
-warning. The rules and limits were set on the real validation charts only
-(audit_20261207/scripts/axis_eval.py).
+warning. The rules and limits were set on the real validation charts only,
+then measured once on test (docs/axis_check.md).
 """
 from __future__ import annotations
 
