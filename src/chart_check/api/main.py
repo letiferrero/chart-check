@@ -21,6 +21,7 @@ from chart_check.api.model_store import (
 )
 from chart_check.api.predictor import load_detector, load_model, predict_response
 from chart_check.api.schemas import (
+    AxisCheck,
     ChartCheckResponse,
     ErrorResponse,
     ModelsResponse,
@@ -360,6 +361,17 @@ async def predict(
         alias="model",
         description="A name from GET /models. Without it, the default model.",
     ),
+    axis_check: bool = Query(
+        False,
+        description="Also run the rule-based axis check (docs/axis_check.md).",
+    ),
+    skip_chart_check: bool = Query(
+        False,
+        description=(
+            "Analyze the image even if the chart detector says it is not a "
+            "chart: the visitor asked for it after a refusal (Analyze anyway)."
+        ),
+    ),
 ):
 
     contents = await read_upload(file)
@@ -371,6 +383,12 @@ async def predict(
             return json.load(mock_file)
 
     image = open_image(contents)
+
+    # The visitor chose "Analyze anyway" after the detector refused the image:
+    # no detector, no gate, the model answers directly.
+    if skip_chart_check:
+        result = await run_in_threadpool(predict_response, model, image)
+        return await with_axis_check(result, image) if axis_check else result
 
     # The chart detector (CHART_DETECTOR) first checks that the upload is a
     # chart: if it is not, nothing is analyzed. If the detector cannot run,
@@ -393,7 +411,52 @@ async def predict(
             chart_score=detection["score"],
             gate_version=detection["model_version"],
         )
+    return await with_axis_check(result, image) if axis_check else result
+
+
+def axis_check_enabled():
+    """The axis check runs when Tesseract is installed and AXIS_CHECK is not 0."""
+    from chart_check import axis_check
+    return os.environ.get("AXIS_CHECK", "1") != "0" and axis_check.available()
+
+
+async def run_axis_check(image):
+    from chart_check import axis_check
+    check = await run_in_threadpool(axis_check.check_axis, image)
+    return {"status": check.status, "reason": check.reason, "lowest_tick": check.lowest_tick}
+
+
+async def with_axis_check(result, image):
+    """Add the rule-based axis check (docs/axis_check.md) to an analysis
+    (/predict?axis_check=true). Never to a rejected upload, and never fatal:
+    without Tesseract, or if the check fails, the answer has no axis_check.
+    """
+    if result.get("is_chart") is False or not axis_check_enabled():
+        return result
+    try:
+        result["axis_check"] = await run_axis_check(image)
+    except Exception as error:
+        print(f"Chart Check API: axis check skipped: {error}", flush=True)
     return result
+
+
+@app.post(
+    "/check-axis",
+    response_model=AxisCheck,
+    responses={
+        **UPLOAD_ERRORS,
+        404: {"model": ErrorResponse, "description": "The axis check is not available"},
+    },
+)
+async def check_axis_endpoint(file: UploadFile = File(...)):
+    """Read the value axis of a bar chart on request ("Read the axis" button).
+
+    Rule-based (OCR), separate from the models: it does not change their result.
+    """
+    contents = await read_upload(file)
+    if not axis_check_enabled():
+        raise HTTPException(status_code=404, detail="The axis check is not available.")
+    return await run_axis_check(open_image(contents))
 
 
 async def get_detector():
