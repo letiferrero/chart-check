@@ -12,11 +12,31 @@ underlying data or the author's intent.
 
 ## Project status
 
-Initial data exploration and shared preprocessing checks are complete.
-Integration with the Colab training pipelines is pending.
+The website is live: <https://chart-check-frontend-427936234454.europe-west1.run.app>.
+An upload is checked for clarity (in the browser), then for being a chart
+(an EfficientNet-B0 chart detector), and only then analyzed by the model
+chosen in the menu. Every model below is trained on the team's shared real
+split (1,708 train, 395 validation, 500 test images) and reports a binary
+"misleading" decision plus 12 category scores.
 
-The team will compare a CNN trained from scratch with transfer learning
-and partial fine-tuning using TensorFlow/Keras.
+| Model on the site | What it is | Real test (500 images) | Details |
+|---|---|---|---|
+| Vision-language model (SigLIP), **default** | SigLIP base, 10k synthetic then real | accuracy 0.886, binary macro-F1 0.867, ROC-AUC 0.949 | [docs/siglip_deployment.md](docs/siglip_deployment.md) |
+| Vision model (EfficientNet) | EfficientNet-B0 (ImageNet), 10k synthetic then real | accuracy 0.818, binary macro-F1 0.785, ROC-AUC 0.881 | [docs/efficientnet_deployment.md](docs/efficientnet_deployment.md) |
+| Basic model (CNN) | CNN trained from scratch, real data only | accuracy 0.794, binary macro-F1 0.756, ROC-AUC 0.853 | [docs/cnn_deployment.md](docs/cnn_deployment.md) |
+
+The scores shown are temperature-scaled, with the temperature fitted on the
+real validation charts only: no decision changes. Category scores are
+experimental and conditional on a misleading chart: see
+[docs/siglip_score_interpretation.md](docs/siglip_score_interpretation.md).
+On request the site also runs a rule-based truncated-axis check
+([docs/axis_check.md](docs/axis_check.md)). All nine models trained by the
+team, and how these three were chosen, are in
+`notebooks/Chart_Check_complete.ipynb`.
+
+Run the whole site locally with `docker compose up --build`
+(website on <http://localhost:8080>); deploy it with `scripts/deploy.sh`
+([docs/deployment.md](docs/deployment.md)).
 
 ## Environment setup
 
@@ -422,4 +442,7 @@ incompatible SigLIP exports are refused (see docs/training.md).
 - Do not commit datasets or model weights.
 - Keep reusable preprocessing in `src/chart_check/`.
 - Commit dependency changes together with `uv.lock`.
-- Work on task branches and merge through reviewed pull requests.
+- Work on task branches and merge through reviewed pull requests; the
+  tests run on every pull request (`.github/workflows/tests.yml`).
+- Run them locally with `uv sync --all-groups && uv run pytest -q` and
+  `node --test frontend/tests/*.test.cjs`.
