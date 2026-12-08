@@ -128,12 +128,22 @@
           <p class="sample-tag" id="sample-tag" hidden>Mock result: simulated scores</p>
           <h2 tabindex="-1" id="results-title"></h2>
           <p id="results-summary"></p>
+          <p class="forced-note" id="forced-note" hidden>
+            The chart check thought this image was not a chart. It was analyzed because you asked;
+            the results may not be meaningful if it is not a chart.
+          </p>
           <div class="all-scores top-categories" id="top-categories" hidden>
             <h3>Below-threshold category suggestions</h3>
             <p>No category reached its threshold. These are only the two highest-ranked suggestions, not assigned issues.</p>
             <ul id="top-category-list"></ul>
           </div>
           <ul class="issues" id="issues"></ul>
+          <div class="axis-check" id="axis-check" hidden>
+            <h3>Axis check: the value axis may not start at zero</h3>
+            <p id="axis-check-reason"></p>
+            <p class="check"><strong>What to check: </strong>Look at where the value axis starts and compare the bars with their numbers.</p>
+            <p class="axis-check-note">This is a separate, rule-based check: it reads the axis numbers in the image. It does not change the model's result, and it only works when it can read the axis clearly.</p>
+          </div>
           <div class="all-scores" id="category-scores-panel">
             <h3>All experimental model scores</h3>
             <p id="category-score-explanation">Each score is independent and is an estimate, not a certainty.</p>
@@ -152,7 +162,10 @@
             </p>
           </div>
           <p class="model-version">Model: <span id="model-version"></span></p>
-          <button type="button" class="button primary" id="another-button">Check another chart</button>
+          <div class="actions">
+            <button type="button" class="button" id="force-button" hidden>It is a chart: analyze anyway</button>
+            <button type="button" class="button primary" id="another-button">Check another chart</button>
+          </div>
         </div>
 
         <div data-panel="error" hidden>

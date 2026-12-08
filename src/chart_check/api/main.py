@@ -360,6 +360,13 @@ async def predict(
         alias="model",
         description="A name from GET /models. Without it, the default model.",
     ),
+    skip_chart_check: bool = Query(
+        False,
+        description=(
+            "Analyze the image even if the chart detector says it is not a "
+            "chart: the visitor asked for it after a refusal (Analyze anyway)."
+        ),
+    ),
 ):
 
     contents = await read_upload(file)
@@ -371,6 +378,12 @@ async def predict(
             return json.load(mock_file)
 
     image = open_image(contents)
+
+    # The visitor chose "Analyze anyway" after the detector refused the image:
+    # no detector, no gate, the model answers directly.
+    if skip_chart_check:
+        result = await run_in_threadpool(predict_response, model, image)
+        return await with_axis_check(result, image)
 
     # The chart detector (CHART_DETECTOR) first checks that the upload is a
     # chart: if it is not, nothing is analyzed. If the detector cannot run,
@@ -393,6 +406,27 @@ async def predict(
             chart_score=detection["score"],
             gate_version=detection["model_version"],
         )
+    return await with_axis_check(result, image)
+
+
+async def with_axis_check(result, image):
+    """Add the rule-based axis check (docs/axis_check.md) to an analysis.
+
+    Never to a rejected upload, and never fatal: without Tesseract, or if the
+    check fails, the answer simply has no axis_check.
+    """
+    if result.get("is_chart") is False or os.environ.get("AXIS_CHECK", "1") == "0":
+        return result
+    from chart_check import axis_check
+    if not axis_check.available():
+        return result
+    try:
+        check = await run_in_threadpool(axis_check.check_axis, image)
+    except Exception as error:
+        print(f"Chart Check API: axis check skipped: {error}", flush=True)
+        return result
+    result["axis_check"] = {"status": check.status, "reason": check.reason,
+                            "lowest_tick": check.lowest_tick}
     return result
 
 

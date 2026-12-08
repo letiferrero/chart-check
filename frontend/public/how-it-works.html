@@ -48,6 +48,7 @@
       <dl class="limits">
         <div><dt>Design, not truth</dt><dd>A flagged chart may contain accurate data. Chart Check does not verify numbers or judge what the author intended.</dd></div>
         <div><dt>Scores are not certainties</dt><dd>A score shows how strongly the model responded. Scores were adjusted on charts the model did not train on, so that it is less overconfident, but a score of 0.80 is still an estimate, not an 80% guarantee. No score is ever shown as 1.</dd></div>
+        <div><dt>The axis check reads numbers</dt><dd>A separate, rule-based check reads the numbers on a bar chart's value axis. When the bars do not start at zero, it says so. It is not part of the model, and it stays silent when it cannot read the axis clearly, which happens often with small, rotated or blurry labels.</dd></div>
         <div><dt>No issues is not proof</dt><dd>The model can miss problems, and other kinds of misleading design are outside these categories.</dd></div>
         <div><dt>Context matters</dt><dd>Some flagged choices are reasonable for a particular subject or audience. Use the result as a reason to look again.</dd></div>
       </dl>

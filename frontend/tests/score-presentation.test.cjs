@@ -12,7 +12,7 @@ function page() {
     'inappropriate item order','inappropriate use of line chart','inappropriate use of pie chart',
     'inconsistent binning size','inconsistent tick intervals','inverted axis','misrepresentation','truncated axis']
     .map(name=>({id:name,name,check:'Check the chart'}));
-  const scope=vm.createContext({console, AbortController,
+  const scope=vm.createContext({console, AbortController, URLSearchParams,
     document:{getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},
       querySelector:element,querySelectorAll:()=>[],createElement:element},
     window:{matchMedia:()=>({matches:false}),addEventListener(){}},
@@ -101,4 +101,41 @@ test('API parser preserves full numeric precision and conditional metadata',()=>
   const parsed=p.scope.parseResponse(raw);
   assert.equal(parsed.scores[0].score,.9996676445);
   assert.equal(parsed.conditionalCategories,true);
+});
+
+test('not-a-chart offers "analyze anyway"; a forced result says so',()=>{
+  const p=page();
+  p.scope.showNotChart({modelVersion:'siglip',isMock:false,chartScore:0.1,message:'Not a chart',disclaimer:'x'});
+  assert.equal(p.elements.get('force-button').hidden,false);
+  assert.equal(p.elements.get('forced-note').hidden,true);
+  p.scope.showResults(p.base);
+  assert.equal(p.elements.get('force-button').hidden,true);
+  assert.equal(p.elements.get('forced-note').hidden,true);
+});
+test('the API url asks to skip the chart check only when forced',()=>{
+  const p=page();
+  p.scope.CONFIG.API_URL='https://api/predict';
+  assert.equal(p.scope.predictUrl('',false),'https://api/predict');
+  assert.equal(p.scope.predictUrl('siglip',false),'https://api/predict?model=siglip');
+  assert.equal(p.scope.predictUrl('siglip',true),'https://api/predict?model=siglip&skip_chart_check=true');
+});
+test('a truncated axis from the rule-based check is shown in its own box',()=>{
+  const p=page();
+  p.scope.showResults({...p.base,axisCheck:{status:'truncated',reason:'The value axis starts at 50, not at 0.',lowestTick:50}});
+  assert.equal(p.elements.get('axis-check').hidden,false);
+  assert.match(p.elements.get('axis-check-reason').textContent,/starts at 50/);
+  p.scope.showResults({...p.base,axisCheck:{status:'from_zero',reason:'',lowestTick:0}});
+  assert.equal(p.elements.get('axis-check').hidden,true);
+  p.scope.showResults(p.base);
+  assert.equal(p.elements.get('axis-check').hidden,true);
+});
+test('API parser reads the axis check and ignores a malformed one',()=>{
+  const p=page();
+  const raw={model_version:'siglip',is_mock:false,disclaimer:'x',
+    issue_scores:p.categories.map(category=>({category:category.id,score:.2})),warnings:[],
+    binary_score:.9,is_misleading:true,top_categories:[],category_score_type:'conditional_on_misleading',
+    axis_check:{status:'truncated',reason:'r',lowest_tick:7.5}};
+  assert.equal(p.scope.parseResponse(raw).axisCheck.lowestTick,7.5);
+  assert.equal(p.scope.parseResponse({...raw,axis_check:{status:'weird'}}).axisCheck,null);
+  assert.equal(p.scope.parseResponse({...raw,axis_check:undefined}).axisCheck,null);
 });

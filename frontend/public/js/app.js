@@ -12,6 +12,7 @@ let currentFile = null;      // the original file, sent to the API unchanged
 let previewUrl = null;       // temporary address used to show the preview
 let activeRequest = null;    // AbortController while an analysis is running
 let readyToAnalyze = false;  // true once the image passed steps 1 and 2
+let forceAnalyze = false;    // the visitor chose "Analyze anyway" after a "not a chart"
 let latestSelection = 0;     // lets us ignore an older file that loads late
 
 // ---------- Showing things ----------
@@ -107,6 +108,7 @@ async function selectFiles(files) {
   currentFile = file;
   previewUrl = url;
   readyToAnalyze = false;
+  forceAnalyze = false;
   showFileError("");
   get("preview-image").src = url;
   get("file-name").textContent = file.name;
@@ -145,6 +147,7 @@ function reset() {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = null;
   readyToAnalyze = false;
+  forceAnalyze = false;
   get("quality-reasons").replaceChildren();
   previewUrl = null;
   get("preview-image").removeAttribute("src");
@@ -182,7 +185,7 @@ async function analyze() {
 
   try {
     const result = await analyzeChart(
-      currentFile, activeRequest, get("demo-scenario").value, get("model-select").value
+      currentFile, activeRequest, get("demo-scenario").value, get("model-select").value, forceAnalyze
     );
     if (result.notChart) {
       readyToAnalyze = false;  // no other model can analyze it either
@@ -198,7 +201,7 @@ async function analyze() {
   }
 }
 
-function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, topCategories, conditionalCategories = false }) {
+function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMisleading, topCategories, conditionalCategories = false, axisCheck = null }) {
   // Conditional categories (SigLIP) only apply to a misleading chart: defend
   // the presentation even if an older API includes ungated warnings.
   // Independent heads (EfficientNet) keep their own warnings: both outputs are
@@ -208,6 +211,8 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
   const flagged = warnings.map((warning) => warning.category);
 
   showScoreSections(true);
+  get("force-button").hidden = true;
+  get("forced-note").hidden = !forceAnalyze;
   get("sample-tag").hidden = !isMock;
   showTopCategories(isMisleading, count === 0 ? topCategories : []);
   const inactive = isMisleading === false && conditionalCategories;
@@ -224,6 +229,10 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
     ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
     : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
   get("issues").replaceChildren(...warnings.map(createWarning));
+  // The rule-based axis check is shown only when it found a truncated axis.
+  const truncated = axisCheck?.status === "truncated";
+  get("axis-check").hidden = !truncated;
+  get("axis-check-reason").textContent = truncated ? axisCheck.reason : "";
   get("all-scores").replaceChildren(
     ...scores.map((item) => createScoreRow(item, flagged.includes(item.category)))
   );
@@ -274,6 +283,9 @@ function showResults({ modelVersion, isMock, scores, warnings, disclaimer, isMis
 // The chart gate rejected the upload: say so, and show no scores at all.
 function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer }) {
   showScoreSections(false);
+  // The detector can be wrong: the visitor may ask for the analysis anyway.
+  get("force-button").hidden = isMock;
+  get("forced-note").hidden = true;
   get("sample-tag").hidden = !isMock;
   get("results-title").textContent = "This doesn't look like a chart";
   get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
@@ -288,6 +300,7 @@ function showScoreSections(visible) {
   if (!visible) {
     get("top-categories").hidden = true;
     get("inactive-category-scores").hidden = true;
+    get("axis-check").hidden = true;
   }
   get("issues").hidden = !visible;
   // showResults then decides again whether this panel is shown.
@@ -392,6 +405,12 @@ get("reset-button").addEventListener("click", reset);
 get("another-button").addEventListener("click", reset);
 get("quality-another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
+get("force-button").addEventListener("click", () => {
+  if (!currentFile || activeRequest) return;
+  forceAnalyze = true;     // kept for this file, also if another model is chosen
+  readyToAnalyze = true;
+  analyze();
+});
 get("retry-button").addEventListener("click", analyze);
 get("cancel-button").addEventListener("click", () => activeRequest?.abort());
 

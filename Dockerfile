@@ -25,6 +25,10 @@ RUN .venv/bin/python -c "from huggingface_hub import snapshot_download; from cha
 # Stage 2: only what is needed to run.
 FROM python:3.12-slim
 
+# Tesseract reads the axis numbers for the rule-based axis check
+# (src/chart_check/axis_check.py); without it the API skips that check.
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home app
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv

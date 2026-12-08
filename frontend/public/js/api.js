@@ -34,6 +34,7 @@ function parseResponse(body) {
     warnings: body.warnings.map(parseWarning),   // the API already chose and sorted them
     disclaimer: body.disclaimer,
     conditionalCategories: body.category_score_type === "conditional_on_misleading",
+    axisCheck: parseAxisCheck(body.axis_check),
     ...parseBinary(body),
   };
 }
@@ -182,12 +183,21 @@ async function checkChart(file) {
 }
 
 // Sends the original, unmodified file. model is a name from fetchModels(),
-// or "" for the API's default model.
-async function apiRequest(file, signal, model) {
+// or "" for the API's default model. skipChartCheck: the visitor chose
+// "Analyze anyway" after the chart detector refused the image.
+function predictUrl(model, skipChartCheck) {
+  const params = new URLSearchParams();
+  if (model) params.set("model", model);
+  if (skipChartCheck) params.set("skip_chart_check", "true");
+  const query = params.toString();
+  return query ? `${CONFIG.API_URL}?${query}` : CONFIG.API_URL;
+}
+
+async function apiRequest(file, signal, model, skipChartCheck = false) {
   const form = new FormData();
   form.append(CONFIG.FILE_FIELD_NAME, file, file.name);
 
-  const url = model ? `${CONFIG.API_URL}?model=${encodeURIComponent(model)}` : CONFIG.API_URL;
+  const url = predictUrl(model, skipChartCheck);
   const response = await fetch(url, { method: "POST", body: form, signal });
   const text = await response.text();
   let body = null;   // stays null if the answer is not JSON
@@ -199,7 +209,7 @@ async function apiRequest(file, signal, model) {
 
 // Analyzes a chart. Rejects with an AnalysisError, or with an AbortError if the
 // visitor pressed Cancel (through the given AbortController).
-async function analyzeChart(file, controller, mockScenario, model = "") {
+async function analyzeChart(file, controller, mockScenario, model = "", skipChartCheck = false) {
   const timer = setTimeout(
     () => controller.abort(new DOMException("Timed out", "TimeoutError")),
     CONFIG.TIMEOUT_MS
@@ -208,7 +218,7 @@ async function analyzeChart(file, controller, mockScenario, model = "") {
   try {
     const { status, body } = CONFIG.USE_MOCK
       ? await mockRequest(mockScenario, controller.signal)
-      : await apiRequest(file, controller.signal, model);
+      : await apiRequest(file, controller.signal, model, skipChartCheck);
 
     if (status !== 200) throw errorFromStatus(status, body);
     return parseResponse(body);
@@ -219,4 +229,15 @@ async function analyzeChart(file, controller, mockScenario, model = "") {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// The rule-based axis check, or null when the API did not run it.
+function parseAxisCheck(check) {
+  if (!check || typeof check !== "object") return null;
+  if (!["truncated", "from_zero", "unknown"].includes(check.status)) return null;
+  return {
+    status: check.status,
+    reason: typeof check.reason === "string" ? check.reason : "",
+    lowestTick: Number.isFinite(check.lowest_tick) ? check.lowest_tick : null,
+  };
 }
