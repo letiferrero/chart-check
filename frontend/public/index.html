@@ -138,11 +138,15 @@
             <ul id="top-category-list"></ul>
           </div>
           <ul class="issues" id="issues"></ul>
+          <div class="axis-offer" id="axis-offer" hidden>
+            <p><strong>Does this chart have numbers on its value axis?</strong> The model looks at shapes and cannot read numbers, so it can miss a bar chart whose axis does not start at zero. Read the axis to check.</p>
+            <button type="button" class="button" id="axis-button">Read the axis (OCR)</button>
+          </div>
           <div class="axis-check" id="axis-check" hidden>
-            <h3>Axis check: the value axis may not start at zero</h3>
+            <h3 id="axis-check-title"></h3>
             <p id="axis-check-reason"></p>
-            <p class="check"><strong>What to check: </strong>Look at where the value axis starts and compare the bars with their numbers.</p>
-            <p class="axis-check-note">This is a separate, rule-based check: it reads the axis numbers in the image. It does not change the model's result, and it only works when it can read the axis clearly.</p>
+            <p class="check" id="axis-check-what"><strong>What to check: </strong>Look at where the value axis starts and compare the bars with their numbers.</p>
+            <p class="axis-check-note">A separate, rule-based check: it reads the numbers on the axis of bar charts. It does not change the model's result.</p>
           </div>
           <div class="all-scores" id="category-scores-panel">
             <h3>All experimental model scores</h3>

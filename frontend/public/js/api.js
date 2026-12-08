@@ -241,3 +241,15 @@ function parseAxisCheck(check) {
     lowestTick: Number.isFinite(check.lowest_tick) ? check.lowest_tick : null,
   };
 }
+
+// Runs the rule-based axis check on request. Resolves to { status, reason, lowestTick };
+// rejects when the check is unavailable or the answer cannot be read.
+async function checkAxis(file) {
+  const form = new FormData();
+  form.append(CONFIG.FILE_FIELD_NAME, file, file.name);
+  const response = await fetch(CONFIG.AXIS_CHECK_URL, { method: "POST", body: form });
+  if (!response.ok) throw new Error(`axis check: ${response.status}`);
+  const parsed = parseAxisCheck(await response.json());
+  if (!parsed) throw new Error("axis check: unreadable answer");
+  return parsed;
+}

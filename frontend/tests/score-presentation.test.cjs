@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 function page() {
   const elements = new Map();
-  function element() { return { hidden:false, disabled:false, value:'', open:false, textContent:'', children:[],
+  function element() { return { hidden:false, disabled:false, dataset:{}, value:'', open:false, textContent:'', children:[],
     classList:{toggle(){}}, addEventListener(){},
     replaceChildren(...children){this.children=children;}, append(...children){this.children.push(...children);}, focus(){}, scrollIntoView(){} }; }
   const categories=['3d','discretized continuous variable','dual axis','inappropriate axis range',
@@ -119,14 +119,31 @@ test('the API url asks to skip the chart check only when forced',()=>{
   assert.equal(p.scope.predictUrl('siglip',false),'https://api/predict?model=siglip');
   assert.equal(p.scope.predictUrl('siglip',true),'https://api/predict?model=siglip&skip_chart_check=true');
 });
-test('a truncated axis from the rule-based check is shown in its own box',()=>{
+test('results offer the axis check; it runs only on request',()=>{
   const p=page();
-  p.scope.showResults({...p.base,axisCheck:{status:'truncated',reason:'The value axis starts at 50, not at 0.',lowestTick:50}});
-  assert.equal(p.elements.get('axis-check').hidden,false);
-  assert.match(p.elements.get('axis-check-reason').textContent,/starts at 50/);
-  p.scope.showResults({...p.base,axisCheck:{status:'from_zero',reason:'',lowestTick:0}});
-  assert.equal(p.elements.get('axis-check').hidden,true);
   p.scope.showResults(p.base);
+  assert.equal(p.elements.get('axis-offer').hidden,false);
+  assert.equal(p.elements.get('axis-check').hidden,true);
+  p.scope.showResults({...p.base,isMock:true});
+  assert.equal(p.elements.get('axis-offer').hidden,true);
+});
+test('the axis check answer is shown for each status',()=>{
+  const p=page();
+  p.scope.showAxisCheck({status:'truncated',reason:'The value axis appears to start at 50, not at 0.'});
+  assert.equal(p.elements.get('axis-check').hidden,false);
+  assert.match(p.elements.get('axis-check-title').textContent,/may not start at zero/);
+  assert.equal(p.elements.get('axis-check-what').hidden,false);
+  p.scope.showAxisCheck({status:'from_zero',reason:'The bars start at 0 on the value axis.'});
+  assert.match(p.elements.get('axis-check-title').textContent,/start at zero/);
+  assert.equal(p.elements.get('axis-check-what').hidden,true);
+  p.scope.showAxisCheck({status:'unknown',reason:'No axis could be read.'});
+  assert.match(p.elements.get('axis-check-reason').textContent,/bar charts with readable numbers/);
+});
+test('a not-a-chart answer hides the axis offer',()=>{
+  const p=page();
+  p.scope.showResults(p.base);
+  p.scope.showNotChart({modelVersion:'siglip',isMock:false,chartScore:0.1,message:'Not a chart',disclaimer:'x'});
+  assert.equal(p.elements.get('axis-offer').hidden,true);
   assert.equal(p.elements.get('axis-check').hidden,true);
 });
 test('API parser reads the axis check and ignores a malformed one',()=>{

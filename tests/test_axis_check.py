@@ -110,9 +110,8 @@ def test_end_to_end_with_tesseract():
     assert A.check_axis(draw(0)).status == "from_zero"
 
 
-def test_api_adds_the_axis_check(monkeypatch):
+def api_client(monkeypatch, available=True):
     from fastapi.testclient import TestClient
-    from io import BytesIO
     from chart_check.api import main
 
     class FakeModel:
@@ -122,17 +121,42 @@ def test_api_adds_the_axis_check(monkeypatch):
             return [0.1] * 12
 
     monkeypatch.setattr(main, "get_model", lambda: FakeModel())
-    monkeypatch.setattr(A, "available", lambda: True)
+    monkeypatch.setattr(A, "available", lambda: available)
     monkeypatch.setattr(A, "check_axis", lambda image: A.AxisResult("truncated", "starts at 50", [80, 50], 50.0))
+    return TestClient(main.app)
+
+
+def png():
+    from io import BytesIO
     buffer = BytesIO()
     Image.new("RGB", (64, 64), "white").save(buffer, format="PNG")
-    response = TestClient(main.app).post("/predict", files={"file": ("c.png", buffer.getvalue(), "image/png")})
-    assert response.status_code == 200
-    assert response.json()["axis_check"] == {"status": "truncated", "reason": "starts at 50", "lowest_tick": 50.0}
+    return {"file": ("c.png", buffer.getvalue(), "image/png")}
 
-    monkeypatch.setattr(A, "available", lambda: False)
-    response = TestClient(main.app).post("/predict", files={"file": ("c.png", buffer.getvalue(), "image/png")})
-    assert "axis_check" not in response.json()
+
+def test_predict_runs_the_axis_check_only_when_asked(monkeypatch):
+    client = api_client(monkeypatch)
+    assert "axis_check" not in client.post("/predict", files=png()).json()
+    answer = client.post("/predict?axis_check=true", files=png()).json()
+    assert answer["axis_check"] == {"status": "truncated", "reason": "starts at 50", "lowest_tick": 50.0}
+
+
+def test_check_axis_endpoint(monkeypatch):
+    client = api_client(monkeypatch)
+    response = client.post("/check-axis", files=png())
+    assert response.status_code == 200
+    assert response.json() == {"status": "truncated", "reason": "starts at 50", "lowest_tick": 50.0}
+
+
+def test_check_axis_endpoint_without_tesseract(monkeypatch):
+    client = api_client(monkeypatch, available=False)
+    assert client.post("/check-axis", files=png()).status_code == 404
+    assert "axis_check" not in client.post("/predict?axis_check=true", files=png()).json()
+
+
+def test_check_axis_can_be_turned_off(monkeypatch):
+    client = api_client(monkeypatch)
+    monkeypatch.setenv("AXIS_CHECK", "0")
+    assert client.post("/check-axis", files=png()).status_code == 404
 
 
 def test_readable_numbers():

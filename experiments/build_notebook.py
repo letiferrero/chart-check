@@ -767,8 +767,9 @@ ones). The website therefore adds a separate check, with **no training**
 4. The axis value at that line decides: about 0 is *from zero*, above 0 is *truncated*.
    Horizontal bars are read the same way after a quarter turn.
 
-The website shows a box only for *truncated*, and the check never changes the model's scores or
-decision. With `RUN_AXIS_CHECK` (and Tesseract installed), the next cell draws the same bar
+On the website it runs **on request**: under every result a "Read the axis (OCR)" button calls
+`/check-axis`, and the page shows the answer (truncated, from zero, or could not be read). The
+check never changes the model's scores or decision. With `RUN_AXIS_CHECK` (and Tesseract installed), the next cell draws the same bar
 charts with the axis from zero and truncated and runs the check on them.
 """)
 
@@ -817,6 +818,19 @@ third of the truncated axes on test and is right on 10 of its 16 flags. Most rea
 *unknown* (no numbers on the axis; small, rotated or blurry labels). Its errors on test are 3D
 bars, value labels printed above the bars and read as an axis, and very small stacked bars. It
 complements the models where they are blind, but it is far from a full answer.
+
+**Before and after, with each website model** (recorded; the check run on all 500 test charts,
+"after" = the model's warning or the check's flag):
+
+| Deployed model | "Truncated axis" warning on the 43 truncated test charts | Same warning on other charts | Verdict accuracy (500 charts) |
+|---|---|---|---|
+| CNN B | 0 → 12 | 0 → 14 | 79.4 % → 79.4 % |
+| EfficientNet C | 8 → 16 | 12 → 24 | 81.8 % → 81.8 % |
+| SigLIP C | 15 → 20 | 6 → 18 | 88.6 % → 88.4 % |
+
+The check gives the right reason for more truncated charts, above all to the weaker models, but
+its flags are wrong about as often as right, and the misleading / clean verdict barely moves: the
+models already call most truncated charts misleading. It explains; it is not a better detector.
 """)
 
 # =====================================================================================

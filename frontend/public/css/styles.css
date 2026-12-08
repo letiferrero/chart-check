@@ -201,3 +201,6 @@ nav a[aria-current] { color: var(--ink); border-bottom-color: var(--flag); }
 .axis-check h3 { margin: 0 0 6px; font-size: 1rem; }
 .axis-check p { margin: 6px 0 0; }
 .axis-check-note { font-size: 0.875rem; color: var(--muted); }
+.axis-offer { margin: 16px 0; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 6px; }
+.axis-offer p { margin: 0 0 10px; }
+.axis-check[data-status="from_zero"], .axis-check[data-status="unknown"] { border-left-color: var(--muted); }
