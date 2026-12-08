@@ -29,6 +29,15 @@ def style():
     })
 
 
+def show(figure, name, folder=None):
+    """Show a figure (in the notebook) and, with a folder, also save it as <name>.png."""
+    if folder:
+        from pathlib import Path
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        figure.savefig(Path(folder) / f"{name}.png", bbox_inches="tight")
+    plt.show()
+
+
 def _legend_regimes(fig, regimes=REGIMES, **kw):
     handles = [plt.Line2D([], [], color=REGIME_COLORS[r], lw=6) for r in regimes]
     fig.legend(handles, [REGIME_NAMES[r] for r in regimes], loc="outside lower center",

@@ -32,7 +32,7 @@ Rules set on the real validation bar charts only, then measured once on test.
 
 | Set | Truncated found | Flags on charts not labelled truncated |
 |---|---|---|
-| Drawn pairs (`experiments/chart_check_experiments/drawn.py`) | 18 of 18 | 0 of 18 |
+| Drawn pairs (`src/chart_check/experiments/drawn.py`) | 18 of 18 | 0 of 18 |
 | Validation (146 bar charts) | 6 of 25 | 3 of 121 (one, 287, is truly truncated but not labelled) |
 | Test (175 bar charts) | 10 of 31 | 6 of 144 |
 

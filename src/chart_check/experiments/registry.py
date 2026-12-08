@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 BUCKET_URL = "https://storage.googleapis.com/charts_models/"
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]   # src/chart_check/experiments -> repository
 CACHE = Path(os.environ.get("CHART_CHECK_CACHE", Path.home() / ".cache" / "chart_check_experiments"))
 
 FAMILIES = ("cnn", "efficientnet", "siglip")

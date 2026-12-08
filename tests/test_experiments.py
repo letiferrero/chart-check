@@ -1,4 +1,4 @@
-"""Tests of the complete notebook's support code (experiments/chart_check_experiments). No network."""
+"""Tests of the complete experiment package (src/chart_check/experiments). No network."""
 import ast
 import importlib
 import json
@@ -10,9 +10,9 @@ import pandas as pd
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO / "experiments"))
+sys.path.insert(0, str(REPO / "scripts"))   # build_notebook
 
-from chart_check_experiments import history, metrics, protocol, registry, stats  # noqa: E402
+from chart_check.experiments import history, metrics, protocol, registry, stats, website  # noqa: E402
 
 
 def random_predictions(seed=0, n=300):
@@ -135,7 +135,7 @@ def test_history_columns_are_normalised(tmp_path, monkeypatch):
 
 def test_cnn_loss_ignores_categories_of_clean_charts():
     pytest.importorskip("tensorflow")
-    from chart_check_experiments import cnn
+    from chart_check.experiments import cnn
     y = np.zeros((2, 13), np.float32)
     y[0, 0], y[0, 3] = 1, 1
     logits = np.zeros((2, 13), np.float32)
@@ -146,7 +146,7 @@ def test_cnn_loss_ignores_categories_of_clean_charts():
 
 
 def test_efficientnet_config_points_at_local_paths_without_backup(tmp_path, monkeypatch):
-    from chart_check_experiments import launch
+    from chart_check.experiments import launch
     monkeypatch.setattr(launch, "RUNS", tmp_path)
     config = json.loads(launch.efficientnet_config().read_text())
     assert config["backup"]["enabled"] is False
@@ -160,7 +160,7 @@ def test_siglip_runner_redirects_paths_and_keeps_backups_local(tmp_path, monkeyp
     pytest.importorskip("torch")
     pytest.importorskip("sklearn")
     monkeypatch.delenv("SIGLIP_BACKUP_URI", raising=False)
-    from chart_check_experiments import siglip_runner
+    from chart_check.experiments import siglip_runner
     monkeypatch.setattr(siglip_runner, "WORK", tmp_path)
     for name in ["real_only", "sequential", "run", "metrics"]:
         sys.modules.pop(name, None)
@@ -168,7 +168,7 @@ def test_siglip_runner_redirects_paths_and_keeps_backups_local(tmp_path, monkeyp
     try:
         assert real_only.ROOT.is_relative_to(tmp_path) and sequential.ROOT.is_relative_to(tmp_path)
         assert real_only.SPLIT_FILE.read_bytes() == (
-            REPO / "notebooks/siglip_review/protocol/team_real_split.csv").read_bytes()
+            REPO / "results/siglip_shared_protocol/protocol/team_real_split.csv").read_bytes()
         assert sequential.MANIFEST == protocol.SYNTHETIC_PACKAGE / "manifests" / "synthetic_train_10k.jsonl"
         assert real_only.copy_to_drive(tmp_path / "x") is None    # no gcloud call
         assert (tmp_path / "siglip_data" / "raw_data").is_symlink()
@@ -193,10 +193,58 @@ def test_notebook_builder_writes_valid_code(tmp_path, monkeypatch):
 
 def test_drawn_pairs_differ_only_in_the_axis_and_ignore_the_caller_style():
     pytest.importorskip("matplotlib")
-    from chart_check_experiments import drawn, plots
+    from chart_check.experiments import drawn, plots
     pairs = drawn.pairs()
     assert len(pairs) == 18
     _, truncated, zero = pairs[0]
     assert truncated.size == zero.size and truncated.tobytes() != zero.tobytes()
     plots.style()                                       # the notebook's own style must not leak in
     assert drawn.pairs()[0][1].tobytes() == truncated.tobytes()
+
+
+def test_temperature_scaling_recovers_the_temperature_and_keeps_decisions():
+    rng = np.random.default_rng(0)
+    true_logits = rng.normal(0, 2, 20_000)
+    y = (rng.random(20_000) < website.sigmoid(true_logits)).astype(float)
+    overconfident = 3.0 * true_logits                        # what an over-confident model outputs
+    t = website.fit_temperature(overconfident, y)
+    assert t == pytest.approx(3.0, rel=0.05)
+    assert website.log_loss(overconfident / t, y) < website.log_loss(overconfident, y)
+    assert website.ece(overconfident / t, y) < website.ece(overconfident, y)
+    assert np.array_equal(website.sigmoid(overconfident / t) >= 0.5, website.sigmoid(overconfident) >= 0.5)
+
+
+def test_calibration_table_has_one_column_per_quantity():
+    targets, probabilities = random_predictions()
+    data = {"siglip_C": {"targets": targets, "probabilities": probabilities}}
+    table, curves = website.calibration(data, data, {"siglip_C": {"binary": 2.0, "categories": 1.5}})
+    assert table.columns.is_unique
+    assert table.loc["SigLIP C", "decisions changed"] == 0
+    assert set(curves["SigLIP C"]) == {"raw", "T = 2.0"}
+
+
+def test_agreement_and_truncated_warnings_count_charts():
+    targets, probabilities = random_predictions()
+    labels = protocol.labels()
+    data = {k: {"probabilities": probabilities} for k in website.SERVED_KEYS}
+    flipped = probabilities.copy()
+    flipped[:50, 0] = 1 - flipped[:50, 0]                     # the CNN disagrees on the first 50
+    data["cnn_B"] = {"probabilities": flipped}
+    table = website.agreement(data, targets)
+    disagree = int(((probabilities[:, 0] >= .5) != (flipped[:, 0] >= .5)).sum())
+    assert table.loc["they disagree", "charts"] == disagree > 0
+    assert table.loc["the three website models agree", "charts"] == len(targets) - disagree
+    # with two of three identical, the majority vote is the SigLIP decision
+    assert table.loc["all test charts", "majority vote accuracy"] == table.loc["all test charts", "SigLIP C accuracy"]
+    warnings = website.truncated_warnings({k: {"probabilities": probabilities} for k in website.SERVED_KEYS},
+                                          targets, labels)
+    column = 1 + labels.index("truncated axis")
+    expected = int(((probabilities[:, 0] >= .5) & (probabilities[:, column] >= .5) & (targets[:, column] == 1)).sum())
+    assert warnings.iloc[0, 0] == expected
+
+
+def test_command_line_lists_its_commands():
+    from chart_check.experiments.__main__ import build_parser
+    help_text = build_parser().format_help()
+    for command in ["check", "report", "download", "rerun", "train"]:
+        assert command in help_text

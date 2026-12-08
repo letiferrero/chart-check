@@ -1,12 +1,12 @@
 """Run Letizia Ferrero's recorded SigLIP training code with local paths.
 
-The recorded scripts (notebooks/siglip_review/recorded_source) were written for
+The recorded scripts (results/siglip_shared_protocol/recorded_source) were written for
 the team's Vertex AI Workbench (/home/jupyter/...). They are run unchanged:
 only their path constants are pointed at this machine, and their Cloud backup
 is switched off unless SIGLIP_BACKUP_URI names a gs:// folder.
 
-    python -m chart_check_experiments.siglip_runner real_only split|preflight|prepare|train|test|status
-    python -m chart_check_experiments.siglip_runner sequential preflight|prepare|pipeline|status|test
+    python -m chart_check.experiments.siglip_runner real_only split|preflight|prepare|train|test|status
+    python -m chart_check.experiments.siglip_runner sequential preflight|prepare|pipeline|status|test
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from .protocol import DATA, SYNTHETIC_PACKAGE
 from .registry import REPO
 
-SOURCE = REPO / "notebooks" / "siglip_review" / "recorded_source"
+SOURCE = REPO / "results" / "siglip_shared_protocol" / "recorded_source"
 RUNS = Path(os.environ.get("CHART_CHECK_RUNS", REPO / "runs"))
 WORK = RUNS / "siglip"
 
@@ -42,7 +42,7 @@ def configure():
     real_only.CACHE = WORK / "cache_real_only"
     if not real_only.SPLIT_FILE.exists():           # the locked shared split, never re-drawn
         real_only.SPLIT_FILE.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(REPO / "notebooks/siglip_review/protocol/team_real_split.csv", real_only.SPLIT_FILE)
+        shutil.copy2(REPO / "results/siglip_shared_protocol/protocol/team_real_split.csv", real_only.SPLIT_FILE)
 
     sequential.HOME = WORK
     sequential.ROOT = WORK / "sequential"

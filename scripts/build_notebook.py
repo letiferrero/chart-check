@@ -1,6 +1,6 @@
 """Write notebooks/Chart_Check_complete.ipynb (the cells are kept here as plain text).
 
-    python experiments/build_notebook.py
+    python scripts/build_notebook.py
 then run it (e.g. `uv run --with nbconvert jupyter nbconvert --execute --to notebook --inplace ...`).
 """
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[1]   # scripts/ -> repository
 OUTPUT = REPO / "notebooks" / "Chart_Check_complete.ipynb"
 
 CELLS: list[tuple[str, str]] = []
@@ -88,42 +88,36 @@ FIGURES_DIR = None         # a folder name to also save every figure as PNG
 md(r"""
 ## 1. Setup
 
-The support code is in `experiments/chart_check_experiments/` (one module per task: the model
-registry, the protocol, the metrics, the histories, inference, statistics, plots and the
-training launchers). The notebook only calls it, so that every step can be read here and
-tested on its own (`tests/test_experiments.py`).
+All the code is in the package `src/chart_check/experiments/` (one module per task: the model
+registry, the protocol, the metrics, the histories, inference, statistics, the analyses, the
+website checks, the plots and the training launchers). The notebook only calls it and shows the
+results, so every step can be read, tested (`tests/test_experiments.py`) and run without the
+notebook: `python -m chart_check.experiments report` writes every table and figure below.
 """)
 
 code(r"""
 import os
 import platform
-import sys
+import warnings
 from pathlib import Path
 
-import warnings
-
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")   # TensorFlow: errors only
+os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")   # no loading reports
+os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+os.environ.setdefault("TQDM_DISABLE", "1")
 warnings.filterwarnings("ignore", message="IProgress not found")
-
-# The repository root, wherever the notebook is started from.
-REPO = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "pyproject.toml").exists())
-for folder in [REPO / "experiments", REPO / "src"]:
-    if str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from IPython.display import Markdown, display
 
-from chart_check_experiments import history as H
-from chart_check_experiments import inference as I
-from chart_check_experiments import launch as L
-from chart_check_experiments import metrics as M
-from chart_check_experiments import plots
-from chart_check_experiments import protocol as P
-from chart_check_experiments import registry as R
-from chart_check_experiments import stats as S
+from chart_check.experiments import analysis as A
+from chart_check.experiments import launch as L
+from chart_check.experiments import plots
+from chart_check.experiments import protocol as P
+from chart_check.experiments import registry as R
+from chart_check.experiments import website as W
 
 np.random.seed(42)
 plots.style()
@@ -131,18 +125,18 @@ pd.set_option("display.precision", 3, "display.width", 160, "display.max_columns
 
 
 def show(figure, name):
-    if FIGURES_DIR:
-        Path(FIGURES_DIR).mkdir(parents=True, exist_ok=True)
-        figure.savefig(Path(FIGURES_DIR) / f"{name}.png", bbox_inches="tight")
-    plt.show()
+    plots.show(figure, name, FIGURES_DIR)
 
 
 def short(path):
+    # a path as seen from the repository (or the home folder), for printing
+    path = Path(path)
+    if path.is_relative_to(R.REPO):
+        return str(path.relative_to(R.REPO)) + "/"
     return str(path).replace(str(Path.home()), "~")
 
 
 print("Python", platform.python_version(), "| numpy", np.__version__, "| pandas", pd.__version__)
-print("repository:", short(REPO))
 print("downloads cached in:", short(R.CACHE))
 print("data folder:", short(P.DATA), "| re-runs go to:", short(L.RUNS))
 """)
@@ -161,7 +155,7 @@ Two sources, both from the Misviz benchmark (Tonglet et al., 2025):
   (exact duplicates removed, proportional to label set × chart type, spread across data
   tables) and the original **1,858-image synthetic validation split**.
 
-The protocol files (in `experiments/protocol/`) hold only IDs and labels. The checks below
+The protocol files (in `protocol/`) hold only IDs and labels. The checks below
 prove that they are the agreed ones and that the splits are clean.
 """)
 
@@ -225,38 +219,10 @@ with a transparent background).
 """)
 
 code(r"""
-from PIL import Image
-
-real_example = P.real_images("train")
-if real_example is not None:
-    example_id, example = next(real_example)
-    caption = f"original: {example_id} ({example.size[0]}×{example.size[1]})"
-else:
-    figure, ax = plt.subplots(figsize=(6, 2.6))
-    ax.bar(["2019", "2020", "2021", "2022"], [96, 97, 98.5, 99], color="#4c72b0")
-    ax.set_ylim(95, 99.5)
-    ax.set_title("A truncated axis")
-    figure.patch.set_alpha(0)
-    figure.canvas.draw()
-    example = Image.fromarray(np.asarray(figure.canvas.buffer_rgba()))
-    plt.close(figure)
-    caption = f"original: drawn here, transparent ({example.size[0]}×{example.size[1]})"
-
-from transformers import AutoImageProcessor
-
-siglip_processor = AutoImageProcessor.from_pretrained(I.SIGLIP_ID, revision=I.SIGLIP_REVISION)
-siglip_pixels = I.prepare_siglip(example, siglip_processor).permute(1, 2, 0).numpy()
-cnn_pixels = I.prepare_cnn(example)
-effnet_pixels = I.prepare_efficientnet(example)
-for name, array in [("CNN", cnn_pixels), ("EfficientNet", effnet_pixels), ("SigLIP", siglip_pixels)]:
-    print(f"{name:12s} shape {array.shape}, values {array.min():.2f} … {array.max():.2f}")
-
-show(plots.preprocessing_examples({
-    caption: np.asarray(example.convert("RGBA")),
-    "CNN: 224×224, 0…1": cnn_pixels,
-    "EfficientNet: 224×224, 0…255": effnet_pixels,
-    "SigLIP: 384×384, −1…1 (shown rescaled)": (siglip_pixels + 1) / 2,
-}, "One chart, three preprocessings"), "preprocessing")
+caption, example = A.example_chart()
+panels, description = A.preprocessing_panels(caption, example)
+print("\n".join(description))
+show(plots.preprocessing_examples(panels, "One chart, three preprocessings"), "preprocessing")
 """)
 
 # =====================================================================================
@@ -286,8 +252,10 @@ The CNN's architecture, read from its saved file:
 """)
 
 code(r"""
-cnn_network = I.cnn_architecture(R.MODELS["cnn_A"].extra["architecture"])
-cnn_network.summary(line_length=100)
+from chart_check.experiments import inference
+
+cnn_network = inference.cnn_architecture(R.MODELS["cnn_A"].extra["architecture"])
+cnn_network.summary(line_length=100, print_fn=print)
 assert cnn_network.count_params() == 4_884_077
 """)
 
@@ -302,31 +270,13 @@ fair: same images, same order, same labels for every model, and labels equal to 
 """)
 
 code(r"""
-rows = []
-for key, model in R.MODELS.items():
-    path = R.fetch(model.checkpoint, model.checkpoint_sha256)     # raises if the hash differs
-    rows.append({"model": model.label, "checkpoint": model.checkpoint.split("/")[-1],
-                 "MB": round(path.stat().st_size / 2**20, 1), "selected epoch": model.selected_epoch,
-                 "SHA-256": model.checkpoint_sha256[:16] + "…", "verified": True})
-pd.DataFrame(rows).set_index("model")
+A.checkpoints()   # downloads once, raises if a SHA-256 differs
 """)
 
 code(r"""
-predictions = {key: I.saved_predictions(key) for key in R.MODELS}
-validation = {key: I.saved_predictions(key, "validation") for key in R.MODELS}
-
-test_frame = P.real_manifest().query("split == 'test'")
-expected_targets = P.targets(test_frame)
-reference = predictions["siglip_C"]
-for key, p in predictions.items():
-    assert p["probabilities"].shape == (500, 13), key
-    assert np.isfinite(p["probabilities"]).all() and (p["probabilities"] >= 0).all() and (p["probabilities"] <= 1).all(), key
-    assert list(p["image_ids"]) == list(reference["image_ids"]), f"{key}: different test images or order"
-    assert np.array_equal(p["targets"], reference["targets"]), f"{key}: different labels"
-order = {image_id: n for n, image_id in enumerate(test_frame.image_id)}
-assert set(order) == set(reference["image_ids"])
-assert np.array_equal(expected_targets[[order[i] for i in reference["image_ids"]]], reference["targets"])
-TARGETS = reference["targets"]
+predictions = A.predictions()
+validation = A.predictions("validation")
+TARGETS = A.check_predictions(predictions)   # same charts, same order, the protocol's labels
 print(f"All 9 prediction files: the same {len(TARGETS)} test charts in the same order, "
       f"labels equal to the protocol ({int(TARGETS[:, 0].sum())} misleading).")
 print("Validation predictions available for:", [k for k, v in validation.items() if v is not None])
@@ -342,18 +292,12 @@ each one, preprocess the real test charts again, predict, and compare. Small dif
 """)
 
 code(r"""
-if RERUN_INFERENCE:
-    if P.real_dataset() is None:
-        print("The real data is not in", P.REAL_DATA, "- set DOWNLOAD_DATA = True first.")
-    else:
-        import itertools
-        pairs = list(itertools.islice(P.real_images("test"), REINFERENCE_IMAGES))
-        ids, images = [p[0] for p in pairs], [p[1] for p in pairs]
-        rerun = pd.DataFrame([I.compare(key, ids, images) for key in R.MODELS]).set_index("model")
-        display(rerun)
-        assert (rerun["same decisions (binary)"] == 1).all() and (rerun["max |difference|"] < 1e-3).all()
-else:
+if not RERUN_INFERENCE:
     print("Skipped (RERUN_INFERENCE = False).")
+elif P.real_dataset() is None:
+    print("The real data is not in", short(P.REAL_DATA), "- set DOWNLOAD_DATA = True first.")
+else:
+    display(A.rerun_inference(REINFERENCE_IMAGES))
 """)
 
 # =====================================================================================
@@ -362,13 +306,13 @@ md(r"""
 
 Each family is re-trained with **its own recorded code**, unchanged, pointed at local paths:
 
-- **CNN**: `chart_check_experiments/cnn.py`, Diogo Borges's recipe (architecture, loss,
+- **CNN**: `chart_check/experiments/cnn.py`, Diogo Borges's recipe (architecture, loss,
   Adam, batch 32, ≤ 50 epochs, patience 20, best validation binary macro-F1).
   C re-uses A's best weights when A has been trained.
 - **EfficientNet**: `results/efficientnet_b0_shared_protocol/code/effnet_aligned`, with a copy
   of its config pointing at `raw_data/` and the Cloud backup switched off.
-- **SigLIP**: `notebooks/siglip_review/recorded_source` (Letizia Ferrero's scripts), through
-  `chart_check_experiments/siglip_runner.py`, which only replaces their `/home/jupyter` paths.
+- **SigLIP**: `results/siglip_shared_protocol/recorded_source` (Letizia Ferrero's scripts), through
+  `chart_check/experiments/siglip_runner.py`, which only replaces their `/home/jupyter` paths.
   The scripts require a CUDA GPU.
 
 Seeds are fixed, but GPU kernels are not bit-for-bit deterministic: expect numbers close to,
@@ -377,9 +321,8 @@ checkpoints are run on the test set and compared with the recorded models.
 """)
 
 code(r"""
-if TRAIN["cnn"]:
-    for regime in TRAIN["cnn"]:
-        L.train_cnn(regime)
+for regime in TRAIN["cnn"]:
+    L.train_cnn(regime)
 if TRAIN["efficientnet"]:
     L.train_efficientnet()
 if TRAIN["siglip"]:
@@ -387,14 +330,7 @@ if TRAIN["siglip"]:
 
 retrained = L.new_checkpoints()
 if retrained and P.real_dataset() is not None:
-    rows = []
-    for key, path in retrained.items():
-        fresh = L.predict_test(key, path)
-        for origin, p in [("recorded", predictions[key]), ("re-trained", fresh)]:
-            rows.append({"model": R.MODELS[key].label, "run": origin,
-                         **M.headline(M.evaluate(p["targets"], p["probabilities"]))})
-    display(pd.DataFrame(rows).set_index(["model", "run"])[
-        ["binary macro-F1", "ROC-AUC", "category macro-F1", "Hit@1"]])
+    display(A.compare_retrained(predictions, retrained))
 else:
     print("No re-trained model in", short(L.RUNS), "(or no real data to test it on).")
 """)
@@ -420,32 +356,18 @@ The whiskers are 95 % bootstrap intervals (resampling the 500 charts).
 """)
 
 code(r"""
-RESULTS = {key: M.headline(M.evaluate(TARGETS, p["probabilities"])) for key, p in predictions.items()}
-results = pd.DataFrame(RESULTS).T
-results.index = [R.MODELS[k].label for k in results.index]
-display(results)
+RESULTS = A.results(predictions, TARGETS)
+A.results_table(RESULTS)
 """)
 
 code(r"""
-rng = np.random.default_rng(42)
-samples = [rng.integers(0, len(TARGETS), len(TARGETS)) for _ in range(BOOTSTRAP_SAMPLES)]
-INTERVALS = {}
-for key, p in predictions.items():
-    for metric, function in [("binary macro-F1", S.METRICS["binary macro-F1"]),
-                             ("category macro-F1", S.METRICS["category macro-F1"]),
-                             ("ROC-AUC", lambda t, q: M.roc_auc(t[:, 0], q[:, 0]))]:
-        values = [function(TARGETS[i], p["probabilities"][i]) for i in samples]
-        INTERVALS[(key, metric)] = tuple(np.percentile(values, [2.5, 97.5]))
-
-show(plots.metric_bars(RESULTS, INTERVALS, ["binary macro-F1", "ROC-AUC", "category macro-F1"],
+INTERVALS = A.bootstrap_intervals(predictions, TARGETS, BOOTSTRAP_SAMPLES)
+show(plots.metric_bars(RESULTS, INTERVALS, A.INTERVAL_METRICS,
                        "Test results: three families × three training regimes"), "test_results")
 """)
 
 code(r"""
-table = pd.DataFrame({R.MODELS[k].label: {
-    m: f"{RESULTS[k][m]:.3f} [{INTERVALS[(k, m)][0]:.3f}, {INTERVALS[(k, m)][1]:.3f}]"
-    for m in ["binary macro-F1", "ROC-AUC", "category macro-F1"]} for k in R.MODELS}).T
-table
+A.intervals_table(RESULTS, INTERVALS)
 """)
 
 md(r"""
@@ -466,13 +388,10 @@ md(r"""
 """)
 
 code(r"""
-validation_results = pd.DataFrame({
-    R.MODELS[k].label: M.headline(M.evaluate(v["targets"], v["probabilities"]))
-    for k, v in validation.items() if v is not None}).T
 display(Markdown("**Real validation** (395 charts; A models were *selected* on synthetic validation, "
                  "B and C on this split, so their numbers here are optimistic). Saved validation "
                  "predictions are not available for CNN A and C."))
-validation_results[["binary macro-F1", "ROC-AUC", "category macro-F1", "Hit@1"]]
+A.validation_table(validation)
 """)
 
 # =====================================================================================
@@ -486,7 +405,7 @@ from the checkpoint selected in the previous one.
 """)
 
 code(r"""
-HISTORIES = {key: H.history(key) for key in R.MODELS}
+HISTORIES = A.histories()
 show(plots.learning_curves(HISTORIES, "val_binary_macro_f1", "binary macro-F1",
                            "Validation binary macro-F1 (the selection metric)"), "curves_binary")
 """)
@@ -526,11 +445,7 @@ bar is an F1 of 0.
 
 code(r"""
 show(plots.category_f1(predictions, LABELS, "Per-category F1 on the misleading test charts"), "categories")
-per_category = pd.DataFrame({
-    R.MODELS[k].label: M.evaluate(TARGETS, p["probabilities"])["conditional"]["per_category"]["f1"]
-    for k, p in predictions.items()}, index=LABELS)
-per_category.insert(0, "test support", TARGETS[TARGETS[:, 0] == 1, 1:].sum(0).astype(int))
-per_category
+A.per_category_table(predictions, TARGETS, LABELS)
 """)
 
 md(r"""
@@ -546,11 +461,9 @@ md(r"""
 """)
 
 code(r"""
-ranking = pd.DataFrame({R.MODELS[k].label: M.evaluate(TARGETS, p["probabilities"])["ranking"]
-                        for k, p in predictions.items()}).T
 display(Markdown("**Ranking the categories** (independent of the 0.5 threshold): Hit@1 on the 345 "
                  "misleading charts; Hit@2 and Both@2 on the 46 charts with exactly two categories."))
-ranking
+A.ranking_table(predictions, TARGETS)
 """)
 
 # =====================================================================================
@@ -585,24 +498,7 @@ Several comparisons are made, so a single p-value just under 0.05 is weak eviden
 """)
 
 code(r"""
-PAIRS = [("cnn_B", "cnn_C"), ("efficientnet_B", "efficientnet_C"), ("siglip_B", "siglip_C"),
-         ("cnn_A", "cnn_C"), ("efficientnet_A", "efficientnet_C"), ("siglip_A", "siglip_C"),
-         ("efficientnet_C", "siglip_C"), ("cnn_C", "siglip_C"), ("cnn_C", "efficientnet_C"),
-         ("cnn_B", "siglip_C"), ("cnn_B", "efficientnet_C")]
-rows = []
-for first, second in PAIRS:
-    p1, p2 = predictions[first]["probabilities"], predictions[second]["probabilities"]
-    row = {"comparison": f"{R.MODELS[second].label} vs {R.MODELS[first].label}"}
-    for metric in ["binary macro-F1", "category macro-F1"]:
-        b = S.paired_bootstrap(TARGETS, p1, p2, metric, n=BOOTSTRAP_SAMPLES)
-        row[f"Δ {metric}"] = b["difference"]
-        row[f"95% CI ({metric})"] = f"[{b['ci_low']:+.3f}, {b['ci_high']:+.3f}]"
-    m = S.mcnemar(TARGETS, p1, p2)
-    row["only first right"], row["only second right"], row["McNemar p"] = (
-        m["only first right"], m["only second right"], m["p_value"])
-    rows.append(row)
-COMPARISONS = pd.DataFrame(rows).set_index("comparison")
-COMPARISONS
+A.paired_comparisons(predictions, TARGETS, samples=BOOTSTRAP_SAMPLES)
 """)
 
 md(r"""
@@ -628,20 +524,8 @@ on real charts. A model can be good on synthetic charts and near chance on real 
 """)
 
 code(r"""
-rows = []
-for family in R.FAMILIES:
-    key = f"{family}_A"
-    h = HISTORIES[key]
-    synthetic = h[(h.validation == "synthetic") & h.selected].val_binary_macro_f1.iloc[-1]
-    v = validation[key]
-    rows.append({"model": R.MODELS[key].label,
-                 "synthetic validation (selected epoch)": synthetic,
-                 "real validation": M.evaluate(v["targets"], v["probabilities"])["binary"]["macro_f1"] if v else np.nan,
-                 "real test": RESULTS[key]["binary macro-F1"]})
-gap = pd.DataFrame(rows).set_index("model")
-gap["gap (synthetic − real test)"] = gap["synthetic validation (selected epoch)"] - gap["real test"]
 display(Markdown("**Binary macro-F1 of the synthetic-only models**"))
-gap
+A.domain_gap(HISTORIES, validation, RESULTS)
 """)
 
 md(r"""
@@ -673,15 +557,7 @@ many of those near-certain answers are wrong.
 """)
 
 code(r"""
-SERVED_KEYS = ["siglip_C", "efficientnet_C", "cnn_B"]
-rows = []
-for key in SERVED_KEYS:
-    p, y = predictions[key]["probabilities"][:, 0], TARGETS[:, 0] == 1
-    extreme = (p >= 0.99) | (p <= 0.01)
-    wrong = (p >= 0.5) != y
-    rows.append({"model": R.MODELS[key].label, "scores ≥ 0.99 or ≤ 0.01": int(extreme.sum()),
-                 "… of which wrong": int((extreme & wrong).sum()), "all wrong answers": int(wrong.sum())})
-pd.DataFrame(rows).set_index("model")
+W.extreme_scores(predictions, TARGETS)   # the three website models: SigLIP C, EfficientNet C, CNN B
 """)
 
 md(r"""
@@ -697,57 +573,7 @@ then measured on test.
 """)
 
 code(r"""
-from chart_check.api import cnn as api_cnn, efficientnet as api_effnet, siglip as api_siglip
-
-SERVED = {"siglip_C": api_siglip.TEMPERATURES, "efficientnet_C": api_effnet.TEMPERATURES,
-          "cnn_B": api_cnn.TEMPERATURES}
-
-
-def logit(p):
-    p = np.clip(np.asarray(p, dtype=np.float64), 1e-12, 1 - 1e-12)
-    return np.log(p / (1 - p))
-
-
-def log_loss(z, y):
-    return float(np.mean(np.logaddexp(0, z) - y * z))
-
-
-def fit_temperature(z, y):
-    grid = np.exp(np.linspace(np.log(0.25), np.log(20), 2000))
-    return float(grid[np.argmin([log_loss(z / t, y) for t in grid])])
-
-
-def ece(z, y):
-    # expected calibration error of the decision, in confidence bins
-    p = 1 / (1 + np.exp(-z)); confidence = np.where(p >= 0.5, p, 1 - p); right = (p >= 0.5) == y
-    bins = np.digitize(confidence, [0.6, 0.7, 0.8, 0.9, 0.99])
-    return float(sum((bins == b).mean() * abs(right[bins == b].mean() - confidence[bins == b].mean())
-                     for b in np.unique(bins)))
-
-
-rows, curves = [], {}
-for key, served in SERVED.items():
-    v, t = validation[key], predictions[key]
-    zv, yv = logit(v["probabilities"][:, 0]), v["targets"][:, 0]
-    zt, yt = logit(t["probabilities"][:, 0]), t["targets"][:, 0]
-    misleading = yv == 1
-    refit_binary = fit_temperature(zv, yv)
-    refit_categories = fit_temperature(logit(v["probabilities"][misleading, 1:]).ravel(),
-                                       v["targets"][misleading, 1:].ravel())
-    T = served["binary"]
-    raw, scaled = 1 / (1 + np.exp(-zt)), 1 / (1 + np.exp(-zt / T))
-    wrong = (raw >= 0.5) != (yt == 1)
-    rows.append({"model": R.MODELS[key].label, "T binary (website)": T, "T binary (re-fitted)": refit_binary,
-                 "T categories (website)": served["categories"], "T categories (re-fitted)": refit_categories,
-                 "test log-loss raw": log_loss(zt, yt), "test log-loss scaled": log_loss(zt / T, yt),
-                 "test ECE raw": ece(zt, yt), "test ECE scaled": ece(zt / T, yt),
-                 "scores ≥0.99 or ≤0.01 raw": np.mean((raw >= .99) | (raw <= .01)),
-                 "… scaled": np.mean((scaled >= .99) | (scaled <= .01)),
-                 "near-certain wrong answers raw": int((wrong & ((raw >= .99) | (raw <= .01))).sum()),
-                 "… scaled": int((wrong & ((scaled >= .99) | (scaled <= .01))).sum()),
-                 "decisions changed": int(((raw >= .5) != (scaled >= .5)).sum())})
-    curves[R.MODELS[key].label] = {"raw": (yt, raw), f"T = {T}": (yt, scaled)}
-CALIBRATION = pd.DataFrame(rows).set_index("model")
+CALIBRATION, curves = W.calibration(predictions, validation)   # temperatures from chart_check.api
 display(CALIBRATION.T)
 show(plots.reliability(curves, "Calibration on the real test (closer to the diagonal = better)"), "calibration")
 """)
@@ -762,17 +588,7 @@ without changing a single decision.
 """)
 
 code(r"""
-decisions = np.stack([predictions[k]["probabilities"][:, 0] >= 0.5 for k in SERVED_KEYS], 1)
-truth = TARGETS[:, 0] == 1
-agree = decisions.all(1) | (~decisions).all(1)
-majority = decisions.sum(1) >= 2
-pd.DataFrame({
-    "charts": [agree.sum(), (~agree).sum(), len(truth)],
-    "SigLIP C accuracy": [(decisions[agree, 0] == truth[agree]).mean(),
-                          (decisions[~agree, 0] == truth[~agree]).mean(), (decisions[:, 0] == truth).mean()],
-    "majority vote accuracy": [(majority[agree] == truth[agree]).mean(),
-                               (majority[~agree] == truth[~agree]).mean(), (majority == truth).mean()],
-}, index=["the three website models agree", "they disagree", "all test charts"])
+W.agreement(predictions, TARGETS)
 """)
 
 md(r"""
@@ -789,28 +605,14 @@ scores below 0.2. With `RUN_CHART_DETECTOR` (and the real data), the next cell r
 """)
 
 code(r"""
-from chart_check.api.main import DEFAULT_CHART_THRESHOLD
-
 if RUN_CHART_DETECTOR and P.real_dataset() is not None:
-    from chart_check.api.predictor import ChartDetector
-    from chart_check.preprocessing import prepare_image
-
-    detector = ChartDetector(R.fetch(
-        "chart_detector/efficientnet_b0_chart_detector_bin/deployment/chart_detector.keras"))
-    chart_scores = []
-    images = [image for _, image in P.real_images("test")]
-    for start in range(0, len(images), 32):
-        batch = np.stack([np.asarray(prepare_image(i), dtype=np.float32) for i in images[start:start + 32]])
-        chart_scores.append(np.clip(np.asarray(detector.model(batch, training=False)).reshape(-1), 0, 1))
-    chart_scores = np.concatenate(chart_scores)
-    refused = chart_scores < DEFAULT_CHART_THRESHOLD
-    test_order = P.real_manifest().query("split == 'test'")
-    refused_misleading = int(P.targets(test_order)[refused, 0].sum())
-    print(f"Refused as 'not a chart': {refused.sum()} of {len(refused)} real test charts "
-          f"({refused_misleading} of them misleading). Threshold {DEFAULT_CHART_THRESHOLD}.")
+    refusals = W.chart_detector_refusals()
+    print(f"Refused as 'not a chart': {refusals['refused']} of {refusals['charts']} real test charts "
+          f"({refusals['of which misleading']} of them misleading). Threshold {refusals['threshold']}.")
 else:
-    print("Not run (RUN_CHART_DETECTOR is False or the real data is missing). "
-          "Measured with this cell: 20 of the 500 test charts refused, 19 of them misleading.")
+    print("Not run (RUN_CHART_DETECTOR is False or the real data is missing). Measured with this "
+          f"cell: {W.RECORDED_REFUSALS['refused']} of the 500 test charts refused, "
+          f"{W.RECORDED_REFUSALS['of which misleading']} of them misleading.")
 """)
 
 md(r"""
@@ -825,45 +627,23 @@ that the chart check had doubts.
 
 Section 11 showed that the axis misleaders are the hard ones. The direct test: the same bar chart
 drawn twice, once with the value axis from zero and once truncated, in three styles (18 pairs,
-drawn by `chart_check_experiments/drawn.py`). A model that reads the axis should call the
+drawn by `chart_check/experiments/drawn.py`). A model that reads the axis should call the
 truncated version misleading and warn "truncated axis" on it, and not on the other.
 """)
 
 code(r"""
-from chart_check_experiments import drawn
+from chart_check.experiments import drawn
 
 PAIRS_DRAWN = drawn.pairs()
-truncated_axis = 1 + LABELS.index("truncated axis")
 show(plots.preprocessing_examples({"truncated": np.asarray(PAIRS_DRAWN[0][1].convert("RGB")),
                                    "from zero": np.asarray(PAIRS_DRAWN[0][2].convert("RGB"))},
                                   "One of the 18 drawn pairs"), "drawn_pair")
-rows = []
-for key in SERVED_KEYS:
-    model = I.load(key)
-    t = model.predict([pair[1] for pair in PAIRS_DRAWN])
-    z = model.predict([pair[2] for pair in PAIRS_DRAWN])
-    warn_t = (t[:, 0] >= 0.5) & (t[:, truncated_axis] >= 0.5)
-    warn_z = (z[:, 0] >= 0.5) & (z[:, truncated_axis] >= 0.5)
-    rows.append({"model": R.MODELS[key].label,
-                 "'misleading': truncated / from zero": f"{(t[:, 0] >= .5).sum()} / {(z[:, 0] >= .5).sum()}",
-                 "'truncated axis' warning: truncated / from zero": f"{warn_t.sum()} / {warn_z.sum()}",
-                 "pairs told apart (only the truncated one misleading)": int(((t[:, 0] >= .5) & (z[:, 0] < .5)).sum()),
-                 "mean |change| of P(misleading)": float(np.abs(t[:, 0] - z[:, 0]).mean())})
-    del model
-pd.DataFrame(rows).set_index("model")
+W.drawn_pairs_scores(PAIRS_DRAWN, LABELS)
 """)
 
 code(r"""
-# The same blindness on the real test: "truncated axis" warnings (misleading ≥ 0.5 and the
-# category ≥ 0.5, as the website shows them) on the 43 truncated test charts and on the others.
-truncated_test = TARGETS[:, truncated_axis] == 1
-rows = []
-for key in SERVED_KEYS:
-    p = predictions[key]["probabilities"]
-    warn = (p[:, 0] >= 0.5) & (p[:, truncated_axis] >= 0.5)
-    rows.append({"model": R.MODELS[key].label, f"warned, of the {truncated_test.sum()} truncated": int((warn & truncated_test).sum()),
-                 "warned on other charts": int((warn & ~truncated_test).sum())})
-pd.DataFrame(rows).set_index("model")
+# The same blindness on the real test: "truncated axis" warnings as the website shows them.
+W.truncated_warnings(predictions, TARGETS, LABELS)
 """)
 
 md(r"""
@@ -897,20 +677,11 @@ code(r"""
 from chart_check import axis_check
 
 if RUN_AXIS_CHECK and axis_check.available():
-    found = [{"axis": axis, "answer": axis_check.check_axis(image).status}
-             for _, truncated, zero in PAIRS_DRAWN for axis, image in [("truncated", truncated), ("from zero", zero)]]
-    display(pd.crosstab(pd.DataFrame(found)["axis"], pd.DataFrame(found)["answer"]))
+    display(W.axis_check_on_pairs(PAIRS_DRAWN))
 else:
     print("Axis check not run (RUN_AXIS_CHECK is False or Tesseract is not installed).")
 
-# Recorded results (docs/axis_check.md): rules set on the real validation bar charts,
-# then measured once on the real test bar charts.
-AXIS_CHECK = pd.DataFrame({
-    "bar charts": [36, 146, 175],
-    "truncated found": ["18 of 18", "6 of 25", "10 of 31"],
-    "flags on charts not labelled truncated": ["0 of 18", "3 of 121", "6 of 144"],
-}, index=["drawn pairs (zero vs truncated)", "real validation", "real test"])
-AXIS_CHECK
+W.AXIS_CHECK_RECORDED   # docs/axis_check.md: rules set on real validation, measured once on real test
 """)
 
 md(r"""

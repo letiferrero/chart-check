@@ -23,8 +23,9 @@ from PIL import Image
 
 from .registry import MODELS, REPO, fetch
 
-sys.path.insert(0, str(REPO / "src"))
-sys.path.insert(0, str(REPO / "scripts"))
+# The export scripts (scripts/export_*.py) rebuild the training-time networks.
+if str(REPO / "scripts") not in sys.path:
+    sys.path.insert(0, str(REPO / "scripts"))
 
 SIGLIP_ID = "google/siglip-base-patch16-384"
 SIGLIP_REVISION = "41aec1c83b32e0a6fca20ad88ba058aa5b5ea394"

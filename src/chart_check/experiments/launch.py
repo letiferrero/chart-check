@@ -3,11 +3,11 @@
 Everything is written under runs/ (CHART_CHECK_RUNS), never into the bucket or
 over the recorded results. Each family is trained with its own recorded code:
 
-- CNN from scratch: chart_check_experiments.cnn (Diogo Borges's recipe);
+- CNN from scratch: chart_check.experiments.cnn (Diogo Borges's recipe);
 - EfficientNet-B0: results/efficientnet_b0_shared_protocol/code/effnet_aligned,
   with a copy of configs/aligned_v1.json pointing at local paths and with the
   Cloud backup switched off;
-- SigLIP: notebooks/siglip_review/recorded_source, run through siglip_runner.
+- SigLIP: results/siglip_shared_protocol/recorded_source, run through siglip_runner.
 
 GPU needed: EfficientNet (TensorFlow) and SigLIP (PyTorch, CUDA required by the
 scripts) are impractical on a CPU; the CNN runs on a CPU but takes hours.
@@ -33,7 +33,7 @@ EFFNET_CONFIG = REPO / "results" / "efficientnet_b0_shared_protocol" / "configs"
 def _run(command, cwd=REPO, env=None):
     print("$", " ".join(map(str, command)), flush=True)
     environment = dict(os.environ, PYTHONPATH=os.pathsep.join(
-        [str(REPO / "experiments"), str(REPO / "src"), os.environ.get("PYTHONPATH", "")]), **(env or {}))
+        [str(REPO / "src"), os.environ.get("PYTHONPATH", "")]), **(env or {}))
     subprocess.run(list(map(str, command)), cwd=cwd, env=environment, check=True)
 
 
@@ -140,7 +140,7 @@ def train_efficientnet():
 
 def train_siglip():
     """B (real only) first: C reuses its real-image cache. A is C's synthetic stage."""
-    runner = [sys.executable, "-m", "chart_check_experiments.siglip_runner"]
+    runner = [sys.executable, "-m", "chart_check.experiments.siglip_runner"]
     for action in ("preflight", "prepare", "train", "test"):
         _run(runner + ["real_only", action])
     for action in ("preflight", "pipeline"):

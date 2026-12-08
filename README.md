@@ -170,9 +170,11 @@ By default *Run All* retrieves the trained checkpoints, histories and
 predictions from the public bucket (SHA-256 checked) and recomputes every
 number and figure, with no GPU and no dataset. Switches in its first cell
 download the data, re-run the checkpoints on the test charts, or re-train
-any family with its recorded code (into `runs/`). The support code is in
-`experiments/` (see `experiments/README.md`); it is rebuilt with
-`python experiments/build_notebook.py`.
+any family with its recorded code (into `runs/`). All the code is in the
+package `src/chart_check/experiments/` (see its `README.md`): the notebook
+only calls it, and `python -m chart_check.experiments report` writes every
+table and figure without the notebook. The notebook is rebuilt with
+`python scripts/build_notebook.py`.
 
 Exploratory analysis uses synthetic training and real development data.
 Real test images and labels are excluded from exploratory analysis
@@ -433,6 +435,23 @@ the Arrow data. Versioned EfficientNet exports record their white-square padding
 the API reproduces. Historical weights keep their existing preprocessing;
 incompatible SigLIP exports are refused (see docs/training.md).
 
+## Repository layout
+
+| path | what it holds |
+|---|---|
+| `src/chart_check/api/` | the website's backend (FastAPI): models, chart detector, axis check |
+| `src/chart_check/experiments/` | the complete experiment (nine models): analyses, website checks, figures, re-training; `python -m chart_check.experiments` |
+| `src/chart_check/training/` | PyTorch training package for Workbench; `python -m chart_check.training` |
+| `src/chart_check/gate/` | training of the chart gate; `python -m chart_check.gate` |
+| `src/chart_check/analysis/` | real vs synthetic distribution analysis |
+| `notebooks/Chart_Check_complete.ipynb` | the project's only notebook: calls `chart_check.experiments` and explains the results |
+| `protocol/` | the shared protocol: real split, labels, 10k synthetic selection (IDs and labels only) |
+| `results/` | recorded results and training code of each family (no weights: those are in `gs://charts_models`) |
+| `scripts/` | data download, model export, deployment, notebook builder |
+| `frontend/` | the website (static pages, nginx) |
+| `docs/` | API contract, deployment, models, score interpretation, axis check |
+| `tests/` | Python tests (`pytest`); `frontend/tests/` for the website |
+
 ## Repository conventions
 
 - Write code, comments and documentation in English.
@@ -440,7 +459,8 @@ incompatible SigLIP exports are refused (see docs/training.md).
 - Keep credentials out of source code and Git.
 - `raw_data/`, `data/`, `models/` and `.venv/` are ignored by Git.
 - Do not commit datasets or model weights.
-- Keep reusable preprocessing in `src/chart_check/`.
+- Keep reusable code in `src/chart_check/`; the notebook only calls it and
+  explains the results (no long code cells).
 - Commit dependency changes together with `uv.lock`.
 - Work on task branches and merge through reviewed pull requests; the
   tests run on every pull request (`.github/workflows/tests.yml`).

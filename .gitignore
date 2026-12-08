@@ -36,5 +36,6 @@ misviz/
 *.pt
 *.pt.part
 
-# Re-runs of the experiments (experiments/chart_check_experiments/launch.py)
+# Re-runs and reports of the experiments (src/chart_check/experiments)
 /runs/
+/reports/
