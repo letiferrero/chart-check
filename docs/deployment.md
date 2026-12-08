@@ -31,7 +31,7 @@ The script:
 - builds both images from the commit itself (`git archive … | docker build -`),
   so a file that is not in the commit can never enter an image tagged with it;
 - deploys the backend first, points the frontend at it (`CHART_API_URL`,
-  `CHART_MODELS_URL`, `CHART_CHECK_URL`, `CHART_AXIS_URL`) and finally
+  `CHART_MODELS_URL`, `CHART_CHECK_URL`) and finally
   prints the live `/health` and the models the site offers.
 
 It runs with the Bash 3.2 that macOS ships; `tests/test_deploy_script.py`

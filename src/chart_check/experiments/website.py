@@ -1,6 +1,6 @@
-"""The three models on the website and the three changes their behaviour led to
-(section 15 of the complete notebook): calibrated scores, "Analyze anyway" after
-the chart detector, and the rule-based axis check.
+"""The three models on the website and the changes their behaviour led to
+(section 15 of the complete notebook): calibrated scores and "Analyze anyway" after
+the chart detector; plus a test of how the models see a truncated axis.
 """
 from __future__ import annotations
 
@@ -16,15 +16,6 @@ CHART_DETECTOR = "chart_detector/efficientnet_b0_chart_detector_bin/deployment/c
 
 # Measured once with chart_detector_refusals() on the 500 real test charts.
 RECORDED_REFUSALS = {"refused": 20, "of which misleading": 19}
-
-# Recorded results of the axis check (docs/axis_check.md): rules set on the real
-# validation bar charts, then measured once on the real test bar charts.
-AXIS_CHECK_RECORDED = pd.DataFrame({
-    "bar charts": [36, 146, 175],
-    "truncated found": ["18 of 18", "6 of 25", "10 of 31"],
-    "flags on charts not labelled truncated": ["0 of 18", "3 of 121", "6 of 144"],
-}, index=["drawn pairs (zero vs truncated)", "real validation", "real test"])
-
 
 def served_temperatures() -> dict:
     """{key: {"binary": T, "categories": T}} as the website applies them."""
@@ -184,13 +175,3 @@ def truncated_warnings(predictions, targets, labels, keys=SERVED_KEYS) -> pd.Dat
                      f"warned, of the {truncated.sum()} truncated": int((warn & truncated).sum()),
                      "warned on other charts": int((warn & ~truncated).sum())})
     return pd.DataFrame(rows).set_index("model")
-
-
-def axis_check_on_pairs(pairs) -> pd.DataFrame:
-    """The rule-based axis check on drawn pairs: its answers for each kind of axis (needs Tesseract)."""
-    from chart_check import axis_check
-
-    found = pd.DataFrame([{"axis": axis, "answer": axis_check.check_axis(image).status}
-                          for _, truncated, zero in pairs
-                          for axis, image in [("truncated", truncated), ("from zero", zero)]])
-    return pd.crosstab(found["axis"], found["answer"])

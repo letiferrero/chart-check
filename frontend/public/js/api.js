@@ -34,7 +34,6 @@ function parseResponse(body) {
     warnings: body.warnings.map(parseWarning),   // the API already chose and sorted them
     disclaimer: body.disclaimer,
     conditionalCategories: body.category_score_type === "conditional_on_misleading",
-    axisCheck: parseAxisCheck(body.axis_check),
     ...parseBinary(body),
   };
 }
@@ -229,27 +228,4 @@ async function analyzeChart(file, controller, mockScenario, model = "", skipChar
   } finally {
     clearTimeout(timer);
   }
-}
-
-// The rule-based axis check, or null when the API did not run it.
-function parseAxisCheck(check) {
-  if (!check || typeof check !== "object") return null;
-  if (!["truncated", "from_zero", "unknown"].includes(check.status)) return null;
-  return {
-    status: check.status,
-    reason: typeof check.reason === "string" ? check.reason : "",
-    lowestTick: Number.isFinite(check.lowest_tick) ? check.lowest_tick : null,
-  };
-}
-
-// Runs the rule-based axis check on request. Resolves to { status, reason, lowestTick };
-// rejects when the check is unavailable or the answer cannot be read.
-async function checkAxis(file) {
-  const form = new FormData();
-  form.append(CONFIG.FILE_FIELD_NAME, file, file.name);
-  const response = await fetch(CONFIG.AXIS_CHECK_URL, { method: "POST", body: form });
-  if (!response.ok) throw new Error(`axis check: ${response.status}`);
-  const parsed = parseAxisCheck(await response.json());
-  if (!parsed) throw new Error("axis check: unreadable answer");
-  return parsed;
 }

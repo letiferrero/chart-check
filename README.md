@@ -27,8 +27,7 @@ The scores shown are temperature-scaled, with the temperature fitted on the
 real validation charts only: no decision changes. Category scores are
 experimental and conditional on a misleading chart: see
 [docs/siglip_score_interpretation.md](docs/siglip_score_interpretation.md).
-On request the site also runs a rule-based truncated-axis check
-([docs/axis_check.md](docs/axis_check.md)). All nine models trained by the
+All nine models trained by the
 team, and how these three were chosen, are in
 `notebooks/Chart_Check_complete.ipynb`.
 
@@ -84,7 +83,6 @@ table and figure without the notebook. The notebook is rebuilt with
 | deployment (Cloud Run) | [docs/deployment.md](docs/deployment.md) |
 | the three website models | [SigLIP](docs/siglip_deployment.md), [EfficientNet](docs/efficientnet_deployment.md), [CNN](docs/cnn_deployment.md) |
 | how to read the scores | [docs/siglip_score_interpretation.md](docs/siglip_score_interpretation.md) |
-| rule-based truncated-axis check | [docs/axis_check.md](docs/axis_check.md) |
 | optional SigLIP chart gate | [docs/gate.md](docs/gate.md) |
 | model bucket (`gs://charts_models`) | [docs/models_bucket.md](docs/models_bucket.md) |
 
@@ -92,7 +90,7 @@ table and figure without the notebook. The notebook is rebuilt with
 
 | path | what it holds |
 |---|---|
-| `src/chart_check/api/` | the website's backend (FastAPI): models, chart detector, axis check |
+| `src/chart_check/api/` | the website's backend (FastAPI): models, chart detector |
 | `src/chart_check/experiments/` | the complete experiment (nine models): analyses, website checks, figures, re-training; `python -m chart_check.experiments` |
 | `src/chart_check/training/` | PyTorch training package for Workbench; `python -m chart_check.training` |
 | `src/chart_check/gate/` | training of the chart gate; `python -m chart_check.gate` |
@@ -102,7 +100,7 @@ table and figure without the notebook. The notebook is rebuilt with
 | `results/` | recorded results and training code of each family (no weights: those are in `gs://charts_models`) |
 | `scripts/` | data download, model export, deployment, notebook builder |
 | `frontend/` | the website (static pages, nginx) |
-| `docs/` | API contract, deployment, models, score interpretation, axis check |
+| `docs/` | API contract, deployment, models, score interpretation |
 | `tests/` | Python tests (`pytest`); `frontend/tests/` for the website |
 
 ## Data and licences

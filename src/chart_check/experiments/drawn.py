@@ -1,7 +1,7 @@
 """Bar charts drawn on the fly, each in two versions: value axis from zero, and truncated.
 
 The same data, colours and size; only the start of the value axis differs. Used to
-check whether a model (or the website's OCR axis check) reacts to a truncated axis.
+check whether a model reacts to a truncated axis.
 """
 from __future__ import annotations
 

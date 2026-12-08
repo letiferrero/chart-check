@@ -62,7 +62,6 @@ The switches in the next cell turn on the heavier parts:
 | `DOWNLOAD_DATA` | downloads the real (Hugging Face, gated) and synthetic (TU Darmstadt, ~5 GB) data into `raw_data/` | HF access to `UKPLab/misviz`, ~25 GB free |
 | `RERUN_INFERENCE` | re-runs the nine checkpoints on real test charts and compares with the saved predictions | the real data |
 | `RUN_CHART_DETECTOR` | runs the website's chart detector on the 500 real test charts (section 15.2) | the real data |
-| `RUN_AXIS_CHECK` | runs the website's OCR axis check on drawn bar charts (section 15.3) | Tesseract |
 | `TRAIN` | re-trains the chosen families with their recorded code, into `runs/` | the data; a CUDA GPU (hours per model) |
 
 Re-training never overwrites the recorded results or the bucket.
@@ -80,7 +79,6 @@ TRAIN = {                  # what to re-train (needs the data; a GPU in practice
 }
 BOOTSTRAP_SAMPLES = 2000   # paired bootstrap resamples for the confidence intervals
 RUN_CHART_DETECTOR = False # run the website's chart detector on the 500 test charts (needs the real data)
-RUN_AXIS_CHECK = False     # run the website's OCR axis check on drawn charts (needs Tesseract)
 FIGURES_DIR = None         # a folder name to also save every figure as PNG
 """)
 
@@ -542,12 +540,13 @@ md(r"""
 The website (`chart-check` on Cloud Run) serves the best model of each family: **SigLIP C**
 (default), **EfficientNet C** and **CNN B**, each with the same preprocessing as here.
 
-Looking at how these three behave led to three changes on the website. For each one, the cells
+Looking at how these three behave led to two changes on the website. For each one, the cells
 below first show the problem, then the change:
 
 1. **calibrated scores** (temperature scaling);
-2. **"Analyze anyway"**, when the chart detector turns a chart away;
-3. **a rule-based check of the value axis**, because no model reads the axis.
+2. **"Analyze anyway"**, when the chart detector turns a chart away.
+
+Section 15.3 then shows a limit the three models share: none of them reads the value axis.
 
 ### 15.1 Over-confident scores
 
@@ -652,57 +651,9 @@ every one of them, truncated or not; the CNN never gives that warning; Efficient
 truncated and 4 zero-based charts. At most 3 of the 18 pairs are told apart, and the probability
 of "misleading" moves by about 0.1 on average between a pair's two charts. On the real test, the
 CNN never warns about a truncated axis and SigLIP finds about a third of them. The models
-recognise the *look* of charts that are often truncated, not the axis values.
-
-**The change: a rule-based check of the value axis**, separate from the models, with **no
-training** (`src/chart_check/axis_check.py`, `docs/axis_check.md`):
-
-1. Tesseract (OCR) reads the numbers in the image.
-2. Numbers lined up in a column, evenly spaced, growing upward on a straight line, are the value
-   axis. Misread numbers off the line are dropped; years, log scales, values that are not
-   multiples of the step and negative values give *unknown*.
-3. The bars are blocks of one colour, taller than a third of a tick step, that stop on the same
-   row; the lowest such row is the line they stand on. No bars (a line or pie chart) gives
-   *unknown*.
-4. The axis value at that line decides: about 0 is *from zero*, above 0 is *truncated*.
-   Horizontal bars are read the same way after a quarter turn.
-
-On the website it runs **on request**: under every result a "Read the axis" button calls
-`/check-axis`, and the page shows the answer (truncated, from zero, or could not be read). The
-check never changes the model's scores or decision. With `RUN_AXIS_CHECK` (and Tesseract
-installed), the next cell runs it on the same 18 drawn pairs.
-""")
-
-code(r"""
-from chart_check import axis_check
-
-if RUN_AXIS_CHECK and axis_check.available():
-    display(W.axis_check_on_pairs(PAIRS_DRAWN))
-else:
-    print("Axis check not run (RUN_AXIS_CHECK is False or Tesseract is not installed).")
-
-W.AXIS_CHECK_RECORDED   # docs/axis_check.md: rules set on real validation, measured once on real test
-""")
-
-md(r"""
-On the drawn pairs the check is never wrong: it finds all 18 truncated axes and calls 15 of the
-18 zero-based ones *from zero* (3 *unknown*). On real charts it is cautious: it finds about a
-third of the truncated axes on test and is right on 10 of its 16 flags. Most real charts give
-*unknown* (no numbers on the axis; small, rotated or blurry labels). Its errors on test are 3D
-bars, value labels printed above the bars and read as an axis, and very small stacked bars.
-
-**Before and after, with each website model** (recorded in `docs/axis_check.md`: the check run on
-all 500 test charts; "before" is the table above, "after" = the model's warning or the check's flag):
-
-| Deployed model | "Truncated axis" warning on the 43 truncated test charts | Same warning on other charts | Verdict accuracy (500 charts) |
-|---|---|---|---|
-| CNN B | 0 → 12 | 0 → 14 | 79.4 % → 79.4 % |
-| EfficientNet C | 8 → 16 | 12 → 24 | 81.8 % → 81.8 % |
-| SigLIP C | 15 → 20 | 6 → 18 | 88.6 % → 88.4 % |
-
-The check gives the right reason for more truncated charts, above all to the weaker models, but
-its flags are wrong about as often as right, and the misleading / clean verdict barely moves: the
-models already call most truncated charts misleading. It explains; it is not a better detector.
+recognise the *look* of charts that are often truncated, not the axis values. Telling the two
+apart needs reading the numbers on the axis, which none of these models does: it is left for
+future work.
 """)
 
 # =====================================================================================
@@ -730,9 +681,7 @@ md(r"""
   test results, so those two test scores are slightly optimistic. SigLIP C and all A/B/C rows
   above were selected on validation only.
 - **The axis is not read.** The models do not react to where the value axis starts
-  (section 15.3). The website's rule-based OCR check covers part of this, for bar charts only: it
-  finds about a third of the truncated axes on the real test, and stays silent when it cannot
-  read the axis.
+  (section 15.3).
 - **Calibration** was fitted on Misviz validation charts; on charts unlike Misviz the scores may
   again be over-confident.
 """)
