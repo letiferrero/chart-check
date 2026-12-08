@@ -33,16 +33,10 @@ truly misleading charts (as in the team's runs).
 
 ## On the Workbench VM
 
-**Quickest check, no setup:** upload `notebooks/07_run_on_workbench.ipynb`
-alone to the VM's JupyterLab, open it with any Python 3 kernel and *Run All*.
-It clones this branch into `~/chart-check-run`, runs the two scripts below
-there (its own `.venv`; the kernel it runs in is never changed), copies only
-the real charts (`sync_data.sh --real`, ~350 MB), trains EfficientNetB0, the
-small CNN and SigLIP base one after another (track 2, reference protocol;
-edit `MODELS` to change the list) and shows them side by side, next to the
-numbers below. Without a GPU it runs the smoke version (setup check only).
+The notebooks that used to drive this package (`notebooks/05`–`07`) were
+removed: the team's final models and results are in
+`notebooks/Chart_Check_complete.ipynb`. They remain in the Git history.
 
-By hand:
 
 ```bash
 bash scripts/workbench/setup_env.sh       # PyTorch for this GPU + training libraries
@@ -55,9 +49,7 @@ the CPU build of PyTorch. It installs the CUDA build that matches the GPU
 (Tesla P4: torch 2.6.0 for CUDA 12.4, the last builds with P4 support;
 newer GPUs: current torch for CUDA 12.8), then the package and its
 training libraries, and registers the Jupyter kernel
-*Chart Check (PyTorch GPU)* for `notebooks/05_training_workbench.ipynb`
-(the commands) and `notebooks/06_training_demo.ipynb` (one experiment step
-by step with the Python API; on a CPU it runs the smoke version).
+*Chart Check (PyTorch GPU)*.
 
 Which GPU for which model:
 

@@ -132,18 +132,27 @@ an `image` column.
 
 Cloning the repository does not download datasets.
 
-## Exploration notebook
+## The complete notebook
 
-The local exploration notebook is:
+`notebooks/Chart_Check_complete.ipynb` is the project's single notebook: the
+shared data protocol and its checks, the three preprocessings, the nine
+models (CNN from scratch, EfficientNet-B0 and SigLIP, each trained on
+synthetic only, real only, and synthetic then real), their training curves,
+test metrics, the 12 categories, paired statistical tests and the
+calibration of the website's models.
 
-```text
-notebooks/01_data_exploration_letizia.ipynb
+```bash
+uv sync --all-groups
+uv run --with jupyter jupyter lab notebooks/Chart_Check_complete.ipynb
 ```
 
-If available in your checkout or shared separately, select the project
-kernel and execute its cells from top to bottom.
-
-The notebook loads local data; it does not automatically download them.
+By default *Run All* retrieves the trained checkpoints, histories and
+predictions from the public bucket (SHA-256 checked) and recomputes every
+number and figure, with no GPU and no dataset. Switches in its first cell
+download the data, re-run the checkpoints on the test charts, or re-train
+any family with its recorded code (into `runs/`). The support code is in
+`experiments/` (see `experiments/README.md`); it is rebuilt with
+`python experiments/build_notebook.py`.
 
 Exploratory analysis uses synthetic training and real development data.
 Real test images and labels are excluded from exploratory analysis
@@ -392,13 +401,9 @@ python -m chart_check.training compare
 ```
 
 Results go to `runs/<run_name>/` (kept out of Git by a `.gitignore`
-inside `runs/`). `notebooks/05_training_workbench.ipynb` runs the same
-commands; `notebooks/06_training_demo.ipynb` walks through one experiment
-with the Python API (data, leak check, training, curves, metrics, scoring
-your own charts, export). `notebooks/07_run_on_workbench.ipynb` needs no
-setup at all: upload that one file to any Workbench VM and *Run All* (it
-clones this branch, builds its own environment, trains, shows the results).
-Locally, `uv sync --group train --group analysis` and
+inside `runs/`). The earlier notebooks driving these commands
+(`notebooks/05`–`07`) were removed in favour of the complete notebook; they
+remain in the Git history. Locally, `uv sync --group train --group analysis` and
 `uv run pytest -q tests/test_training_*.py` run the tests on a CPU.
 
 Two data facts for the team's protocol: `real/validation/34`
