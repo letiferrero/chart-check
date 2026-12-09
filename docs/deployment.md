@@ -48,7 +48,9 @@ or `gcloud run deploy <service> --image …:<earlier commit>`.
   `src/chart_check/api/model_store.py`. The Cloud Run variable
   `SUPPORTED_MODELS`, when set, replaces that list: either keep the two the
   same, or run `SUPPORTED_MODELS=a,b scripts/deploy.sh`.
-- **Model files**: the public bucket `gs://charts_models/`. A model is named
+- **Model files**: the private bucket `gs://chart-check-jp-models/` (project
+  `chart-check-jp`, same folders as the archive `gs://charts_models/`, which is
+  unreadable since 2026-12-09 because its project has no billing). A model is named
   after its folder there (e.g. `cnn_from_scratch_real_only/…keras`).
   Uploading a file changes nothing on the site until its name is offered.
 - **Default model, chart detector, bucket**: `ENV` in the `Dockerfile`
@@ -61,6 +63,6 @@ or `gcloud run deploy <service> --image …:<earlier commit>`.
    `docs/siglip_deployment.md`, `docs/cnn_deployment.md`).
 2. Try it locally: put it in `models/local/<name>/` and run
    `docker compose up --build`; it appears in the menu as `<name>`.
-3. Upload it to `gs://charts_models/<name>/`, add `<name>` to
+3. Upload it to `gs://chart-check-jp-models/<family>/<name>/`, add `<name>` to
    `DEFAULT_SUPPORTED_MODELS` and to `MODEL_NAMES`, merge, deploy.
 4. Check `/api/models` on the site and analyze a chart with it.

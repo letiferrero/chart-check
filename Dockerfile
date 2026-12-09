@@ -34,14 +34,16 @@ COPY --from=builder /app/hf /app/hf
 RUN mkdir -p /app/models/cache && chown -R app /app/models
 
 # Hosts such as Cloud Run replace PORT with their own value.
-# charts_models is public, so no Google login is needed to read it.
+# The served models are in the private bucket chart-check-jp-models (project
+# chart-check-jp), read with the Cloud Run service account. charts_models,
+# the team's archive, is unreadable since 2026-12-09 (its billing is off).
 # DEFAULT_MODEL is used when a request names no model; without access to
 # the bucket the API answers with the mock instead.
 # CHART_DETECTOR says whether an upload is a chart at all (POST /check-chart).
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8001 \
-    MODELS_BUCKET=gs://charts_models/ \
+    MODELS_BUCKET=gs://chart-check-jp-models/ \
     DEFAULT_MODEL=siglip_sequential_10k_real_binary \
-    CHART_DETECTOR=gs://charts_models/chart_detector/efficientnet_b0_chart_detector_bin/deployment/chart_detector.keras \
+    CHART_DETECTOR=gs://chart-check-jp-models/chart_detector/efficientnet_b0_chart_detector_bin/deployment/chart_detector.keras \
     MODELS_CACHE_DIR=/app/models/cache \
     TF_CPP_MIN_LOG_LEVEL=2     HF_HOME=/app/hf     HF_HUB_OFFLINE=1
 
