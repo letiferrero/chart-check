@@ -32,8 +32,10 @@ HF_TO_MISVIZ_SPLIT = {"train": "dev", "validation": "val", "test": "test"}
 MAX_SIDE = 1600
 
 # "Try a chart from our test set": nine real test charts of varied chart types
-# (bar, pie, line, map, other), covering seven issue types plus one chart with
-# no annotated issue.
+# (bar, pie, line, other), covering seven issue types plus one chart with no
+# annotated issue. For that one, every category score in the "All 12 category
+# scores" panel is low as well (SigLIP's category head, trained only on
+# misleading charts, often scores clean charts high, which looks contradictory).
 # On each, SigLIP C (the default) gives the right answer and the right
 # category, and no score the website shows, for any of the three models, is
 # above 0.95 (temperature-scaled), so the examples never look overconfident.
@@ -46,7 +48,7 @@ EXAMPLES = [
     "real/test/1280",   # inconsistent binning size, bar chart
     "real/test/1009",   # misrepresentation, gauges
     "real/test/97",     # misrepresentation, bubble chart
-    "real/test/1496",   # no issue, map
+    "real/test/2028",   # no issue, diverging bar chart; every category score low too
 ]
 
 # "Spot the issue": real charts (any split) with one annotated issue that
