@@ -57,9 +57,10 @@ or `gcloud run deploy <service> --image …:<earlier commit>`.
   (`DEFAULT_MODEL`, `CHART_DETECTOR`, `MODELS_BUCKET`).
 - **Names visitors see**: `MODEL_NAMES` in `frontend/public/js/config.js`.
 - **Instances always on**: one per service (`--min-instances` in
-  `scripts/deploy.sh`), so a visitor never waits for a new instance to start
-  and load the models; when an instance starts, all three models load in the
-  background. It is billed even when nobody visits:
+  `scripts/deploy.sh`), so a visitor never waits for a new instance to start.
+  When an instance starts, the chart detector and all three models load and
+  predict once on a blank image (the first prediction is the slowest),
+  before the first request. It is billed even when nobody visits:
   `MIN_INSTANCES=0 scripts/deploy.sh` (or `gcloud run services update
   <service> --min-instances 0`) turns it off.
 
