@@ -31,16 +31,22 @@ MISVIZ_JSON = "https://raw.githubusercontent.com/UKPLab/acl2026-misviz/main/data
 HF_TO_MISVIZ_SPLIT = {"train": "dev", "validation": "val", "test": "test"}
 MAX_SIDE = 1600
 
-# "Try a chart from our test set": real test charts that the website models
-# recognise well, at least one per category they can find, and four with no
-# annotated issue (the Demo Day selection, without one chart below the
-# 480 pixels on the long side, the site's minimum when they were chosen).
+# "Try a chart from our test set": nine real test charts of varied chart types
+# (bar, pie, line, map, other), covering seven issue types plus one chart with
+# no annotated issue.
+# On each, SigLIP C (the default) gives the right answer and the right
+# category, and no score the website shows, for any of the three models, is
+# above 0.95 (temperature-scaled), so the examples never look overconfident.
 EXAMPLES = [
-    # The first six are shown at first.
-    "real/test/532", "real/test/1259", "real/test/961", "real/test/1082", "real/test/925", "real/test/1753",
-    "real/test/1225", "real/test/1343", "real/test/1025", "real/test/1280", "real/test/152",
-    "real/test/606", "real/test/966", "real/test/622", "real/test/1219", "real/test/1411", "real/test/1643",
-    "real/test/1949", "real/test/1481",
+    "real/test/1180",   # truncated axis, pictogram
+    "real/test/338",    # 3d, pie chart
+    "real/test/317",    # inconsistent tick intervals, timeline
+    "real/test/1285",   # inappropriate use of pie chart
+    "real/test/1025",   # inappropriate use of line chart
+    "real/test/1280",   # inconsistent binning size, bar chart
+    "real/test/1009",   # misrepresentation, gauges
+    "real/test/97",     # misrepresentation, bubble chart
+    "real/test/1496",   # no issue, map
 ]
 
 # "Spot the issue": real charts (any split) with one annotated issue that

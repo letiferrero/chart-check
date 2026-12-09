@@ -21,7 +21,7 @@ let lastResult = null;       // the result on screen, for "Save result as image"
 let compareRun = 0;          // lets us ignore a comparison for an older chart
 let examples = [];           // real test charts offered as examples (media/examples.json)
 let currentExample = null;   // the example on screen, if the chart is one
-const EXAMPLES_SHOWN = 6;    // examples shown before "Show all"
+const EXAMPLES_SHOWN = 9;    // examples shown before "Show all" (all nine today)
 
 // ---------- Showing things ----------
 
