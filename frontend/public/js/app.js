@@ -708,7 +708,8 @@ function exampleButton(example) {
   image.loading = "lazy";
   const type = example.chartType?.[0] ?? "chart";
   const title = type.charAt(0).toUpperCase() + type.slice(1);
-  const tag = example.labels.length ? `Experts: ${expertLabel(example)}` : "Experts: no issue";
+  // The experts' label alone (the note above the list says who labelled them).
+  const tag = expertLabel(example);
   button.append(image, element("span", "example-title", title), element("span", "example-tag", tag));
   button.addEventListener("click", () => loadExample(example));
   item.append(button);

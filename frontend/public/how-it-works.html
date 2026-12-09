@@ -99,16 +99,16 @@
       </div>
       <p class="eyebrow callouts-title">What each part of the example means</p>
       <ol class="callouts wide">
-        <li><strong>The overall verdict</strong><p>One of the five verdicts above. The gauge fills as far as
-          the model’s estimate; the mark at the top is 50%.</p></li>
-        <li><strong>How reliable it is</strong><p>Of our test charts that got the same verdict, how
-          many were really misleading.</p></li>
-        <li><strong>The issues it spotted</strong><p>Only when the chart is called misleading, and only issues
-          at 50% or more. The percentage is the model’s estimate that the issue is in the chart; a chart can
-          have several, so they do not add up to 100%.</p></li>
-        <li><strong>Ask the other models</strong><p>On our test charts, when all three models agreed they
-          were right <span id="agree-accuracy">94%</span> of the time; when they disagreed, the default
-          model was right only <span id="disagree-accuracy">74%</span> of the time.</p></li>
+        <li><strong>The overall verdict</strong><p>The model’s answer in plain words. The fuller the gauge,
+          the surer the model is that the chart misleads; past the mark at the top, it calls it misleading.</p></li>
+        <li><strong>How reliable it is</strong><p>How often this same answer turned out to be right on the
+          charts we tested the model on.</p></li>
+        <li><strong>The issues it spotted</strong><p>The tricks the model thinks the chart uses, each with how
+          sure it is. Shown only when the chart is called misleading. A chart can use more than one trick, so
+          the numbers do not add up to 100%.</p></li>
+        <li><strong>Ask the other models</strong><p>A second and third opinion. When all three models agree,
+          they are right <span id="agree-accuracy">94%</span> of the time. When they disagree, take extra care:
+          the default model is then right only <span id="disagree-accuracy">74%</span> of the time.</p></li>
       </ol>
     </section>
 
