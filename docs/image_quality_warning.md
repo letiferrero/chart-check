@@ -7,7 +7,7 @@ Every upload goes through three steps, one after the other:
 1. **Is the image clear?** The browser checks the pixel size and a conservative
    blur heuristic locally. A too small or blurred image stops here: the panel
    **This image is not clear enough to analyze** lists the reasons (for a small
-   image, its size and the minimum: 480 pixels on the longer side, 160 on the
+   image, its size and the minimum: 320 pixels on the longer side, 160 on the
    shorter side) and offers only **Check another chart**. Nothing is uploaded.
 2. **Is it a chart?** Only a clear image is sent to `/check-chart`. An image the
    chart detector rejects shows "This doesn't look like a chart" and, again,
@@ -27,7 +27,13 @@ It is not an assurance of text readability, nor a server-side access control:
 the API does not repeat it.
 
 Initial, **provisional** thresholds are centralized in `public/js/quality.js`:
-long side <480 pixels or short side <160 pixels triggers a resolution advisory.
+long side <320 pixels or short side <160 pixels triggers a resolution advisory.
+The long side was lowered from 480 to 320 on 2026-12-08: the models shrink every
+image to 384 (SigLIP) or 224 pixels (CNN, EfficientNet), and readable charts of
+about 330-475 pixels were refused. 320 still exceeds the CNN and EfficientNet
+input. On the 500 test charts, 20 have a long side between 320 and 480 and SigLIP
+gets 19 right (the other two models 20), but all 20 are misleading, so small clean
+charts are untested.
 Blur is estimated on a white-composited grayscale sample (maximum side 1024,
 never upscaled), using Laplacian energy divided by central-gradient energy.
 A ratio <0.12 triggers a blur advisory only when gradient energy averages >=2

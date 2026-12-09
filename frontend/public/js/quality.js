@@ -3,7 +3,7 @@
 // the analysis. The original upload is never changed.
 // These conservative, provisional heuristics cannot establish text readability.
 const QUALITY_POLICY = Object.freeze({
-  minLongSide: 480,
+  minLongSide: 320,
   minShortSide: 160,
   maxSampleSide: 1024,
   minGradientEnergy: 2,

@@ -7,9 +7,10 @@ from functools import lru_cache, partial
 from io import BytesIO
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
+from chart_check.api import media
 from chart_check.api.gate import GATE_DISCLAIMER, NOT_A_CHART_MESSAGE, get_gate
 from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
@@ -204,6 +205,20 @@ def health():
     if gate is not None:
         status["chart_gate"] = gate.version
     return status
+
+
+@app.get("/media/{path:path}", include_in_schema=False)
+async def site_media(path: str):
+    """The real charts of the website's examples and quiz (see api/media.py)."""
+    try:
+        content = await run_in_threadpool(media.read, path)
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        raise HTTPException(status_code=503, detail="The site media cannot be read.")
+    if content is None:
+        raise HTTPException(status_code=404, detail="Not found.")
+    return Response(content, media_type=media.media_type(path),
+                    headers={"Cache-Control": "public, max-age=3600"})
 
 
 @app.get(

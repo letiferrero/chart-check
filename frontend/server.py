@@ -65,7 +65,16 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
-        if urlsplit(self.path).path != "/api/models":
+        path = urlsplit(self.path).path
+        if path.startswith("/media/"):
+            media_url = os.environ.get("CHART_MEDIA_URL", "")
+            api_url = os.environ.get("CHART_API_URL", "")
+            if not media_url and api_url.endswith("/predict"):
+                media_url = api_url[: -len("/predict")] + "/media"
+            if not media_url or ".." in path:
+                return self.reply(404)
+            return self.forward(media_url + path[len("/media"):], None, "GET")
+        if path != "/api/models":
             return super().do_GET()
 
         models_url = os.environ.get("CHART_MODELS_URL", "")
@@ -121,10 +130,12 @@ class Handler(SimpleHTTPRequestHandler):
             headers[header] = f"{prefix} {key}".strip()
 
         # The upload is passed on exactly as received.
+        content_type = "application/json"
         try:
             request = urllib.request.Request(url, data=body, headers=headers, method=method)
             with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
                 status, answer = response.status, response.read()
+                content_type = response.headers.get("Content-Type", content_type)
         except urllib.error.HTTPError as error:
             # Redirects are refused, so report them as a bad answer.
             status, answer = (error.code if error.code >= 400 else 502), b"{}"
@@ -141,11 +152,11 @@ class Handler(SimpleHTTPRequestHandler):
             timed_out = isinstance(getattr(error, "reason", None), TimeoutError)
             self.log_error("Model API unreachable: %s", error)
             status, answer = (504 if timed_out else 502), b"{}"
-        self.reply(status, answer)
+        self.reply(status, answer, content_type if status == 200 else "application/json")
 
-    def reply(self, status, body=b"{}"):
+    def reply(self, status, body=b"{}", content_type="application/json"):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

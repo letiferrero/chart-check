@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spot the issue · Chart Check</title>
+  <meta name="description" content="A short quiz: can you spot what makes each chart misleading?">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="index.html"><img src="favicon.svg" alt="" width="30" height="30"><span>Chart Check</span></a>
+      <nav aria-label="Main">
+        <a href="index.html">Check a chart</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="spot.html" aria-current="page">Spot the issue</a>
+      </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="hero small">
+    <div class="wrap">
+      <p class="eyebrow">Spot the issue</p>
+      <h1>Can you beat the model?</h1>
+      <p class="hero-lead">Eight real charts found on the web, from the Misviz dataset. Some hide a
+        design trick, some are drawn fairly. Pick your answer, then see what the experts and our model said.</p>
+    </div>
+  </section>
+
+  <main class="wrap" id="main">
+    <section class="card quiz" aria-live="polite">
+      <div id="quiz-play">
+        <div class="quiz-top">
+          <p class="eyebrow" id="quiz-count"></p>
+          <div class="quiz-progress" aria-hidden="true"><span id="quiz-bar"></span></div>
+          <p class="quiz-score" id="quiz-score"></p>
+        </div>
+        <figure class="quiz-figure"><img id="quiz-image" alt="A real chart from the Misviz dataset"></figure>
+        <h2 class="quiz-question" tabindex="-1" id="quiz-question">Is anything misleading in this chart?</h2>
+        <div class="quiz-options" id="quiz-options"></div>
+        <div class="quiz-feedback" id="quiz-feedback" hidden>
+          <div class="feedback-head">
+            <div id="feedback-drawing"></div>
+            <div>
+              <h3 id="feedback-title"></h3>
+              <p id="feedback-text"></p>
+            </div>
+          </div>
+          <p class="feedback-model" id="feedback-model"></p>
+          <p id="feedback-check"></p>
+          <p class="source-line"><a id="feedback-source" href="#" target="_blank" rel="noopener noreferrer">Original source of this chart</a></p>
+          <button type="button" class="button primary" id="next-button">Next chart</button>
+        </div>
+      </div>
+      <div class="quiz-end" id="quiz-end" hidden>
+        <p class="eyebrow">Your score</p>
+        <p class="big-score" id="end-score"></p>
+        <h2 tabindex="-1" id="end-title"></h2>
+        <p id="end-text"></p>
+        <div class="actions">
+          <button type="button" class="button" id="again-button">Play again</button>
+          <a class="button primary" href="index.html">Check a real chart</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Charts from the Misviz dataset, collected from the web by its authors; each links to its source. Categories from the <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a> dataset by UKP Lab, annotations under CC BY-SA 4.0.</p>
+      <p><a href="index.html">Check a chart</a> · <a href="how-it-works.html">How it works</a></p>
+    </div>
+  </footer>
+
+  <script src="js/categories.js"></script>
+  <script src="js/evidence.js"></script>
+  <script src="js/scores.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/spot.js"></script>
+</body>
+</html>
