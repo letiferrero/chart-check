@@ -38,15 +38,19 @@ function page() {
     isMisleading:true,binaryScore:0.9,topCategories:[],conditionalCategories:true};
   return {scope,elements,base,categories};
 }
-test('extreme score formatting never rounds a high response to certainty',()=>{
+test('category percentages never round a high response to certainty',()=>{
   const p=page();
-  assert.equal(p.scope.formatModelScore(0.9996676445),'>0.99');
-  assert.equal(p.scope.formatModelScore(1),'>0.99');
-  assert.equal(p.scope.formatModelScore(0.995),'>0.99');
-  assert.equal(p.scope.formatModelScore(0),'<0.01');
-  assert.equal(p.scope.formatModelScore(0.49999),'<0.50');
-  assert.equal(p.scope.formatModelScore(0.496),'<0.50');
-  assert.equal(p.scope.formatModelScore(0.8),'0.80');
+  const f=p.scope.formatPercent;
+  assert.equal(f(0.9996676445),'>99%');
+  assert.equal(f(1),'>99%');
+  assert.equal(f(0.995),'>99%');
+  assert.equal(f(0.99),'99%');
+  assert.equal(f(0.823),'82%');
+  assert.equal(f(0.5),'50%');
+  assert.equal(f(0.49999),'<50%');
+  assert.equal(f(0.496),'<50%');
+  assert.equal(f(0.494),'49%');
+  assert.equal(f(0),'<1%');
 });
 test('negative binary hides all assignments; preserves raw scores only in closed details',()=>{
   const p=page();
@@ -80,6 +84,7 @@ test('positive binary with no category above threshold is labelled explicitly',(
   assert.match(p.elements.get('results-summary').textContent,/no single category reached/);
   assert.equal(p.elements.get('results-title').textContent,'Very likely misleading');
   assert.equal(p.elements.get('issues').children.length,0);
+  assert.equal(p.elements.get('issues-note').hidden,true);
   assert.equal(p.elements.get('top-categories').hidden,false);
 });
 test('legacy model still displays independent category warnings',()=>{
@@ -132,35 +137,52 @@ test('the API url asks to skip the chart check only when forced',()=>{
   assert.equal(p.scope.predictUrl('siglip',true),'https://api/predict?model=siglip&skip_chart_check=true');
 });
 
-test('the overall score is put in words by band, with the decision kept at 0.5',()=>{
+test('the overall score is put in five verdicts, with the decision kept at 0.5',()=>{
   const p=page();
   const title=(score)=>p.scope.verdictFor(score).title;
-  assert.equal(title(0.95),'Very likely misleading');
-  assert.equal(title(0.75),'Likely misleading');
+  assert.equal(title(1),'Very likely misleading');
+  assert.equal(title(0.9),'Very likely misleading');
+  assert.equal(title(0.89),'Likely misleading');
+  assert.equal(title(0.7),'Likely misleading');
   assert.equal(title(0.5),'Possibly misleading');
-  assert.equal(title(0.42),'Borderline, probably not misleading');
-  assert.equal(title(0.05),'Probably not misleading');
+  assert.equal(title(0.4999),'Likely not misleading');
+  assert.equal(title(0.1),'Likely not misleading');
+  assert.equal(title(0.05),'Very likely not misleading');
+  assert.equal(title(0),'Very likely not misleading');
+  assert.equal(p.scope.levelRange(p.scope.verdictFor(0.95)),'90–100%');
+  assert.equal(p.scope.levelRange(p.scope.verdictFor(0.3)),'10–50%');
   // The API decision wins if it ever differs from the band (never in practice).
   const described=p.scope.describeResult({...p.base,isMisleading:false,binaryScore:0.12});
-  assert.equal(described.tone,'ok');
+  assert.equal(described.tone,'calm');
+  assert.equal(p.scope.describeResult({...p.base,isMisleading:false,binaryScore:0.05}).tone,'ok');
+  assert.equal(p.scope.describeResult({...p.base,isMisleading:false,binaryScore:0.6}).title,'Likely not misleading');
   assert.match(described.summary,/did not flag/);
 });
-test('a result shows what such a score meant on the test charts',()=>{
+test('a result shows the verdict in words, no number, and points to How it works',()=>{
   const p=page();
   p.scope.showResults({...p.base,binaryScore:0.95});
-  const box=p.elements.get('binary-evidence');
-  assert.equal(box.hidden,false);
-  const text=box.children.map(child=>child.textContent).join(' ');
-  assert.match(text,/Of our 500 test charts, \d+ got a score between 0\.9 and 1\.0 from this model\. This is how the experts labelled them:/);
-  assert.match(text,/the model says “misleading”, and it was right for \d+ of these \d+ charts \(\d+%\)/);
-  assert.equal(p.elements.get('verdict').dataset.tone,'flag');
-  assert.match(p.elements.get('verdict-eyebrow').textContent,/Overall score 0\.95/);
-});
-test('an unknown model gets no evidence line, but still a verdict',()=>{
-  const p=page();
-  p.scope.showResults({...p.base,modelVersion:'mock-v0.1'});
-  assert.equal(p.elements.get('binary-evidence').hidden,true);
   assert.equal(p.elements.get('results-title').textContent,'Very likely misleading');
+  assert.equal(p.elements.get('verdict-eyebrow').textContent,'Overall verdict');
+  assert.equal(p.elements.get('score-note').hidden,false);
+  assert.equal(p.elements.get('verdict').dataset.tone,'flag');
+  assert.doesNotMatch(p.elements.get('results-summary').textContent,/0\.9|95/);
+  p.scope.showNotChart({modelVersion:'siglip',isMock:false,chartScore:0.1,message:'Not a chart',disclaimer:'x'});
+  assert.equal(p.elements.get('score-note').hidden,true);
+  assert.equal(p.elements.get('issues-note').hidden,true);
+});
+test('How it works says how often each verdict was right, summed over its bands',()=>{
+  const p=page();
+  const model='siglip_sequential_10k_real_binary';
+  const bands=vm.runInContext('EVIDENCE',p.scope).models[model].binary;
+  const top=p.scope.binaryEvidence(model,0.95);
+  assert.equal(top.title,'Very likely misleading');
+  assert.equal(top.charts,bands.find(b=>b.from===0.9).charts);
+  // "Likely not misleading" covers two bands: 0.1-0.3 and 0.3-0.5.
+  const low=p.scope.binaryEvidence(model,0.2);
+  assert.equal(low.charts,bands.filter(b=>b.from>=0.1&&b.to<=0.5).reduce((n,b)=>n+b.charts,0));
+  assert.match(p.scope.binaryEvidenceLead(top),/Of our 500 test charts, \d+ got “Very likely misleading” from this model \(an estimate of 90–100%\)\. This is how the experts labelled them:/);
+  assert.match(p.scope.binaryEvidenceText(low),/When this model says “Likely not misleading”, it was right for \d+ of these \d+ charts \(\d+%\)\./);
+  assert.equal(p.scope.binaryEvidence('mock-v0.1',0.95),null);
 });
 test('each flagged category gets a card with its meaning, what to check and a link',()=>{
   const p=page();
@@ -172,13 +194,27 @@ test('each flagged category gets a card with its meaning, what to check and a li
   assert.match(texts,/What to check/);
   assert.equal(card.children.at(-1).href,'how-it-works.html#truncated-axis');
   assert.equal(p.elements.get('issues-title').hidden,false);
+  assert.equal(p.elements.get('issues-note').hidden,false);
+  // The percentage only, and no sentence about the test charts.
+  assert.equal(card.children[0].children[1].children[1].textContent,'80% likely');
+  assert.equal(card.children.length,4);
+});
+test('issues are listed from the most likely, with percentages',()=>{
+  const p=page();
+  p.base.warnings=[{category:p.categories[11],score:0.6,explanation:'B'},
+                   {category:p.categories[10],score:0.95,explanation:'A'}];
+  p.scope.showResults(p.base);
+  assert.equal(p.elements.get('results-summary').textContent,
+    'Potential issue: misrepresentation (95%). Also possible: truncated axis (60%).');
+  assert.equal(p.elements.get('issues').children[0].children[0].children[1].children[0].textContent,'misrepresentation');
 });
 test('all category scores are listed from the highest',()=>{
   const p=page();
   p.base.scores[3].score=0.4; p.base.scores[7].score=0.3;
   p.scope.showResults(p.base);
-  const first=p.elements.get('all-scores').children[0].children[0].textContent;
-  assert.equal(first,'inappropriate axis range');
+  const first=p.elements.get('all-scores').children[0];
+  assert.equal(first.children[0].textContent,'inappropriate axis range');
+  assert.equal(first.children[2].textContent,'40%');
 });
 const SIGLIP='siglip_sequential_10k_real_binary', EFFNET='efficientnet_b0_sequential_10k_real', CNN='cnn_from_scratch_real_only';
 const answers=(siglip,effnet,cnn)=>[{model:SIGLIP,decision:siglip},{model:EFFNET,decision:effnet},{model:CNN,decision:cnn}];
@@ -214,10 +250,4 @@ test('a site with two models gets no three-model figures',()=>{
   const two=[{model:SIGLIP,decision:true},{model:EFFNET,decision:true}];
   assert.equal(p.scope.agreementText(two),'The models agree.');
   assert.equal(p.scope.agreementText([{model:SIGLIP,decision:true},{model:EFFNET,decision:false}]),'The models disagree.');
-});
-test('the category evidence counts only categories the site shows',()=>{
-  const p=page();
-  const band=p.scope.categoryEvidence('siglip_sequential_10k_real_binary',0.95);
-  assert.ok(band.flags>0 && band.right<=band.flags);
-  assert.equal(p.scope.categoryEvidence('siglip_sequential_10k_real_binary',0.3),null);
 });
