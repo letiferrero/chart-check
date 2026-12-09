@@ -14,6 +14,7 @@ from chart_check.api import media
 from chart_check.api.gate import GATE_DISCLAIMER, NOT_A_CHART_MESSAGE, get_gate
 from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
+    MAX_LOADED_MODELS,
     LocalModels,
     ModelStore,
     ModelStoreError,
@@ -142,6 +143,32 @@ def _warm_detector():
         print(f"Chart Check API: the chart detector cannot be loaded: {error}", flush=True)
 
 
+def _warm_models():
+    """Load the other models of the bucket too (as many as stay in memory),
+    so the first visitor to pick one does not wait for its download."""
+    store = get_store()
+    if store is None:
+        return
+    try:
+        names = sorted(store.names())
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        return
+    for name in names[:MAX_LOADED_MODELS]:
+        try:
+            store.get(name)
+            print(f"Chart Check API: model {name} ready.", flush=True)
+        except Exception as error:
+            print(f"Chart Check API: model {name} cannot be loaded: {error}", flush=True)
+
+
+def _warm_up():
+    """What loads after the start, one after the other: the chart detector
+    first, as every upload goes through it, then the other models."""
+    _warm_detector()
+    _warm_models()
+
+
 @asynccontextmanager
 async def lifespan(app):
     # Load the model at startup: a wrong path stops the server immediately,
@@ -155,9 +182,9 @@ async def lifespan(app):
     gate = get_gate()
     if gate is not None:
         print(f"Chart Check API: chart gate {gate.version} on (threshold {gate.threshold:.4f}).", flush=True)
-    # The detector only adds a warning: it loads meanwhile, without holding
-    # up the start.
-    threading.Thread(target=_warm_detector, daemon=True).start()
+    # The detector only adds a warning, and the other models are picked
+    # later: they load meanwhile, without holding up the start.
+    threading.Thread(target=_warm_up, daemon=True).start()
     yield
 
 
