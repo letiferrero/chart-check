@@ -1020,3 +1020,22 @@ def test_predict_can_skip_the_chart_check(monkeypatch):
     data = response.json()
     assert len(data["issue_scores"]) == 12
     assert "is_chart" not in data
+
+
+def test_startup_loads_the_other_models_of_the_bucket(tmp_path, monkeypatch):
+    store = fake_store(tmp_path, supported=["a", "b", "cnn_from_scratch"])
+    monkeypatch.setattr(main, "get_store", lambda: store)
+
+    main._warm_models()
+
+    assert list(store._loaded) == ["a", "b", "cnn_from_scratch"]
+
+
+def test_startup_goes_on_when_the_bucket_cannot_be_read(tmp_path, monkeypatch):
+    class BrokenClient(FakeClient):
+        def list_blobs(self, bucket, prefix):
+            raise OSError("no credentials")
+
+    monkeypatch.setattr(main, "get_store", lambda: fake_store(tmp_path, BrokenClient()))
+
+    main._warm_models()  # prints the error, raises nothing

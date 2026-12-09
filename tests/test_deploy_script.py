@@ -71,7 +71,7 @@ def test_deploys_without_supported_models(repo):
     assert result.returncode == 0, result.stderr
     backend = next(line for line in log if line.startswith("gcloud run deploy chart-check-backend"))
     assert "--update-env-vars" not in backend
-    frontend = next(line for line in log if line.startswith("gcloud run deploy chart-check-frontend"))
+    frontend = next(line for line in log if line.startswith("gcloud run deploy chart-check "))
     assert "CHART_CHECK_URL=https://chart-check-backend.example/check-chart" in frontend
     assert "CHART_MEDIA_URL=https://chart-check-backend.example/media" in frontend
     assert "check-axis" not in frontend

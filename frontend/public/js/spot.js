@@ -1,7 +1,8 @@
 // Spot the issue: a short quiz on real Misviz charts (media/quiz.json, served
-// from a private bucket, see scripts/site_media.py). For each chart the
-// visitor picks an issue, or "nothing", then sees the experts' label and
-// SigLIP's answer.
+// from a private bucket, see scripts/site_media.py). Each game draws eight
+// charts from the pool; for each one the visitor picks an issue, or "nothing",
+// then sees the experts' label and SigLIP's answer. Answered charts can be
+// looked at again with Previous / Next, also from the final score.
 
 const ROUNDS = 8;
 const FAIR = "Nothing: it's drawn fairly";
@@ -9,10 +10,9 @@ const MODEL_NAME = "Our model (SigLIP)";
 const byId = (id) => document.getElementById(id);
 
 let pool = [];
-let rounds = [];
-let round = 0;
-let score = 0;
-let modelScore = 0;
+let rounds = [];          // [{ chart, options, choice }], choice null until answered
+let round = 0;            // the chart on screen
+let lastIds = new Set();  // the previous game's charts
 
 function shuffle(items) {
   const copy = [...items];
@@ -23,9 +23,14 @@ function shuffle(items) {
   return copy;
 }
 
-// The right answer: the experts' category, or FAIR for a chart with none.
+// The right answer: the experts' category, or null for a chart with none.
 function answerOf(chart) {
   return chart.labels.length ? findCategory(chart.labels[0]) : null;
+}
+
+function rightText(chart) {
+  const answer = answerOf(chart);
+  return answer ? answer.name : FAIR;
 }
 
 // Did SigLIP give the experts' answer (decision, and top category if misleading)?
@@ -36,54 +41,107 @@ function modelRight(chart) {
   return chart.labels.length ? misleading && chart.labels.includes(model.category) : !misleading;
 }
 
+// One game: one or two charts drawn fairly, the rest with an issue (issues may
+// repeat). The previous game's charts are left out while the pool has enough others.
+function pickRounds(list, count = ROUNDS, avoid = new Set()) {
+  const fresh = list.filter((chart) => !avoid.has(chart.id));
+  const enough = (charts) => charts.filter((c) => !c.labels.length).length >= 2
+    && charts.filter((c) => c.labels.length).length >= count - 1;
+  const source = enough(fresh) ? fresh : list;
+  const fair = shuffle(source.filter((chart) => !chart.labels.length));
+  const flawed = shuffle(source.filter((chart) => chart.labels.length));
+  const fairCount = Math.min(fair.length, Math.random() < 0.5 ? 1 : 2);
+  const picked = [...fair.slice(0, fairCount), ...flawed.slice(0, count - fairCount)];
+  picked.push(...fair.slice(fairCount, fairCount + count - picked.length));
+  return shuffle(picked);
+}
+
+// Four answers: the right one, "fair" when it is not, and categories the chart does not have.
+function optionsFor(chart) {
+  const answer = answerOf(chart);
+  const wrong = shuffle(CATEGORIES.filter((category) => !chart.labels.includes(category.label)))
+    .slice(0, answer ? 2 : 3).map((category) => category.name);
+  return shuffle([answer ? answer.name : FAIR, ...wrong, ...(answer ? [FAIR] : [])]);
+}
+
+function tally() {
+  const answered = rounds.filter((item) => item.choice !== null);
+  return {
+    answered: answered.length,
+    you: answered.filter((item) => item.choice === rightText(item.chart)).length,
+    model: answered.filter((item) => modelRight(item.chart)).length,
+  };
+}
+
 function start() {
-  rounds = shuffle(pool).slice(0, ROUNDS);
+  const picked = pickRounds(pool, ROUNDS, lastIds);
+  lastIds = new Set(picked.map((chart) => chart.id));
+  rounds = picked.map((chart) => ({ chart, options: optionsFor(chart), choice: null }));
   round = 0;
-  score = 0;
-  modelScore = 0;
   byId("quiz-end").hidden = true;
   byId("quiz-play").hidden = false;
   show();
 }
 
-function scoreText() {
-  return `You ${score} · Model ${modelScore}`;
+function showTally() {
+  const { answered, you, model } = tally();
+  byId("tally-you").textContent = String(you);
+  byId("tally-model").textContent = String(model);
+  byId("quiz-tally").setAttribute("aria-label",
+    `Right answers so far: you ${you}, the model ${model}, out of ${answered}`);
+  byId("quiz-bar").style.setProperty("--done", `${(100 * answered) / rounds.length}%`);
 }
 
 function show() {
-  const chart = rounds[round];
-  const answer = answerOf(chart);
+  const item = rounds[round];
   byId("quiz-count").textContent = `Chart ${round + 1} of ${rounds.length}`;
-  byId("quiz-score").textContent = scoreText();
-  byId("quiz-bar").style.setProperty("--done", `${(100 * round) / rounds.length}%`);
-  byId("quiz-image").src = `media/${chart.file}`;
-
-  // Three wrong answers: categories the chart does not have, and "fair" when it is not.
-  const wrong = shuffle(CATEGORIES.filter((category) => !chart.labels.includes(category.label)))
-    .slice(0, answer ? 2 : 3).map((category) => category.name);
-  const options = shuffle([answer ? answer.name : FAIR, ...wrong, ...(answer ? [FAIR] : [])]);
-  byId("quiz-options").replaceChildren(...options.map((text) => {
+  byId("quiz-image").src = `media/${item.chart.file}`;
+  byId("quiz-options").replaceChildren(...item.options.map((text) => {
     const button = element("button", "", text);
     button.type = "button";
-    button.addEventListener("click", () => choose(text, button));
+    button.addEventListener("click", () => choose(text));
     return button;
   }));
-  byId("quiz-feedback").hidden = true;
-  if (round > 0) byId("quiz-question").focus({ preventScroll: true });
+  showTally();
+  if (item.choice === null) {
+    byId("quiz-feedback").hidden = true;
+  } else {
+    showAnswer(item, false);
+  }
+  showNav();
 }
 
-function choose(text, button) {
-  const chart = rounds[round];
+function showNav() {
+  const answered = rounds[round].choice !== null;
+  byId("prev-button").hidden = round === 0;
+  byId("next-button").hidden = !answered;
+  byId("next-button").textContent = round + 1 < rounds.length ? "Next chart →" : "See my score";
+}
+
+function choose(text) {
+  const item = rounds[round];
+  if (item.choice !== null) return;
+  item.choice = text;
+  showTally();
+  showAnswer(item, true);
+  showNav();
+  byId("next-button").focus({ preventScroll: true });
+  byId("quiz-feedback").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function showAnswer(item, justAnswered) {
+  const { chart, choice } = item;
   const answer = answerOf(chart);
-  const rightText = answer ? answer.name : FAIR;
-  const right = text === rightText;
-  if (right) score++;
-  if (modelRight(chart)) modelScore++;
+  const correct = rightText(chart);
+  const right = choice === correct;
   for (const option of byId("quiz-options").children) {
     option.disabled = true;
-    if (option.textContent === rightText) option.classList.add("right");
+    if (option.textContent === correct) option.classList.add("right");
+    if (!right && option.textContent === choice) {
+      option.classList.add("wrong");
+      if (justAnswered) option.classList.add("just");
+    }
   }
-  if (!right) button.classList.add("wrong");
 
   const feedback = byId("quiz-feedback");
   feedback.dataset.tone = right ? "ok" : "flag";
@@ -101,9 +159,9 @@ function choose(text, button) {
     const misleading = model.score >= THRESHOLD;
     const category = findCategory(model.category);
     modelLine.push(misleading
-      ? `misleading (score ${formatModelScore(model.score)}), most likely issue: ${category?.name ?? model.category}.`
-      : `not misleading (score ${formatModelScore(model.score)}).`,
-    modelRight(chart) ? " It agrees with the experts." : " It does not agree with the experts.");
+      ? `${verdictFor(model.score).title.toLowerCase()}, most likely issue: ${category?.name ?? model.category}.`
+      : `${verdictFor(model.score).title.toLowerCase()}.`,
+    modelRight(chart) ? " Right, like the experts." : " Not what the experts said.");
   } else {
     modelLine.push("no recorded answer for this chart.");
   }
@@ -112,34 +170,90 @@ function choose(text, button) {
     ? [element("strong", "", "On a real chart, check: "), answer.check]
     : []));
   byId("feedback-source").href = chart.source;
-  byId("next-button").textContent = round + 1 < rounds.length ? "Next chart" : "See my score";
-  byId("quiz-score").textContent = scoreText();
   feedback.hidden = false;
-  byId("next-button").focus({ preventScroll: true });
-  feedback.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+// This game's charts by right answer: the issues you got (with how many times),
+// and each one you missed with what you said instead.
+function summary() {
+  const spotted = new Map();
+  const missed = [];
+  for (const { chart, choice } of rounds) {
+    const correct = rightText(chart);
+    const category = answerOf(chart);
+    if (choice === correct) {
+      const seen = spotted.get(correct) ?? { category, count: 0 };
+      seen.count++;
+      spotted.set(correct, seen);
+    } else {
+      missed.push({ correct, choice, category });
+    }
+  }
+  return { spotted, missed };
+}
+
+function issueName(text) {
+  return text === FAIR ? "Drawn fairly" : text;
+}
+
+function issueLink(text, category) {
+  if (!category) return element("span", "", issueName(text));
+  const link = element("a", "", text);
+  link.href = `how-it-works.html#${categorySlug(category)}`;
+  return link;
 }
 
 function finish() {
+  const { you, model } = tally();
   const total = rounds.length;
   byId("quiz-bar").style.setProperty("--done", "100%");
   byId("quiz-play").hidden = true;
   byId("quiz-end").hidden = false;
-  byId("end-score").textContent = `${score} / ${total}`;
-  byId("end-title").textContent = score > modelScore
-    ? "You beat the model!"
-    : score === modelScore ? "A draw with the model" : "The model wins this time";
-  const accuracy = typeof EVIDENCE !== "undefined"
-    ? EVIDENCE.models.siglip_sequential_10k_real_binary?.accuracy : null;
+  byId("end-you").textContent = `${you} / ${total}`;
+  byId("end-model").textContent = `${model} / ${total}`;
+  byId("end-title").textContent = you > model ? "You beat the model"
+    : you === model ? "A draw with the model" : "The model wins";
+
+  const { spotted, missed } = summary();
+  byId("end-spotted").hidden = spotted.size === 0;
+  byId("end-spotted-list").replaceChildren(...[...spotted].map(([text, { category, count }]) => {
+    const item = element("li");
+    item.append(issueLink(text, category));
+    if (count > 1) item.append(element("span", "times", ` ×${count}`));
+    return item;
+  }));
+  byId("end-missed").hidden = missed.length === 0;
+  byId("end-missed-list").replaceChildren(...missed.map(({ correct, choice, category }) => {
+    const item = element("li");
+    item.append(issueLink(correct, category), element("span", "said", ` · you said: ${issueName(choice)}`));
+    return item;
+  }));
+
+  const modelShare = Math.round((100 * pool.filter(modelRight).length) / pool.length);
   byId("end-text").textContent =
-    `The model scored ${modelScore} / ${total}. To be fair to you: we picked charts it handles well. ` +
-    (accuracy ? `On all ${EVIDENCE.charts} of our test charts it judges ${Math.round(accuracy * 100)} in 100 correctly.` : "");
+    `Over many games the model gets about ${modelShare}% of these charts right: ` +
+    `to beat it, you need about ${Math.round(modelShare / 10)} right answers in 10.`;
   byId("end-title").focus({ preventScroll: true });
 }
 
 byId("next-button").addEventListener("click", () => {
-  round++;
-  if (round < rounds.length) show();
-  else finish();
+  if (round + 1 < rounds.length) {
+    round++;
+    show();
+    byId("quiz-question").focus({ preventScroll: true });
+  } else {
+    finish();
+  }
+});
+byId("prev-button").addEventListener("click", () => {
+  if (round > 0) round--;
+  show();
+});
+byId("review-button").addEventListener("click", () => {
+  round = rounds.length - 1;
+  byId("quiz-end").hidden = true;
+  byId("quiz-play").hidden = false;
+  show();
 });
 byId("again-button").addEventListener("click", start);
 

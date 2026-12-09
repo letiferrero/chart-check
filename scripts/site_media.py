@@ -31,24 +31,63 @@ MISVIZ_JSON = "https://raw.githubusercontent.com/UKPLab/acl2026-misviz/main/data
 HF_TO_MISVIZ_SPLIT = {"train": "dev", "validation": "val", "test": "test"}
 MAX_SIDE = 1600
 
-# "Try a chart from our test set": real test charts that the website models
-# recognise well, at least one per category they can find, and four with no
-# annotated issue (the Demo Day selection, without one chart below the
-# 480 pixels on the long side, the site's minimum when they were chosen).
+# "Try a chart from our test set": nine real test charts of varied chart types
+# (bar, pie, line, other), covering seven issue types plus one chart with no
+# annotated issue. For that one, every category score in the "All 12 category
+# scores" panel is low as well (SigLIP's category head, trained only on
+# misleading charts, often scores clean charts high, which looks contradictory).
+# On each, SigLIP C (the default) gives the right answer and the right
+# category, and no score the website shows, for any of the three models, is
+# above 0.95 (temperature-scaled), so the examples never look overconfident.
 EXAMPLES = [
-    # The first six are shown at first.
-    "real/test/532", "real/test/1259", "real/test/961", "real/test/1082", "real/test/925", "real/test/1753",
-    "real/test/1225", "real/test/1343", "real/test/1025", "real/test/1280", "real/test/152",
-    "real/test/606", "real/test/966", "real/test/622", "real/test/1219", "real/test/1411", "real/test/1643",
-    "real/test/1949", "real/test/1481",
+    "real/test/1180",   # truncated axis, pictogram
+    "real/test/338",    # 3d, pie chart
+    "real/test/317",    # inconsistent tick intervals, timeline
+    "real/test/1285",   # inappropriate use of pie chart
+    "real/test/1025",   # inappropriate use of line chart
+    "real/test/1280",   # inconsistent binning size, bar chart
+    "real/test/1009",   # misrepresentation, gauges
+    "real/test/97",     # misrepresentation, bubble chart
+    "real/test/2028",   # no issue, diverging bar chart; every category score low too
 ]
 
-# "Spot the issue": real charts (any split) with one annotated issue that
-# SigLIP C finds with a high score, plus two with none. Not the most obvious ones.
+# "Spot the issue": 50 real test and validation charts (the model never trained
+# on them) with exactly one annotated issue, or none, at least 480 pixels on
+# their long side. Every issue type is there; each game draws eight at random
+# (frontend/public/js/spot.js). Mostly charts SigLIP C gets right (the decision,
+# and the top category when misleading): it is right on 45 of the 50. The five
+# it gets wrong are marked. Types where it is never or rarely right have only one
+# or two charts. real/test/1280 is also an example: it is the only binning chart
+# the model gets right.
 QUIZ = [
-    "real/test/40", "real/train/8", "real/validation/191", "real/test/1043", "real/validation/200",
-    "real/validation/28", "real/test/1136", "real/test/97", "real/validation/159", "real/test/722",
-    "real/validation/135", "real/test/1744", "real/test/1920",
+    # misrepresentation
+    "real/test/1391", "real/test/781", "real/validation/118", "real/validation/90",
+    # 3d
+    "real/test/162", "real/validation/99", "real/test/908", "real/validation/151",
+    # truncated axis (model wrong: real/test/1241)
+    "real/test/131", "real/validation/29", "real/validation/8", "real/validation/216", "real/test/1241",
+    # inappropriate use of pie chart (model wrong: real/test/754)
+    "real/test/925", "real/validation/15", "real/test/1064", "real/validation/161", "real/test/754",
+    # inconsistent tick intervals
+    "real/validation/48", "real/validation/100", "real/test/1088", "real/test/152",
+    # dual axis
+    "real/validation/38", "real/test/122", "real/test/186", "real/test/86",
+    # inappropriate use of line chart
+    "real/validation/223", "real/test/1136", "real/validation/5", "real/validation/178",
+    # discretized continuous variable
+    "real/validation/28", "real/validation/27", "real/validation/39", "real/test/1265",
+    # inconsistent binning size
+    "real/test/1280",
+    # inappropriate item order (model wrong: real/validation/23)
+    "real/test/18", "real/validation/23",
+    # inappropriate axis range (model wrong: real/test/73)
+    "real/test/73",
+    # inverted axis (model wrong: real/test/1178)
+    "real/test/1178",
+    # no issue
+    "real/test/1910", "real/validation/311", "real/validation/334", "real/test/1528",
+    "real/validation/360", "real/test/1626", "real/validation/393", "real/test/1922",
+    "real/validation/387", "real/test/2016", "real/validation/358",
 ]
 
 

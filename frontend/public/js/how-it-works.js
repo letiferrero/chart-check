@@ -39,20 +39,20 @@ function sampleResult() {
   const box = element("div", "verdict");
   box.dataset.tone = verdict.tone;
   const text = element("div", "verdict-text");
-  text.append(element("p", "eyebrow", `① Overall score ${formatModelScore(score)} · ${verdict.word}`),
+  text.append(element("p", "eyebrow", "① Overall verdict"),
     element("h3", "", verdict.title));
   box.append(createGauge(score, verdict.tone, true), text);
 
   const band = binaryEvidence(DEFAULT_MODEL, score);
   const evidence = element("div", "evidence");
-  evidence.append(...createBinaryEvidence(band, "② How often is a score like this right?"));
+  evidence.append(...createBinaryEvidence(band, "② How reliable is this verdict?"));
 
   const category = findCategory("truncated axis");
   const card = element("div", "issue-card");
   card.dataset.level = "2";
   const head = element("div", "issue-head");
   const titles = element("div", "issue-titles");
-  titles.append(element("h4", "", `③ ${category.name}`), element("p", "issue-strength", "Moderate signal · score 0.82"));
+  titles.append(element("h4", "", `③ ${category.name}`), element("p", "issue-strength", "82% likely"));
   const dots = element("span", "strength-dots");
   for (let level = 1; level <= 3; level++) dots.append(element("span", level <= 2 ? "on" : ""));
   head.append(createDrawing(category), titles, dots);
@@ -73,7 +73,7 @@ function updatePlayground() {
   const verdict = verdictFor(score);
   $("play-verdict").dataset.tone = verdict.tone;
   $("play-gauge").replaceChildren(createGauge(score, verdict.tone, true));
-  $("play-word").textContent = `Score ${formatModelScore(score)} · ${verdict.word}`;
+  $("play-word").textContent = `The model’s estimate: ${Math.round(score * 100)}%`;
   $("play-title").textContent = verdict.title;
   const band = binaryEvidence(playModel, score);
   $("play-evidence").replaceChildren(...createBinaryEvidence(band, `${modelLabel(playModel)} on our test charts`));
@@ -93,6 +93,17 @@ function modelTabs() {
   });
   $("model-tabs").replaceChildren(...tabs);
   $("play-slider").addEventListener("input", updatePlayground);
+}
+
+// ---------- The five verdicts and the estimates behind them ----------
+
+function verdictLevels() {
+  $("verdict-levels").replaceChildren(...VERDICT_LEVELS.map((level) => {
+    const item = element("li");
+    item.dataset.tone = level.tone;
+    item.append(element("strong", "", level.title), element("span", "", `estimate of ${levelRange(level)}`));
+    return item;
+  }));
 }
 
 // ---------- The twelve issues, as flip cards ----------
@@ -187,6 +198,7 @@ function reveal() {
 $("agree-accuracy").textContent = `${Math.round(EVIDENCE.agreement.agreeAccuracy * 100)}%`;
 $("disagree-accuracy").textContent = `${Math.round(EVIDENCE.agreement.disagreeAccuracy * 100)}%`;
 sampleResult();
+verdictLevels();
 modelTabs();
 updatePlayground();
 categoryCards();

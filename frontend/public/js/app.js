@@ -21,7 +21,7 @@ let lastResult = null;       // the result on screen, for "Save result as image"
 let compareRun = 0;          // lets us ignore a comparison for an older chart
 let examples = [];           // real test charts offered as examples (media/examples.json)
 let currentExample = null;   // the example on screen, if the chart is one
-const EXAMPLES_SHOWN = 6;    // examples shown before "Show all"
+const EXAMPLES_SHOWN = 9;    // examples shown before "Show all" (all nine today)
 
 // ---------- Showing things ----------
 
@@ -51,11 +51,17 @@ function showPanel(name, stepperName = name) {
   for (const panel of document.querySelectorAll("[data-panel]")) {
     panel.hidden = panel.dataset.panel !== name;
   }
+  document.body.dataset.view = name;   // the layout follows it (styles.css)
   showStepper(name === "empty" ? null : stepperName);
-  get("chart-actions").hidden = name === "loading";
-  get("examples").hidden = name !== "empty" || examples.length === 0;
+  // The chart's buttons stay in place (only disabled while analyzing), so the
+  // two cards at the top keep their size from step to step.
+  for (const id of ["replace-button", "reset-button"]) get(id).disabled = name === "loading";
+  get("examples").hidden = examples.length === 0;
   for (const id of ["demo-scenario", "model-select", "analyze-button", "retry-button"]) {
     get(id).disabled = name === "loading";
+  }
+  for (const button of document.querySelectorAll("#model-buttons button")) {
+    button.disabled = name === "loading";
   }
 
   // Moves keyboard and screen-reader users to the new content.
@@ -277,18 +283,20 @@ function describeResult({ scores, warnings, isMisleading, binaryScore, condition
   if (isMisleading === false && conditionalCategories) warnings = [];
   const count = warnings.length;
 
+  // The most likely issue first.
+  warnings = [...warnings].sort((a, b) => b.score - a.score);
   if (isMisleading !== null && isMisleading !== undefined) {
     const verdict = verdictFor(binaryScore);
     // The decision comes from the API (score ≥ 0.5): words follow the score band.
     let tone = verdict.tone;
     let title = verdict.title;
     if (isMisleading && binaryScore < THRESHOLD) { title = "Possibly misleading"; tone = "warn"; }
-    if (!isMisleading && binaryScore >= THRESHOLD) { title = "Borderline, probably not misleading"; tone = "calm"; }
+    if (!isMisleading && binaryScore >= THRESHOLD) { title = "Likely not misleading"; tone = "calm"; }
 
     let summary;
     if (isMisleading && count > 0) {
-      // Each flagged category with its score, e.g. "Misrepresentation (0.97)".
-      const names = warnings.map((item) => `${item.category.name} (${formatModelScore(item.score)})`);
+      // Each flagged category with its percentage, e.g. "Misrepresentation (97%)".
+      const names = warnings.map((item) => `${item.category.name} (${formatPercent(item.score)})`);
       summary = count === 1
         ? `Potential issue: ${names[0]}.`
         : `Potential issue: ${names[0]}. Also possible: ${names.slice(1).join(", ")}.`;
@@ -304,7 +312,7 @@ function describeResult({ scores, warnings, isMisleading, binaryScore, condition
         ? "The model did not flag the chart, so no issue category is assigned. This does not prove that the chart is correct or free of design issues."
         : "The model did not flag the chart, and no category reached its threshold. This does not prove that the chart is correct or free of design issues.";
     }
-    return { title, summary, tone, score: binaryScore, word: verdict.word, warnings };
+    return { title, summary, tone, score: binaryScore, warnings };
   }
 
   // Older models: only category scores, no overall decision.
@@ -330,33 +338,30 @@ function showResults(result) {
   get("forced-note").hidden = !forceAnalyze;
   get("sample-tag").hidden = !isMock;
 
-  // The verdict: gauge, words, and what such a score meant on the test charts.
+  // The verdict: gauge and words, and a pointer to how reliable they are.
   get("verdict").dataset.tone = described.tone;
   get("results-title").textContent = described.title;
   get("results-summary").textContent = described.summary;
   get("gauge-box").replaceChildren(...(described.score === null ? [] : [createGauge(described.score, described.tone)]));
-  get("verdict-eyebrow").textContent = described.score === null
-    ? "Overall verdict"
-    : `Overall score ${formatModelScore(described.score)} · ${described.word}`;
-  showBinaryEvidence(modelVersion, described.score);
+  get("verdict-eyebrow").textContent = "Overall verdict";
+  get("score-note").hidden = described.score === null;
   showExampleTruth();
 
   showTopCategories(isMisleading, count === 0 ? topCategories : []);
   const inactive = isMisleading === false && conditionalCategories;
   get("category-scores-panel").hidden = inactive;
-  get("category-scores-panel").open = false;
   get("inactive-category-scores").hidden = !inactive;
   get("inactive-category-scores").open = false;
   get("inactive-score-list").replaceChildren(
-    ...(inactive ? scores.map((item) => createScoreRow(item, false)) : [])
+    ...(inactive ? [...scores].sort((a, b) => b.score - a.score).map((item) => createScoreRow(item, false)) : [])
   );
   get("category-score-explanation").textContent = conditionalCategories
-    ? "Category scores describe possible issues assuming a misleading chart. They are estimates, not certainties, and do not override the overall decision. Multiple categories can be flagged."
-    : "Each category score is independent. Multiple categories can be flagged; scores do not add up to 1 and are estimates, not certainties.";
+    ? "Each percentage is the model’s estimate that the issue is in the chart, if the chart is misleading. A chart can have several issues, so they do not add up to 100%."
+    : "Each percentage is the model’s estimate that the issue is in the chart. A chart can have several issues, so they do not add up to 100%.";
   get("inactive-score-explanation").textContent = conditionalCategories
     ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
     : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
-  get("issues-title").hidden = count === 0;
+  get("issues-box").hidden = count === 0;
   get("issues").replaceChildren(...warnings.map((warning) => createWarning(warning, modelVersion)));
   get("all-scores").replaceChildren(
     ...[...scores].sort((a, b) => b.score - a.score)
@@ -383,9 +388,8 @@ function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer })
   get("verdict-eyebrow").textContent = "Chart check";
   get("results-title").textContent = "This doesn't look like a chart";
   get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
-  get("binary-evidence").hidden = true;
+  get("score-note").hidden = true;
   get("example-truth").hidden = true;
-  get("issues-title").hidden = true;
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
   get("model-version").title = modelVersion;
@@ -399,8 +403,8 @@ function showScoreSections(visible) {
     get("top-categories").hidden = true;
     get("inactive-category-scores").hidden = true;
   }
-  get("issues").hidden = !visible;
-  // showResults then decides again whether this panel is shown.
+  // showResults then decides again whether these boxes are shown.
+  get("issues-box").hidden = !visible;
   get("category-scores-panel").hidden = !visible;
 }
 
@@ -425,26 +429,17 @@ function showExampleTruth() {
       : "no misleading design in this chart. Does the model agree?");
 }
 
-// "On our test charts, N got a score like this: M were misleading", with a bar.
-function showBinaryEvidence(model, score) {
-  const box = get("binary-evidence");
-  const band = score === null ? null : binaryEvidence(model, score);
-  box.hidden = !band;
-  if (!band) return box.replaceChildren();
-  box.replaceChildren(...createBinaryEvidence(band, "How often is a score like this right?"));
-}
-
-// One line in a list of scores: name, bar, number.
+// One line in a list of scores: name, bar, percentage.
 function createScoreRow({ category, score }, isFlagged) {
   const row = element("li", isFlagged ? "flagged" : "");
   const name = element("span", "score-name", isFlagged ? `${category.name} (flagged)` : category.name);
-  const value = element("span", "score-value", formatModelScore(score));
+  const value = element("span", "score-value", formatPercent(score));
   value.title = `Model score: ${score}`;
   row.append(name, createMeter(score), value);
   return row;
 }
 
-// One card for a category the model named: what it is, how strong, what to check.
+// One card for a category the model named: what it is, how likely, what to check.
 // textContent keeps API data from being read as HTML.
 function createWarning({ category, score }, model) {
   const item = element("li", "issue-card");
@@ -453,7 +448,7 @@ function createWarning({ category, score }, model) {
 
   const head = element("div", "issue-head");
   const titles = element("div", "issue-titles");
-  titles.append(element("h4", "", category.name), element("p", "issue-strength", `${strength.word} signal · score ${formatModelScore(score)}`));
+  titles.append(element("h4", "", category.name), element("p", "issue-strength", `${formatPercent(score)} likely`));
   const dots = element("span", "strength-dots");
   dots.setAttribute("aria-hidden", "true");
   for (let level = 1; level <= 3; level++) dots.append(element("span", level <= strength.level ? "on" : ""));
@@ -464,9 +459,6 @@ function createWarning({ category, score }, model) {
   const check = element("p", "check");
   check.append(element("strong", "", "What to check: "), category.check);
   item.append(head, meaning, check);
-
-  const band = categoryEvidence(model, score);
-  if (band && band.flags > 0) item.append(element("p", "issue-evidence", categoryEvidenceText(band)));
 
   const more = element("a", "more-link", "Examples and the fixed version");
   more.href = `how-it-works.html#${categorySlug(category)}`;
@@ -485,9 +477,9 @@ function showAnalysisError(error) {
   get("error-details").hidden = details.length === 0;
   get("error-detail-list").replaceChildren(...details.map((line) => element("li", "", line)));
 
-  // Both buttons are always there: the more useful one is highlighted.
+  // A problem with the file itself: another chart (the button on the left),
+  // not a retry, is what helps, so "Try again" is not highlighted.
   get("retry-button").classList.toggle("primary", !fileProblem);
-  get("error-replace-button").classList.toggle("primary", fileProblem);
   showPanel("error");
 }
 
@@ -594,7 +586,7 @@ function listNames(names) {
 
 // ---------- Buttons, drag & drop, paste ----------
 
-for (const id of ["choose-button", "replace-button", "error-replace-button"]) {
+for (const id of ["choose-button", "replace-button"]) {
   get(id).addEventListener("click", () => fileInput.click());
 }
 fileInput.addEventListener("change", () => {
@@ -603,8 +595,6 @@ fileInput.addEventListener("change", () => {
   selectFiles(files);
 });
 get("reset-button").addEventListener("click", reset);
-get("another-button").addEventListener("click", reset);
-get("quality-another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
 get("force-button").addEventListener("click", () => {
   if (!currentFile || activeRequest) return;
@@ -619,10 +609,42 @@ get("download-button").addEventListener("click", () => {
   if (lastResult && previewUrl) saveResultImage(lastResult, previewUrl);
 });
 
-// Another model for the same chart: back to "Ready to analyze", chart kept.
+// Another model for the same chart. After a result: analyze again at once with
+// it. Before: back to "Ready to analyze", chart kept.
 get("model-select").addEventListener("change", () => {
-  if (currentFile && !activeRequest && readyToAnalyze) showPanel("ready");
+  if (!currentFile || activeRequest || !readyToAnalyze) return;
+  if (document.body.dataset.view === "results") analyze();
+  else showPanel("ready");
 });
+
+// The model buttons: one per model, in the order of CONFIG.MODEL_NAMES.
+// A click chooses the model in the hidden select, which the rest of the page reads.
+function showModelButtons() {
+  const select = get("model-select");
+  get("model-buttons").replaceChildren(...availableModels.map((id) => {
+    const info = CONFIG.MODEL_NAMES?.find((item) => item.id === id);
+    const button = element("button", "segment");
+    button.type = "button";
+    button.dataset.model = id;
+    button.title = modelName(id);
+    button.append(element("span", "segment-name", info?.short ?? modelName(id)));
+    if (info?.kind) button.append(element("span", "segment-kind", info.kind));
+    button.addEventListener("click", () => {
+      if (select.value === id) return;
+      select.value = id;
+      markChosenModel();
+      select.dispatchEvent(new Event("change"));
+    });
+    return button;
+  }));
+  markChosenModel();
+}
+
+function markChosenModel() {
+  for (const button of document.querySelectorAll("#model-buttons button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.model === get("model-select").value));
+  }
+}
 
 // Accept drops anywhere, so a missed drop does not leave the page.
 window.addEventListener("dragover", (event) => {
@@ -656,6 +678,7 @@ fetchModels().then(({ names, default: defaultName }) => {
   select.replaceChildren(
     ...availableModels.map((name) => new Option(modelName(name), name, false, name === defaultName))
   );
+  showModelButtons();
   get("model-choice").hidden = false;
 });
 
@@ -702,7 +725,7 @@ if (typeof fetch === "function") {
     .then((list) => {
       examples = Array.isArray(list) ? list.filter((item) => item && item.file && Array.isArray(item.labels)) : [];
       showExamples(false);
-      if (!currentFile) get("examples").hidden = examples.length === 0;
+      get("examples").hidden = examples.length === 0;
     })
     .catch(() => {});
 }

@@ -96,18 +96,10 @@
           <p class="source-line" id="source-line" hidden>From the Misviz test set ·
             <a id="source-link" href="#" target="_blank" rel="noopener noreferrer">original source</a></p>
           <div class="actions" id="chart-actions">
-            <button type="button" class="button" id="replace-button">Replace chart</button>
+            <button type="button" class="button primary" id="replace-button">Check another chart</button>
             <button type="button" class="button quiet" id="reset-button">Remove</button>
           </div>
         </figure>
-
-        <div class="examples" id="examples" hidden>
-          <p class="examples-title">No chart at hand? <span>Try a real chart from our test set.</span></p>
-          <p class="examples-note">Collected from the web by the Misviz authors and labelled by experts.
-            The models never saw them while learning.</p>
-          <ul class="example-list" id="example-list"></ul>
-          <button type="button" class="button quiet" id="more-examples" hidden></button>
-        </div>
       </section>
 
       <!-- Right: one of these panels is shown at a time (see showPanel in app.js) -->
@@ -115,9 +107,14 @@
         <!-- Shown only when the API offers models to choose from (see app.js).
              It stays on screen, so the same chart can be analyzed with another model. -->
         <div class="model-box" id="model-choice" hidden>
-          <label for="model-select">Model</label>
-          <select id="model-select"><option value="">Default</option></select>
-          <a class="hint-text" href="how-it-works.html#models">Which one?</a>
+          <div class="model-box-head">
+            <span class="model-label" id="model-label">Model</span>
+            <a class="hint-text" href="how-it-works.html#models">Which one?</a>
+          </div>
+          <!-- One button per model (see showModelButtons in app.js). The select
+               below holds the choice for the rest of the code; it is not shown. -->
+          <div class="segmented" id="model-buttons" role="group" aria-labelledby="model-label"></div>
+          <select id="model-select" hidden tabindex="-1" aria-hidden="true"><option value="">Default</option></select>
         </div>
 
         <ol class="stepper" id="stepper" aria-label="Progress" hidden>
@@ -147,7 +144,6 @@
           <p>Small or blurred labels and numbers make the analysis unreliable, so this image
             is not checked further. Choose a sharper image with at least
             <span id="min-resolution"></span>.</p>
-          <button type="button" class="button primary" id="quality-another-button">Check another chart</button>
         </div>
 
         <!-- Step 2: the image is clear; the chart detector looks at it. -->
@@ -175,7 +171,8 @@
             </div>
           </div>
 
-          <div class="evidence" id="binary-evidence" hidden></div>
+          <p class="score-note" id="score-note" hidden>An estimate from the model, not a certainty.
+            <a href="how-it-works.html#reading">How reliable is it?</a></p>
 
           <p class="truth" id="example-truth" hidden></p>
 
@@ -184,51 +181,9 @@
             the results may not be meaningful if it is not a chart.
           </p>
 
-          <h3 class="section-title" id="issues-title" hidden>What the model spotted</h3>
-          <ul class="issues" id="issues"></ul>
-
-          <div class="soft-box top-categories" id="top-categories" hidden>
-            <h3>Closest categories</h3>
-            <p>The model thinks the chart is misleading, but no single category reached the threshold.
-              These are its two best guesses, not assigned issues.</p>
-            <ul class="score-list" id="top-category-list"></ul>
-          </div>
-
-          <details class="soft-box all-scores" id="category-scores-panel">
-            <summary>All 12 category scores</summary>
-            <p id="category-score-explanation">Each score is independent and is an estimate, not a certainty.</p>
-            <ul class="score-list" id="all-scores"></ul>
-          </details>
-          <details class="soft-box all-scores" id="inactive-category-scores" hidden>
-            <summary>Raw category scores (not applied)</summary>
-            <p id="inactive-score-explanation"></p>
-            <ul class="score-list" id="inactive-score-list"></ul>
-          </details>
-
-          <div class="compare" id="compare" hidden>
-            <div class="compare-head">
-              <div>
-                <h3>Ask all three models</h3>
-                <p>Do they agree? On our test charts, the models were right much more often when they did.</p>
-              </div>
-              <button type="button" class="button" id="compare-button">Compare models</button>
-            </div>
-            <div class="compare-grid" id="compare-grid" hidden></div>
-            <p class="compare-summary" id="compare-summary" hidden></p>
-          </div>
-
-          <div class="disclaimer">
-            <p id="api-disclaimer"></p>
-            <p>
-              These results concern potential design issues. They do not say whether the data is true
-              or what the author intended. <a href="how-it-works.html#limits">Read about the limits</a>.
-            </p>
-          </div>
-          <p class="model-version">Model: <span id="model-version"></span></p>
-          <div class="actions">
+          <div class="actions result-actions">
             <button type="button" class="button" id="force-button" hidden>It is a chart: analyze anyway</button>
             <button type="button" class="button" id="download-button">Save result as image</button>
-            <button type="button" class="button primary" id="another-button">Check another chart</button>
           </div>
         </div>
 
@@ -241,11 +196,79 @@
           </div>
           <div class="actions">
             <button type="button" class="button primary" id="retry-button">Try again</button>
-            <button type="button" class="button" id="error-replace-button">Choose another chart</button>
           </div>
         </div>
       </section>
     </div>
+
+    <!-- The rest of a result, across the whole width below the chart and the verdict.
+         It is shown and hidden with the results panel (same data-panel). -->
+    <div class="results-more" data-panel="results" hidden>
+      <!-- Two columns as wide as the chart and the verdict above. Left: what the
+           model named, then the comparison. Right: the category scores. -->
+      <div class="results-grid">
+        <div class="results-col">
+        <section class="card result-card" id="issues-box" hidden>
+          <h3 class="card-title" id="issues-title">What the model spotted</h3>
+          <p class="card-lead issues-note" id="issues-note">Each percentage is the model’s estimate that the issue
+            is in the chart. A chart can have several issues at once, so they do not add up to 100%.</p>
+          <ul class="issues" id="issues"></ul>
+        </section>
+
+        <section class="card result-card" id="top-categories" hidden>
+          <h3 class="card-title">Closest categories</h3>
+          <p class="card-lead">The model thinks the chart is misleading, but no single category reached the threshold.
+            These are its two best guesses, not assigned issues.</p>
+          <ul class="score-list" id="top-category-list"></ul>
+        </section>
+
+        <section class="card compare" id="compare" hidden>
+          <div class="compare-head">
+            <div>
+              <h3 class="card-title">Ask all three models</h3>
+              <p>Do they agree? On our test charts, the models were right much more often when they did.</p>
+            </div>
+            <button type="button" class="button" id="compare-button">Compare models</button>
+          </div>
+          <div class="compare-grid" id="compare-grid" hidden></div>
+          <p class="compare-summary" id="compare-summary" hidden></p>
+        </section>
+        </div>
+
+        <div class="results-col">
+        <section class="card result-card" id="category-scores-panel">
+          <h3 class="card-title">All 12 category scores</h3>
+          <p class="card-lead" id="category-score-explanation">Each percentage is the model’s estimate that the issue is in the chart.</p>
+          <ul class="score-list" id="all-scores"></ul>
+        </section>
+
+        <details class="card result-card raw-scores" id="inactive-category-scores" hidden>
+          <summary>Raw category scores (not applied)</summary>
+          <p class="card-lead" id="inactive-score-explanation"></p>
+          <ul class="score-list" id="inactive-score-list"></ul>
+        </details>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <p id="api-disclaimer"></p>
+        <p>
+          These results concern potential design issues. They do not say whether the data is true
+          or what the author intended. <a href="how-it-works.html#limits">Read about the limits</a>.
+          Model: <span id="model-version"></span>.
+        </p>
+      </div>
+    </div>
+
+    <!-- The real example charts, in their own card so the two cards above keep
+         their size. Shown whenever the site can serve them (see app.js). -->
+    <section class="card examples" id="examples" aria-label="Example charts" hidden>
+      <p class="examples-title">No chart at hand? <span>Try a real chart from our test set.</span></p>
+      <p class="examples-note">Collected from the web by the Misviz authors and labelled by experts.
+        The models never saw them while learning.</p>
+      <ul class="example-list" id="example-list"></ul>
+      <button type="button" class="button quiet" id="more-examples" hidden></button>
+    </section>
   </main>
 
   <footer class="site-footer">

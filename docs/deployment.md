@@ -5,8 +5,11 @@ The site is two Cloud Run services in the project `chart-check-jp`, region
 
 | Service | What it runs | Image |
 |---|---|---|
-| `chart-check-frontend` | the website (nginx, `frontend/`) | `…/chart-check/frontend:<commit>` |
+| `chart-check` | the website (nginx, `frontend/`), <https://chart-check-427936234454.europe-west1.run.app> | `…/chart-check/frontend:<commit>` |
 | `chart-check-backend` | the model API (FastAPI, `Dockerfile`) | `…/chart-check/backend:<commit>` |
+
+The website was first served as `chart-check-frontend`; that service still runs
+the last version deployed to it on 2026-12-09 but is no longer updated.
 
 Images are in Artifact Registry, `europe-west1-docker.pkg.dev/chart-check-jp/chart-check`,
 tagged with the short commit they were built from.
@@ -48,12 +51,21 @@ or `gcloud run deploy <service> --image …:<earlier commit>`.
   `src/chart_check/api/model_store.py`. The Cloud Run variable
   `SUPPORTED_MODELS`, when set, replaces that list: either keep the two the
   same, or run `SUPPORTED_MODELS=a,b scripts/deploy.sh`.
-- **Model files**: the public bucket `gs://charts_models/`. A model is named
+- **Model files**: the private bucket `gs://chart-check-jp-models/` (project
+  `chart-check-jp`, same folders as the archive `gs://charts_models/`, which is
+  unreadable since 2026-12-09 because its project has no billing). A model is named
   after its folder there (e.g. `cnn_from_scratch_real_only/…keras`).
   Uploading a file changes nothing on the site until its name is offered.
 - **Default model, chart detector, bucket**: `ENV` in the `Dockerfile`
   (`DEFAULT_MODEL`, `CHART_DETECTOR`, `MODELS_BUCKET`).
 - **Names visitors see**: `MODEL_NAMES` in `frontend/public/js/config.js`.
+- **Instances always on**: one per service (`--min-instances` in
+  `scripts/deploy.sh`), so a visitor never waits for a new instance to start.
+  When an instance starts, the chart detector and all three models load and
+  predict once on a blank image (the first prediction is the slowest),
+  before the first request. It is billed even when nobody visits:
+  `MIN_INSTANCES=0 scripts/deploy.sh` (or `gcloud run services update
+  <service> --min-instances 0`) turns it off.
 
 ## Adding a model
 
@@ -61,6 +73,6 @@ or `gcloud run deploy <service> --image …:<earlier commit>`.
    `docs/siglip_deployment.md`, `docs/cnn_deployment.md`).
 2. Try it locally: put it in `models/local/<name>/` and run
    `docker compose up --build`; it appears in the menu as `<name>`.
-3. Upload it to `gs://charts_models/<name>/`, add `<name>` to
+3. Upload it to `gs://chart-check-jp-models/<family>/<name>/`, add `<name>` to
    `DEFAULT_SUPPORTED_MODELS` and to `MODEL_NAMES`, merge, deploy.
 4. Check `/api/models` on the site and analyze a chart with it.

@@ -14,7 +14,7 @@ PROJECT=${PROJECT:-chart-check-jp}
 REGION=${REGION:-europe-west1}
 REGISTRY=${REGISTRY:-$REGION-docker.pkg.dev/$PROJECT/chart-check}
 BACKEND=${BACKEND:-chart-check-backend}
-FRONTEND=${FRONTEND:-chart-check-frontend}
+FRONTEND=${FRONTEND:-chart-check}
 
 cd "$(git rev-parse --show-toplevel)"
 
@@ -59,8 +59,12 @@ run docker push "$REGISTRY/frontend:$TAG"
 # The models offered come from DEFAULT_SUPPORTED_MODELS in model_store.py,
 # unless SUPPORTED_MODELS is set when running this script. The argument list
 # is never empty, so set -u accepts it on every Bash version.
+# One instance of each service always stays on (MIN_INSTANCES, 0 to turn it
+# off): without it, the first visitor after a quiet spell waits for a new
+# instance to start and load the models. An idle instance is billed too.
+MIN_INSTANCES=${MIN_INSTANCES:-1}
 backend_deploy=(run deploy "$BACKEND" --project "$PROJECT" --region "$REGION"
-  --image "$REGISTRY/backend:$TAG" --quiet)
+  --image "$REGISTRY/backend:$TAG" --min-instances "$MIN_INSTANCES" --quiet)
 if [[ -n "${SUPPORTED_MODELS:-}" ]]; then
   backend_deploy+=(--update-env-vars "^@^SUPPORTED_MODELS=$SUPPORTED_MODELS")
 fi
@@ -69,7 +73,7 @@ run gcloud "${backend_deploy[@]}"
 API=$(gcloud run services describe "$BACKEND" --project "$PROJECT" --region "$REGION" \
   --format='value(status.url)')
 run gcloud run deploy "$FRONTEND" --project "$PROJECT" --region "$REGION" \
-  --image "$REGISTRY/frontend:$TAG" \
+  --image "$REGISTRY/frontend:$TAG" --min-instances "$MIN_INSTANCES" \
   --update-env-vars "CHART_API_URL=$API/predict,CHART_MODELS_URL=$API/models,CHART_CHECK_URL=$API/check-chart,CHART_MEDIA_URL=$API/media" \
   --quiet
 

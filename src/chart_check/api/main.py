@@ -1,7 +1,6 @@
 
 import json
 import os
-import threading
 from contextlib import asynccontextmanager
 from functools import lru_cache, partial
 from io import BytesIO
@@ -14,6 +13,7 @@ from chart_check.api import media
 from chart_check.api.gate import GATE_DISCLAIMER, NOT_A_CHART_MESSAGE, get_gate
 from chart_check.api.model_store import (
     DEFAULT_CACHE_DIR,
+    MAX_LOADED_MODELS,
     LocalModels,
     ModelStore,
     ModelStoreError,
@@ -132,14 +132,50 @@ def chart_threshold():
     return float(os.environ.get("CHART_THRESHOLD") or DEFAULT_CHART_THRESHOLD)
 
 
+# A blank image: the first computation of a model is much slower than the
+# next ones, so each model makes one at the start, not for the first visitor.
+def _blank_image():
+    return Image.new("RGB", (224, 224), "white")
+
+
 def _warm_detector():
-    """Load the chart detector, so the first upload does not wait for it."""
+    """Load the chart detector and let it score once."""
     try:
         source = get_detector_source()
         if source is not None:
-            print(f"Chart Check API: chart detector {source().version} ready.", flush=True)
+            detector = source()
+            detector.score(_blank_image())
+            print(f"Chart Check API: chart detector {detector.version} ready.", flush=True)
     except Exception as error:
         print(f"Chart Check API: the chart detector cannot be loaded: {error}", flush=True)
+
+
+def _warm_model(model):
+    try:
+        predict_response(model, _blank_image())
+        print(f"Chart Check API: model {model.version} ready.", flush=True)
+    except Exception as error:
+        print(f"Chart Check API: model {model.version} cannot be used: {error}", flush=True)
+
+
+def _warm_models():
+    """Load the other models of the bucket too (as many as stay in memory),
+    and let each one predict once."""
+    store = get_store()
+    if store is None:
+        return
+    try:
+        names = sorted(store.names())
+    except ModelStoreError as error:
+        print(f"Chart Check API: {error}", flush=True)
+        return
+    for name in names[:MAX_LOADED_MODELS]:
+        try:
+            model = store.get(name)
+        except Exception as error:
+            print(f"Chart Check API: model {name} cannot be loaded: {error}", flush=True)
+            continue
+        _warm_model(model)
 
 
 @asynccontextmanager
@@ -155,9 +191,14 @@ async def lifespan(app):
     gate = get_gate()
     if gate is not None:
         print(f"Chart Check API: chart gate {gate.version} on (threshold {gate.threshold:.4f}).", flush=True)
-    # The detector only adds a warning: it loads meanwhile, without holding
-    # up the start.
-    threading.Thread(target=_warm_detector, daemon=True).start()
+    # The detector and the other models load before the first request too.
+    # Not in the background: Cloud Run gives an instance CPU only while it
+    # starts or answers, so a background load stalls on an idle instance.
+    # A failure here is printed and does not stop the start.
+    _warm_detector()
+    if model is not None:
+        _warm_model(model)
+    _warm_models()
     yield
 
 
