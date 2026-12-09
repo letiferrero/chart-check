@@ -101,8 +101,8 @@ function choose(text, button) {
     const misleading = model.score >= THRESHOLD;
     const category = findCategory(model.category);
     modelLine.push(misleading
-      ? `misleading (score ${formatModelScore(model.score)}), most likely issue: ${category?.name ?? model.category}.`
-      : `not misleading (score ${formatModelScore(model.score)}).`,
+      ? `${verdictFor(model.score).title.toLowerCase()}, most likely issue: ${category?.name ?? model.category}.`
+      : `${verdictFor(model.score).title.toLowerCase()}.`,
     modelRight(chart) ? " It agrees with the experts." : " It does not agree with the experts.");
   } else {
     modelLine.push("no recorded answer for this chart.");
