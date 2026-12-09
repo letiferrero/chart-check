@@ -43,11 +43,11 @@ function modelRight(chart) {
 }
 
 // One game: usually one chart drawn fairly, sometimes two, the rest with an
-// issue (issues may repeat). Charts in avoid come only when the others run out,
-// so a visitor sees the whole pool before charts come back.
-function pickRounds(list, count = ROUNDS, avoid = new Set()) {
-  const firstFresh = (charts) => [...shuffle(charts.filter((c) => !avoid.has(c.id))),
-    ...shuffle(charts.filter((c) => avoid.has(c.id)))];
+// issue (issues may repeat). Charts not seen yet come first, then charts seen
+// before, and the charts of the game just played only when nothing else is left.
+function pickRounds(list, count = ROUNDS, seen = new Set(), last = new Set()) {
+  const rank = (c) => (last.has(c.id) ? 2 : seen.has(c.id) ? 1 : 0);
+  const firstFresh = (charts) => [0, 1, 2].flatMap((r) => shuffle(charts.filter((c) => rank(c) === r)));
   const fair = firstFresh(list.filter((chart) => !chart.labels.length));
   const flawed = firstFresh(list.filter((chart) => chart.labels.length));
   const fairCount = Math.min(fair.length, Math.random() < 0.2 ? 2 : 1);
@@ -76,7 +76,7 @@ function tally() {
 function start() {
   // Everything seen: start over, still leaving out the game just played.
   if (pool.length - seenIds.size < ROUNDS) seenIds = new Set(lastIds);
-  const picked = pickRounds(pool, ROUNDS, seenIds);
+  const picked = pickRounds(pool, ROUNDS, seenIds, lastIds);
   lastIds = new Set(picked.map((chart) => chart.id));
   for (const id of lastIds) seenIds.add(id);
   rounds = picked.map((chart) => ({ chart, options: optionsFor(chart), choice: null }));
@@ -214,9 +214,8 @@ function finish() {
   byId("quiz-end").hidden = false;
   byId("end-you").textContent = `${you} / ${total}`;
   byId("end-model").textContent = `${model} / ${total}`;
-  const gap = Math.abs(you - model);
-  byId("end-title").textContent = you > model ? `You beat the model by ${gap}`
-    : you === model ? "A draw with the model" : `The model wins by ${gap}`;
+  byId("end-title").textContent = you > model ? "You beat the model"
+    : you === model ? "A draw with the model" : "The model wins";
 
   const { spotted, missed } = summary();
   byId("end-spotted").hidden = spotted.size === 0;
@@ -235,8 +234,8 @@ function finish() {
 
   const modelShare = Math.round((100 * pool.filter(modelRight).length) / pool.length);
   byId("end-text").textContent =
-    `To be fair to you: our ${pool.length} quiz charts are mostly ones the model handles well ` +
-    `(it is right on ${modelShare}% of them). Each game draws ${total} at random, so New charts gives you a different set.`;
+    `Over many games the model gets about ${modelShare}% of these charts right: ` +
+    `to beat it, you need about ${Math.round(modelShare / 10)} right answers in 10.`;
   byId("end-title").focus({ preventScroll: true });
 }
 

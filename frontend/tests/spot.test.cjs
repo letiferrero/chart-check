@@ -86,20 +86,22 @@ test('New charts leaves out the previous game when the pool is big enough', () =
   assert.equal(second.filter((id) => first.has(id)).length, 0);
 });
 
-test('ten games in a row show the 50 charts of the pool, then start over', () => {
-  const q = quiz(bigPool());
-  const seen = new Set(q.state().rounds.map((r) => r.chart.id));
-  for (let game = 2; game <= 10; game++) {
-    q.get('again-button').click();
-    for (const r of q.state().rounds) seen.add(r.chart.id);
+test('charts with an issue do not come back while unseen ones are left', () => {
+  for (let k = 0; k < 20; k++) {
+    const q = quiz(bigPool());
+    // Eight games show at most 8 × 4 = 32 of the 40 charts with an issue: none may repeat.
+    const flawed = q.state().rounds.map((r) => r.chart.id).filter((id) => id.startsWith('m'));
+    let previous = new Set(q.state().rounds.map((r) => r.chart.id));
+    for (let game = 2; game <= 10; game++) {
+      q.get('again-button').click();
+      const ids = q.state().rounds.map((r) => r.chart.id);
+      if (game <= 8) flawed.push(...ids.filter((id) => id.startsWith('m')));
+      // Never a chart from the game just played.
+      assert.equal(ids.filter((id) => previous.has(id)).length, 0);
+      previous = new Set(ids);
+    }
+    assert.equal(new Set(flawed).size, flawed.length);
   }
-  // Fair charts may come back sooner (10 in the pool, one or two a game), the others do not.
-  const flawedSeen = [...seen].filter((id) => id.startsWith('m')).length;
-  assert.ok(flawedSeen >= 38, `charts with an issue seen: ${flawedSeen}`);
-  const tenth = new Set(q.state().rounds.map((r) => r.chart.id));
-  q.get('again-button').click();
-  const eleventh = q.state().rounds.map((r) => r.chart.id);
-  assert.equal(eleventh.filter((id) => tenth.has(id)).length, 0);
 });
 
 test('a small pool still gives a full game', () => {
@@ -159,7 +161,7 @@ test('the final score compares you with the model and lists the issues of this g
   assert.equal(q.get('quiz-end').hidden, false);
   assert.equal(q.get('end-you').textContent, '3 / 5');
   assert.equal(q.get('end-model').textContent, '5 / 5');
-  assert.equal(q.get('end-title').textContent, 'The model wins by 2');
+  assert.equal(q.get('end-title').textContent, 'The model wins');
 
   const spotted = q.get('end-spotted-list').children.map(text).join(' | ');
   const missed = q.get('end-missed-list').children.map(text);
@@ -171,7 +173,9 @@ test('the final score compares you with the model and lists the issues of this g
   const inGame = new Set(q.state().rounds.map((r) => r.chart.labels[0]?.toUpperCase() ?? 'Drawn fairly'));
   for (const name of named) assert.ok(inGame.has(name), `${name} was not in this game`);
   assert.ok(spotted.length > 0);
-  assert.match(q.get('end-text').textContent, /our 50 quiz charts .*right on 100% of them/);
+  const endText = q.get('end-text').textContent;
+  assert.match(endText, /the model gets about 100% of these charts right: to beat it, you need about 10 right answers in 10/);
+  assert.doesNotMatch(endText, /fair to you|handles well/);
 
   q.get('review-button').click();
   assert.equal(q.get('quiz-play').hidden, false);
