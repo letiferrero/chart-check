@@ -1,9 +1,9 @@
 """Finds the trained models in the Google Cloud Storage bucket and loads them.
 
 MODELS_BUCKET points to the folder of the bucket that holds the models, e.g.
-gs://charts_models/ (public: no Google login needed). Every .keras (Keras) or
-.pt (PyTorch) file under it is named after its folder, or after the file when
-a folder holds several. Only the names in SUPPORTED_MODELS are offered: the
+gs://chart-check-jp-models/ (private: read with the Cloud Run service
+account). Every .keras (Keras) or .pt (PyTorch) file under it is named after
+its folder, or after the file when a folder holds several. Only the names in SUPPORTED_MODELS are offered: the
 bucket also holds models this API cannot serve (binary-only models, other
 architectures).
 
@@ -122,8 +122,8 @@ def _client():
     try:
         google.auth.default()
     except google.auth.exceptions.DefaultCredentialsError:
-        # No Google login: public buckets (such as charts_models) can still
-        # be read anonymously.
+        # No Google login: public buckets (such as the archive charts_models)
+        # can still be read anonymously.
         return storage.Client.create_anonymous_client()
     return storage.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT"))
 

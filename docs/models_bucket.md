@@ -7,6 +7,12 @@ The bucket has one folder per model family. All three families were evaluated on
 
 The website (Cloud Run, project `chart-check-jp`) serves one model per family. A model's id is the name of the folder that holds its single model file.
 
+> **Since 2026-12-09 the website no longer reads this bucket.** Its project's billing is off, so every download is refused (403).
+> The four files the site uses were copied, with the same paths, to the private bucket `gs://chart-check-jp-models`
+> (project `chart-check-jp`, read by the Cloud Run service account): SigLIP, CNN and the chart detector byte for byte
+> (SHA-256 as recorded in the deployment docs), EfficientNet exported again from its recorded checkpoint with
+> `scripts/export_efficientnet.py` (same logits). The archives (`shared_protocol/` folders) are only here.
+
 | Path | Contents | On the website |
 |---|---|---|
 | `siglip/siglip_sequential_10k_real_binary/` | SigLIP C: 10k synthetic, then real; epoch 17 | **yes, the default** |

@@ -84,7 +84,7 @@ table and figure without the notebook. The notebook is rebuilt with
 | the three website models | [SigLIP](docs/siglip_deployment.md), [EfficientNet](docs/efficientnet_deployment.md), [CNN](docs/cnn_deployment.md) |
 | how to read the scores | [docs/siglip_score_interpretation.md](docs/siglip_score_interpretation.md) |
 | optional SigLIP chart gate | [docs/gate.md](docs/gate.md) |
-| model bucket (`gs://charts_models`) | [docs/models_bucket.md](docs/models_bucket.md) |
+| model buckets (`gs://chart-check-jp-models` served, `gs://charts_models` archive) | [docs/models_bucket.md](docs/models_bucket.md) |
 
 ## Repository layout
 
@@ -97,7 +97,7 @@ table and figure without the notebook. The notebook is rebuilt with
 | `src/chart_check/analysis/` | real vs synthetic distribution analysis |
 | `notebooks/Chart_Check_complete.ipynb` | the project's only notebook: calls `chart_check.experiments` and explains the results |
 | `protocol/` | the shared protocol: real split, labels, 10k synthetic selection (IDs and labels only) |
-| `results/` | recorded results and training code of each family (no weights: those are in `gs://charts_models`) |
+| `results/` | recorded results and training code of each family (no weights: those are in `gs://charts_models`, and the served ones in `gs://chart-check-jp-models`) |
 | `scripts/` | data download, model export, deployment, notebook builder |
 | `frontend/` | the website (static pages, nginx) |
 | `docs/` | API contract, deployment, models, score interpretation |
