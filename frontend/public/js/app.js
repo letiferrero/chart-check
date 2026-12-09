@@ -281,18 +281,20 @@ function describeResult({ scores, warnings, isMisleading, binaryScore, condition
   if (isMisleading === false && conditionalCategories) warnings = [];
   const count = warnings.length;
 
+  // The most likely issue first.
+  warnings = [...warnings].sort((a, b) => b.score - a.score);
   if (isMisleading !== null && isMisleading !== undefined) {
     const verdict = verdictFor(binaryScore);
     // The decision comes from the API (score ≥ 0.5): words follow the score band.
     let tone = verdict.tone;
     let title = verdict.title;
     if (isMisleading && binaryScore < THRESHOLD) { title = "Possibly misleading"; tone = "warn"; }
-    if (!isMisleading && binaryScore >= THRESHOLD) { title = "Borderline, probably not misleading"; tone = "calm"; }
+    if (!isMisleading && binaryScore >= THRESHOLD) { title = "Likely not misleading"; tone = "calm"; }
 
     let summary;
     if (isMisleading && count > 0) {
-      // Each flagged category with its score, e.g. "Misrepresentation (0.97)".
-      const names = warnings.map((item) => `${item.category.name} (${formatModelScore(item.score)})`);
+      // Each flagged category with its percentage, e.g. "Misrepresentation (97%)".
+      const names = warnings.map((item) => `${item.category.name} (${formatPercent(item.score)})`);
       summary = count === 1
         ? `Potential issue: ${names[0]}.`
         : `Potential issue: ${names[0]}. Also possible: ${names.slice(1).join(", ")}.`;
@@ -308,7 +310,7 @@ function describeResult({ scores, warnings, isMisleading, binaryScore, condition
         ? "The model did not flag the chart, so no issue category is assigned. This does not prove that the chart is correct or free of design issues."
         : "The model did not flag the chart, and no category reached its threshold. This does not prove that the chart is correct or free of design issues.";
     }
-    return { title, summary, tone, score: binaryScore, word: verdict.word, warnings };
+    return { title, summary, tone, score: binaryScore, warnings };
   }
 
   // Older models: only category scores, no overall decision.
@@ -334,15 +336,13 @@ function showResults(result) {
   get("forced-note").hidden = !forceAnalyze;
   get("sample-tag").hidden = !isMock;
 
-  // The verdict: gauge, words, and what such a score meant on the test charts.
+  // The verdict: gauge and words, and a pointer to how reliable they are.
   get("verdict").dataset.tone = described.tone;
   get("results-title").textContent = described.title;
   get("results-summary").textContent = described.summary;
   get("gauge-box").replaceChildren(...(described.score === null ? [] : [createGauge(described.score, described.tone)]));
-  get("verdict-eyebrow").textContent = described.score === null
-    ? "Overall verdict"
-    : `Overall score ${formatModelScore(described.score)} · ${described.word}`;
-  showBinaryEvidence(modelVersion, described.score);
+  get("verdict-eyebrow").textContent = "Overall verdict";
+  get("score-note").hidden = described.score === null;
   showExampleTruth();
 
   showTopCategories(isMisleading, count === 0 ? topCategories : []);
@@ -354,8 +354,8 @@ function showResults(result) {
     ...(inactive ? [...scores].sort((a, b) => b.score - a.score).map((item) => createScoreRow(item, false)) : [])
   );
   get("category-score-explanation").textContent = conditionalCategories
-    ? "Category scores describe possible issues assuming a misleading chart. They are estimates, not certainties, and do not override the overall decision. Multiple categories can be flagged."
-    : "Each category score is independent. Multiple categories can be flagged; scores do not add up to 1 and are estimates, not certainties.";
+    ? "Each percentage is the model’s estimate that the issue is in the chart, if the chart is misleading. A chart can have several issues, so they do not add up to 100%."
+    : "Each percentage is the model’s estimate that the issue is in the chart. A chart can have several issues, so they do not add up to 100%.";
   get("inactive-score-explanation").textContent = conditionalCategories
     ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
     : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
@@ -386,7 +386,7 @@ function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer })
   get("verdict-eyebrow").textContent = "Chart check";
   get("results-title").textContent = "This doesn't look like a chart";
   get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
-  get("binary-evidence").hidden = true;
+  get("score-note").hidden = true;
   get("example-truth").hidden = true;
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
@@ -427,26 +427,17 @@ function showExampleTruth() {
       : "no misleading design in this chart. Does the model agree?");
 }
 
-// "On our test charts, N got a score like this: M were misleading", with a bar.
-function showBinaryEvidence(model, score) {
-  const box = get("binary-evidence");
-  const band = score === null ? null : binaryEvidence(model, score);
-  box.hidden = !band;
-  if (!band) return box.replaceChildren();
-  box.replaceChildren(...createBinaryEvidence(band, "How often is a score like this right?"));
-}
-
-// One line in a list of scores: name, bar, number.
+// One line in a list of scores: name, bar, percentage.
 function createScoreRow({ category, score }, isFlagged) {
   const row = element("li", isFlagged ? "flagged" : "");
   const name = element("span", "score-name", isFlagged ? `${category.name} (flagged)` : category.name);
-  const value = element("span", "score-value", formatModelScore(score));
+  const value = element("span", "score-value", formatPercent(score));
   value.title = `Model score: ${score}`;
   row.append(name, createMeter(score), value);
   return row;
 }
 
-// One card for a category the model named: what it is, how strong, what to check.
+// One card for a category the model named: what it is, how likely, what to check.
 // textContent keeps API data from being read as HTML.
 function createWarning({ category, score }, model) {
   const item = element("li", "issue-card");
@@ -455,7 +446,7 @@ function createWarning({ category, score }, model) {
 
   const head = element("div", "issue-head");
   const titles = element("div", "issue-titles");
-  titles.append(element("h4", "", category.name), element("p", "issue-strength", `${strength.word} signal · score ${formatModelScore(score)}`));
+  titles.append(element("h4", "", category.name), element("p", "issue-strength", `${formatPercent(score)} likely`));
   const dots = element("span", "strength-dots");
   dots.setAttribute("aria-hidden", "true");
   for (let level = 1; level <= 3; level++) dots.append(element("span", level <= strength.level ? "on" : ""));
@@ -466,9 +457,6 @@ function createWarning({ category, score }, model) {
   const check = element("p", "check");
   check.append(element("strong", "", "What to check: "), category.check);
   item.append(head, meaning, check);
-
-  const band = categoryEvidence(model, score);
-  if (band && band.flags > 0) item.append(element("p", "issue-evidence", categoryEvidenceText(band)));
 
   const more = element("a", "more-link", "Examples and the fixed version");
   more.href = `how-it-works.html#${categorySlug(category)}`;

@@ -180,7 +180,8 @@
             </div>
           </div>
 
-          <div class="evidence" id="binary-evidence" hidden></div>
+          <p class="score-note" id="score-note" hidden>An estimate from the model, not a certainty.
+            <a href="how-it-works.html#reading">How reliable is it?</a></p>
 
           <p class="truth" id="example-truth" hidden></p>
 
@@ -217,6 +218,8 @@
       <div class="results-grid">
         <section class="card result-card" id="issues-box" hidden>
           <h3 class="card-title" id="issues-title">What the model spotted</h3>
+          <p class="card-lead issues-note" id="issues-note">Each percentage is the model’s estimate that the issue
+            is in the chart. A chart can have several issues at once, so they do not add up to 100%.</p>
           <ul class="issues" id="issues"></ul>
         </section>
 
@@ -229,7 +232,7 @@
 
         <section class="card result-card" id="category-scores-panel">
           <h3 class="card-title">All 12 category scores</h3>
-          <p class="card-lead" id="category-score-explanation">Each score is independent and is an estimate, not a certainty.</p>
+          <p class="card-lead" id="category-score-explanation">Each percentage is the model’s estimate that the issue is in the chart.</p>
           <ul class="score-list" id="all-scores"></ul>
         </section>
 

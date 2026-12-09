@@ -74,7 +74,7 @@ async function saveResultImage(result, chartUrl) {
   if (result.score !== null && result.score !== undefined) {
     context.fillStyle = SHARE_COLOURS.muted;
     context.font = font(18);
-    context.fillText(`Overall score ${formatModelScore(result.score)} · ${result.word}`, x + 24, y);
+    context.fillText(`Overall verdict · ${result.model}`, x + 24, y);
     y += 22;
   }
 
@@ -101,7 +101,7 @@ async function saveResultImage(result, chartUrl) {
       context.fillText(warning.category.name, x, y);
       context.font = font(16);
       context.fillStyle = SHARE_COLOURS.muted;
-      context.fillText(`${strengthFor(warning.score).word} signal · ${formatModelScore(warning.score)}`, x, y + 22);
+      context.fillText(`${formatPercent(warning.score)} likely`, x, y + 22);
       y += 56;
     }
   } else {

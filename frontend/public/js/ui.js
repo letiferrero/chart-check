@@ -1,5 +1,5 @@
 // Small building blocks shared by the pages: gauge, bars, elements.
-// They need scores.js (formatModelScore, percent).
+// They need scores.js (verdictFor, binaryEvidenceLead, binaryEvidenceText).
 
 // Runs fn after the browser has drawn the page, so CSS transitions start from zero.
 function nextFrame(fn) {
@@ -35,7 +35,7 @@ function createShareBar(part, whole, partLabel, restLabel) {
   return wrap;
 }
 
-// "How often is a score like this right?": the test charts that got a score in
+// "How reliable is this verdict?": the test charts that got the same verdict, in
 // the same band, split by the experts' answer, then how often the model was right.
 function createBinaryEvidence(band, title) {
   return [
@@ -46,23 +46,19 @@ function createBinaryEvidence(band, title) {
   ];
 }
 
-// A half-circle gauge from 0 to 1 with the 0.5 threshold marked at the top.
+// A half-circle gauge filled as far as the model's estimate, with the 0.5
+// threshold marked at the top. No number: the verdict is given in words.
 function createGauge(score, tone, small = false) {
   const box = element("div", small ? "gauge small" : "gauge");
   box.dataset.tone = tone;
   box.setAttribute("role", "img");
-  box.setAttribute("aria-label", `Overall score ${formatModelScore(score)} out of 1; the threshold is 0.5`);
+  box.setAttribute("aria-label", verdictFor(score).title);
   box.innerHTML =
     '<svg viewBox="0 0 120 80" focusable="false">' +
     '<path class="gauge-track" d="M12 62A48 48 0 0 1 108 62" pathLength="100"/>' +
     '<path class="gauge-value" d="M12 62A48 48 0 0 1 108 62" pathLength="100"/>' +
     '<path class="gauge-tick" d="M60 6V20"/>' +
-    '<text class="gauge-number" x="60" y="58"></text>' +
-    '<text class="gauge-end" x="12" y="79">0</text><text class="gauge-end" x="108" y="79">1</text>' +
     "</svg>";
-  const number = box.querySelector(".gauge-number");
-  number.textContent = formatModelScore(score);
-  if (number.textContent.length > 4) number.classList.add("long");
   const value = box.querySelector(".gauge-value");
   value.style.setProperty("--offset", "100");
   nextFrame(() => value.style.setProperty("--offset", String(100 - Math.round(score * 100))));

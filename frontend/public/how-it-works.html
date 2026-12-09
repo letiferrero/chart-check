@@ -38,7 +38,7 @@
   </section>
 
   <main class="wrap article" id="main">
-    <section id="pipeline" class="reveal">
+    <section id="pipeline" class="card lifted">
       <h2>Four steps, one after the other</h2>
       <p class="section-lead">Each step only runs if the one before it passed, so a blurry photo or a
         holiday picture never reaches the model.</p>
@@ -57,8 +57,8 @@
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle class="accent" cx="12" cy="12" r="2"/></svg></div>
           <h3>The model looks</h3>
-          <p>The model you chose gives an overall score (is it misleading?) and a score for each of the
-            twelve issues. The image is analyzed in memory and not kept.</p>
+          <p>The model you chose estimates how likely the chart is to be misleading, and how likely each of
+            the twelve issues is. The image is analyzed in memory and not kept.</p>
         </li>
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L20 20"/><path class="accent" d="M7.5 10h5"/></svg></div>
@@ -71,27 +71,20 @@
 
     <section id="reading" class="reveal">
       <h2>How to read a result</h2>
-      <p class="section-lead">A score is how strongly the model responded, from 0 to 1. Above 0.5 the model
-        calls the chart misleading. It is not a probability that you can take at face value, so the site
-        also tells you how often such scores were right on 500 real charts the models never saw in training.</p>
+      <p class="section-lead">The model estimates the probability that the chart is misleading. The site does
+        not show that number: it shows one of five verdicts, each covering a range of estimates. From 50% the
+        model calls the chart misleading.</p>
+      <ul class="levels" id="verdict-levels"></ul>
+      <p class="section-lead">The estimates were adjusted on charts the model did not train on, and checked on
+        500 real charts it never saw: for each verdict, the site tells you how often it was right.</p>
       <div class="reading">
         <div class="card">
           <div id="sample-result"></div>
-          <ol class="callouts">
-            <li><p><strong>The overall verdict</strong>The gauge shows the score; the mark at the top is the
-              0.5 threshold. The words go from “probably not misleading” to “very likely misleading”.</p></li>
-            <li><p><strong>What the score means</strong>How many of our test charts with a similar score were
-              really misleading. This is the honest way to read a number like 0.83.</p></li>
-            <li><p><strong>The issues it spotted</strong>Only when the chart is called misleading, and only issues
-              scoring 0.5 or more. Each card says what the issue is and what to look at.</p></li>
-            <li><p><strong>Ask the other models</strong>On our test charts, when all three models agreed they
-              were right <span id="agree-accuracy">94%</span> of the time; when they disagreed, the default
-              model was right only <span id="disagree-accuracy">74%</span> of the time.</p></li>
-          </ol>
         </div>
         <div class="card playground">
-          <h3>Try a score</h3>
-          <p>Move the slider to see what each score means for each model, measured on our 500 test charts.</p>
+          <h3>Try an estimate</h3>
+          <p>Move the slider to see which verdict each estimate gives, and how often that verdict was right on
+            our 500 test charts, for each model.</p>
           <div class="model-tabs" id="model-tabs" role="group" aria-label="Model"></div>
           <div class="slider-row">
             <div class="verdict" id="play-verdict">
@@ -102,12 +95,25 @@
               <h3 id="play-title"></h3>
             </div>
           </div>
-          <label class="visually-hidden" for="play-slider">Score</label>
+          <label class="visually-hidden" for="play-slider">The model’s estimate</label>
           <input type="range" id="play-slider" min="0" max="1" step="0.01" value="0.83">
-          <div class="slider-scale"><span>0 · not misleading</span><span>0.5</span><span>1 · misleading</span></div>
+          <div class="slider-scale"><span>0% · not misleading</span><span>50%</span><span>100% · misleading</span></div>
           <div class="evidence" id="play-evidence"></div>
         </div>
       </div>
+      <p class="eyebrow callouts-title">What each part of the example means</p>
+      <ol class="callouts wide">
+        <li><p><strong>The overall verdict</strong>One of the five verdicts above. The gauge fills as far as
+          the model’s estimate; the mark at the top is 50%.</p></li>
+        <li><p><strong>How reliable the verdict is</strong>Of our test charts that got the same verdict, how
+          many were really misleading.</p></li>
+        <li><p><strong>The issues it spotted</strong>Only when the chart is called misleading, and only issues
+          at 50% or more. The percentage is the model’s estimate that the issue is in the chart; a chart can
+          have several, so they do not add up to 100%.</p></li>
+        <li><p><strong>Ask the other models</strong>On our test charts, when all three models agreed they
+          were right <span id="agree-accuracy">94%</span> of the time; when they disagreed, the default
+          model was right only <span id="disagree-accuracy">74%</span> of the time.</p></li>
+      </ol>
     </section>
 
     <section id="categories" class="reveal">
@@ -131,13 +137,18 @@
         <details open><summary>Does it check whether the data is true?</summary>
           <p>No. Chart Check looks at design, not at facts. A flagged chart may contain accurate data,
             and a clean-looking chart may show false numbers. It also cannot judge what the author intended.</p></details>
-        <details><summary>What does a score like 0.83 mean?</summary>
-          <p>It shows how strongly the model responded, not an 83% guarantee. Scores were adjusted on charts
-            the model did not train on so they are less overconfident, and no score is ever shown as 1.
-            The best guide is the line under the verdict: how many test charts with a similar score were really misleading.</p></details>
+        <details><summary>What does “Likely misleading” mean?</summary>
+          <p>The model estimated between 70% and 90% that the chart is misleading. The estimates were adjusted
+            on charts the model did not train on so that they match reality: out of 100 charts estimated at 80%,
+            about 80 are really misleading. We checked this on 500 test charts (the slider above). It holds for
+            charts like those in our dataset; on very different charts it is less reliable.</p></details>
+        <details><summary>What does “82%” next to an issue mean?</summary>
+          <p>The model’s estimate that this issue is in the chart. Each issue is estimated on its own and a chart
+            can have several, so the percentages do not add up to 100%. Only issues at 50% or more are shown as cards;
+            all twelve are under “All 12 category scores”.</p></details>
         <details><summary>If no issue is found, is the chart fine?</summary>
           <p>Not necessarily. The models can miss problems, and some kinds of misleading design are not among
-            the twelve categories. Treat “probably not misleading” as “nothing obvious found”.</p></details>
+            the twelve categories. Treat “likely not misleading” as “nothing obvious found”.</p></details>
         <details><summary>Does it show where the problem is in my chart?</summary>
           <p>No. The models judge the image as a whole. The drawings are illustrations of each issue,
             not marks on your chart. The “what to check” line tells you where to look.</p></details>
