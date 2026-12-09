@@ -96,18 +96,10 @@
           <p class="source-line" id="source-line" hidden>From the Misviz test set ·
             <a id="source-link" href="#" target="_blank" rel="noopener noreferrer">original source</a></p>
           <div class="actions" id="chart-actions">
-            <button type="button" class="button" id="replace-button">Replace chart</button>
+            <button type="button" class="button primary" id="replace-button">Check another chart</button>
             <button type="button" class="button quiet" id="reset-button">Remove</button>
           </div>
         </figure>
-
-        <div class="examples" id="examples" hidden>
-          <p class="examples-title">No chart at hand? <span>Try a real chart from our test set.</span></p>
-          <p class="examples-note">Collected from the web by the Misviz authors and labelled by experts.
-            The models never saw them while learning.</p>
-          <ul class="example-list" id="example-list"></ul>
-          <button type="button" class="button quiet" id="more-examples" hidden></button>
-        </div>
       </section>
 
       <!-- Right: one of these panels is shown at a time (see showPanel in app.js) -->
@@ -152,7 +144,6 @@
           <p>Small or blurred labels and numbers make the analysis unreliable, so this image
             is not checked further. Choose a sharper image with at least
             <span id="min-resolution"></span>.</p>
-          <button type="button" class="button primary" id="quality-another-button">Check another chart</button>
         </div>
 
         <!-- Step 2: the image is clear; the chart detector looks at it. -->
@@ -193,7 +184,6 @@
           <div class="actions result-actions">
             <button type="button" class="button" id="force-button" hidden>It is a chart: analyze anyway</button>
             <button type="button" class="button" id="download-button">Save result as image</button>
-            <button type="button" class="button primary" id="another-button">Check another chart</button>
           </div>
         </div>
 
@@ -206,7 +196,6 @@
           </div>
           <div class="actions">
             <button type="button" class="button primary" id="retry-button">Try again</button>
-            <button type="button" class="button" id="error-replace-button">Choose another chart</button>
           </div>
         </div>
       </section>
@@ -215,7 +204,10 @@
     <!-- The rest of a result, across the whole width below the chart and the verdict.
          It is shown and hidden with the results panel (same data-panel). -->
     <div class="results-more" data-panel="results" hidden>
+      <!-- Two columns as wide as the chart and the verdict above. Left: what the
+           model named, then the comparison. Right: the category scores. -->
       <div class="results-grid">
+        <div class="results-col">
         <section class="card result-card" id="issues-box" hidden>
           <h3 class="card-title" id="issues-title">What the model spotted</h3>
           <p class="card-lead issues-note" id="issues-note">Each percentage is the model’s estimate that the issue
@@ -230,6 +222,20 @@
           <ul class="score-list" id="top-category-list"></ul>
         </section>
 
+        <section class="card compare" id="compare" hidden>
+          <div class="compare-head">
+            <div>
+              <h3 class="card-title">Ask all three models</h3>
+              <p>Do they agree? On our test charts, the models were right much more often when they did.</p>
+            </div>
+            <button type="button" class="button" id="compare-button">Compare models</button>
+          </div>
+          <div class="compare-grid" id="compare-grid" hidden></div>
+          <p class="compare-summary" id="compare-summary" hidden></p>
+        </section>
+        </div>
+
+        <div class="results-col">
         <section class="card result-card" id="category-scores-panel">
           <h3 class="card-title">All 12 category scores</h3>
           <p class="card-lead" id="category-score-explanation">Each percentage is the model’s estimate that the issue is in the chart.</p>
@@ -241,19 +247,8 @@
           <p class="card-lead" id="inactive-score-explanation"></p>
           <ul class="score-list" id="inactive-score-list"></ul>
         </details>
-      </div>
-
-      <section class="card compare" id="compare" hidden>
-        <div class="compare-head">
-          <div>
-            <h3 class="card-title">Ask all three models</h3>
-            <p>Do they agree? On our test charts, the models were right much more often when they did.</p>
-          </div>
-          <button type="button" class="button" id="compare-button">Compare models</button>
         </div>
-        <div class="compare-grid" id="compare-grid" hidden></div>
-        <p class="compare-summary" id="compare-summary" hidden></p>
-      </section>
+      </div>
 
       <div class="disclaimer">
         <p id="api-disclaimer"></p>
@@ -264,6 +259,16 @@
         </p>
       </div>
     </div>
+
+    <!-- The real example charts, in their own card so the two cards above keep
+         their size. Shown whenever the site can serve them (see app.js). -->
+    <section class="card examples" id="examples" aria-label="Example charts" hidden>
+      <p class="examples-title">No chart at hand? <span>Try a real chart from our test set.</span></p>
+      <p class="examples-note">Collected from the web by the Misviz authors and labelled by experts.
+        The models never saw them while learning.</p>
+      <ul class="example-list" id="example-list"></ul>
+      <button type="button" class="button quiet" id="more-examples" hidden></button>
+    </section>
   </main>
 
   <footer class="site-footer">

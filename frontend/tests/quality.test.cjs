@@ -94,14 +94,14 @@ function page({ clear = true, notChart = null } = {}) {
   return {scope,elements,panels,calls,steps,file};
 }
 
-test('a blurred image stops at step 1: no chart check, no analysis, only check another chart',async()=>{
+test('a blurred image stops at step 1: no chart check, no analysis, only remove it or choose another',async()=>{
   const p=page({clear:false});
   await p.scope.selectFiles([p.file]);
   assert.equal(panel(p,'quality').hidden,false);
   assert.deepEqual(p.steps,['quality']);
   await p.scope.analyze();
   assert.equal(p.calls.length,0);
-  p.elements.get('quality-another-button').listeners.click();
+  p.elements.get('reset-button').listeners.click();
   assert.equal(panel(p,'empty').hidden,false);
 });
 test('a clear image that is not a chart stops at step 2',async()=>{

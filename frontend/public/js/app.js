@@ -53,8 +53,10 @@ function showPanel(name, stepperName = name) {
   }
   document.body.dataset.view = name;   // the layout follows it (styles.css)
   showStepper(name === "empty" ? null : stepperName);
-  get("chart-actions").hidden = name === "loading";
-  get("examples").hidden = name !== "empty" || examples.length === 0;
+  // The chart's buttons stay in place (only disabled while analyzing), so the
+  // two cards at the top keep their size from step to step.
+  for (const id of ["replace-button", "reset-button"]) get(id).disabled = name === "loading";
+  get("examples").hidden = examples.length === 0;
   for (const id of ["demo-scenario", "model-select", "analyze-button", "retry-button"]) {
     get(id).disabled = name === "loading";
   }
@@ -475,9 +477,9 @@ function showAnalysisError(error) {
   get("error-details").hidden = details.length === 0;
   get("error-detail-list").replaceChildren(...details.map((line) => element("li", "", line)));
 
-  // Both buttons are always there: the more useful one is highlighted.
+  // A problem with the file itself: another chart (the button on the left),
+  // not a retry, is what helps, so "Try again" is not highlighted.
   get("retry-button").classList.toggle("primary", !fileProblem);
-  get("error-replace-button").classList.toggle("primary", fileProblem);
   showPanel("error");
 }
 
@@ -584,7 +586,7 @@ function listNames(names) {
 
 // ---------- Buttons, drag & drop, paste ----------
 
-for (const id of ["choose-button", "replace-button", "error-replace-button"]) {
+for (const id of ["choose-button", "replace-button"]) {
   get(id).addEventListener("click", () => fileInput.click());
 }
 fileInput.addEventListener("change", () => {
@@ -593,8 +595,6 @@ fileInput.addEventListener("change", () => {
   selectFiles(files);
 });
 get("reset-button").addEventListener("click", reset);
-get("another-button").addEventListener("click", reset);
-get("quality-another-button").addEventListener("click", reset);
 get("analyze-button").addEventListener("click", analyze);
 get("force-button").addEventListener("click", () => {
   if (!currentFile || activeRequest) return;
@@ -725,7 +725,7 @@ if (typeof fetch === "function") {
     .then((list) => {
       examples = Array.isArray(list) ? list.filter((item) => item && item.file && Array.isArray(item.labels)) : [];
       showExamples(false);
-      if (!currentFile) get("examples").hidden = examples.length === 0;
+      get("examples").hidden = examples.length === 0;
     })
     .catch(() => {});
 }
