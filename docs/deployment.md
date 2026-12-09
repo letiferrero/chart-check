@@ -5,8 +5,11 @@ The site is two Cloud Run services in the project `chart-check-jp`, region
 
 | Service | What it runs | Image |
 |---|---|---|
-| `chart-check-frontend` | the website (nginx, `frontend/`) | `…/chart-check/frontend:<commit>` |
+| `chart-check` | the website (nginx, `frontend/`), <https://chart-check-427936234454.europe-west1.run.app> | `…/chart-check/frontend:<commit>` |
 | `chart-check-backend` | the model API (FastAPI, `Dockerfile`) | `…/chart-check/backend:<commit>` |
+
+The website was first served as `chart-check-frontend`; that service still runs
+the last version deployed to it on 2026-12-09 but is no longer updated.
 
 Images are in Artifact Registry, `europe-west1-docker.pkg.dev/chart-check-jp/chart-check`,
 tagged with the short commit they were built from.

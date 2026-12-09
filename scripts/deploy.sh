@@ -14,7 +14,7 @@ PROJECT=${PROJECT:-chart-check-jp}
 REGION=${REGION:-europe-west1}
 REGISTRY=${REGISTRY:-$REGION-docker.pkg.dev/$PROJECT/chart-check}
 BACKEND=${BACKEND:-chart-check-backend}
-FRONTEND=${FRONTEND:-chart-check-frontend}
+FRONTEND=${FRONTEND:-chart-check}
 
 cd "$(git rev-parse --show-toplevel)"
 

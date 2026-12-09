@@ -10,7 +10,7 @@ intent.
 
 ## Project status
 
-The website is live: <https://chart-check-frontend-427936234454.europe-west1.run.app>.
+The website is live: <https://chart-check-427936234454.europe-west1.run.app>.
 An upload is checked for clarity (in the browser), then for being a chart
 (an EfficientNet-B0 chart detector), and only then analyzed by the model
 chosen in the menu. Every model below is trained on the team's shared real
