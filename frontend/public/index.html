@@ -171,10 +171,18 @@
             </div>
           </div>
 
+          <!-- The issue the model finds most likely, as large as the verdict (see showResults). -->
+          <div class="verdict issue-verdict" id="issue-verdict" data-tone="flag" hidden>
+            <div class="verdict-text">
+              <p class="eyebrow">Potential issue</p>
+              <h3 id="issue-name"></h3>
+              <p class="issue-others" id="issue-others" hidden></p>
+            </div>
+            <p class="issue-percent" id="issue-percent"></p>
+          </div>
+
           <p class="score-note" id="score-note" hidden>An estimate from the model, not a certainty.
             <a href="how-it-works.html#reading">How reliable is it?</a></p>
-
-          <p class="truth" id="example-truth" hidden></p>
 
           <p class="forced-note" id="forced-note" hidden>
             The chart check thought this image was not a chart. It was analyzed because you asked;

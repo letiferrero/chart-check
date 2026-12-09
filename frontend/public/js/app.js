@@ -20,7 +20,6 @@ let defaultModel = "";       // the API's default model
 let lastResult = null;       // the result on screen, for "Save result as image"
 let compareRun = 0;          // lets us ignore a comparison for an older chart
 let examples = [];           // real test charts offered as examples (media/examples.json)
-let currentExample = null;   // the example on screen, if the chart is one
 const EXAMPLES_SHOWN = 9;    // examples shown before "Show all" (all nine today)
 
 // ---------- Showing things ----------
@@ -145,7 +144,6 @@ async function selectFiles(files, { autoAnalyze = false, example = null } = {}) 
   // The file opens: it replaces the previous chart and its results.
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = file;
-  currentExample = example;
   previewUrl = url;
   readyToAnalyze = false;
   forceAnalyze = false;
@@ -187,7 +185,6 @@ function reset() {
   compareRun++;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   currentFile = null;
-  currentExample = null;
   readyToAnalyze = false;
   forceAnalyze = false;
   lastResult = null;
@@ -345,7 +342,7 @@ function showResults(result) {
   get("gauge-box").replaceChildren(...(described.score === null ? [] : [createGauge(described.score, described.tone)]));
   get("verdict-eyebrow").textContent = "Overall verdict";
   get("score-note").hidden = described.score === null;
-  showExampleTruth();
+  showTopIssue(isMisleading, warnings);
 
   showTopCategories(isMisleading, count === 0 ? topCategories : []);
   const inactive = isMisleading === false && conditionalCategories;
@@ -389,7 +386,7 @@ function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer })
   get("results-title").textContent = "This doesn't look like a chart";
   get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
   get("score-note").hidden = true;
-  get("example-truth").hidden = true;
+  showTopIssue(false, []);
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
   get("model-version").title = modelVersion;
@@ -418,15 +415,21 @@ function showTopCategories(isMisleading, topCategories) {
   );
 }
 
-// For an example: what the experts said about this chart, to compare.
-function showExampleTruth() {
-  const box = get("example-truth");
-  box.hidden = !currentExample;
-  if (!currentExample) return;
-  box.replaceChildren(element("strong", "", "The experts' answer: "),
-    currentExample.labels.length
-      ? `${expertLabel(currentExample)}. Does the model agree?`
-      : "no misleading design in this chart. Does the model agree?");
+// A misleading chart with a named issue: the most likely one gets its own box,
+// as large as the verdict, and the summary line under the verdict is hidden
+// (it says the same in smaller type). Other results keep the summary line.
+function showTopIssue(isMisleading, warnings) {
+  const [top, ...others] = warnings;
+  const shown = Boolean(isMisleading && top);
+  get("issue-verdict").hidden = !shown;
+  get("results-summary").hidden = shown;
+  if (!shown) return;
+  get("issue-name").textContent = top.category.name;
+  get("issue-percent").textContent = formatPercent(top.score);
+  get("issue-others").hidden = others.length === 0;
+  get("issue-others").textContent = others.length
+    ? `Also possible: ${others.map((item) => `${item.category.name} (${formatPercent(item.score)})`).join(", ")}`
+    : "";
 }
 
 // One line in a list of scores: name, bar, percentage.

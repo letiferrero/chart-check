@@ -1,10 +1,10 @@
 // Spot the issue: a short quiz on real Misviz charts (media/quiz.json, served
-// from a private bucket, see scripts/site_media.py). Each game draws eight
-// charts from the pool; for each one the visitor picks an issue, or "nothing",
+// from a private bucket, see scripts/site_media.py). Each game draws five
+// charts from the pool, charts not seen yet first; for each one the visitor picks an issue, or "nothing",
 // then sees the experts' label and SigLIP's answer. Answered charts can be
 // looked at again with Previous / Next, also from the final score.
 
-const ROUNDS = 8;
+const ROUNDS = 5;
 const FAIR = "Nothing: it's drawn fairly";
 const MODEL_NAME = "Our model (SigLIP)";
 const byId = (id) => document.getElementById(id);
@@ -13,6 +13,7 @@ let pool = [];
 let rounds = [];          // [{ chart, options, choice }], choice null until answered
 let round = 0;            // the chart on screen
 let lastIds = new Set();  // the previous game's charts
+let seenIds = new Set();  // every chart shown since the page opened
 
 function shuffle(items) {
   const copy = [...items];
@@ -41,16 +42,15 @@ function modelRight(chart) {
   return chart.labels.length ? misleading && chart.labels.includes(model.category) : !misleading;
 }
 
-// One game: one or two charts drawn fairly, the rest with an issue (issues may
-// repeat). The previous game's charts are left out while the pool has enough others.
+// One game: usually one chart drawn fairly, sometimes two, the rest with an
+// issue (issues may repeat). Charts in avoid come only when the others run out,
+// so a visitor sees the whole pool before charts come back.
 function pickRounds(list, count = ROUNDS, avoid = new Set()) {
-  const fresh = list.filter((chart) => !avoid.has(chart.id));
-  const enough = (charts) => charts.filter((c) => !c.labels.length).length >= 2
-    && charts.filter((c) => c.labels.length).length >= count - 1;
-  const source = enough(fresh) ? fresh : list;
-  const fair = shuffle(source.filter((chart) => !chart.labels.length));
-  const flawed = shuffle(source.filter((chart) => chart.labels.length));
-  const fairCount = Math.min(fair.length, Math.random() < 0.5 ? 1 : 2);
+  const firstFresh = (charts) => [...shuffle(charts.filter((c) => !avoid.has(c.id))),
+    ...shuffle(charts.filter((c) => avoid.has(c.id)))];
+  const fair = firstFresh(list.filter((chart) => !chart.labels.length));
+  const flawed = firstFresh(list.filter((chart) => chart.labels.length));
+  const fairCount = Math.min(fair.length, Math.random() < 0.2 ? 2 : 1);
   const picked = [...fair.slice(0, fairCount), ...flawed.slice(0, count - fairCount)];
   picked.push(...fair.slice(fairCount, fairCount + count - picked.length));
   return shuffle(picked);
@@ -74,8 +74,11 @@ function tally() {
 }
 
 function start() {
-  const picked = pickRounds(pool, ROUNDS, lastIds);
+  // Everything seen: start over, still leaving out the game just played.
+  if (pool.length - seenIds.size < ROUNDS) seenIds = new Set(lastIds);
+  const picked = pickRounds(pool, ROUNDS, seenIds);
   lastIds = new Set(picked.map((chart) => chart.id));
+  for (const id of lastIds) seenIds.add(id);
   rounds = picked.map((chart) => ({ chart, options: optionsFor(chart), choice: null }));
   round = 0;
   byId("quiz-end").hidden = true;

@@ -66,12 +66,12 @@ function bigPool() {
   return pool;
 }
 
-test('a game has eight different charts, one or two of them drawn fairly', () => {
+test('a game has five different charts, one or two of them drawn fairly', () => {
   for (let k = 0; k < 30; k++) {
     const q = quiz(bigPool());
     const charts = q.state().rounds.map((r) => r.chart);
-    assert.equal(charts.length, 8);
-    assert.equal(new Set(charts.map((c) => c.id)).size, 8);
+    assert.equal(charts.length, 5);
+    assert.equal(new Set(charts.map((c) => c.id)).size, 5);
     const fair = charts.filter((c) => !c.labels.length).length;
     assert.ok(fair === 1 || fair === 2, `fair charts: ${fair}`);
     for (const r of q.state().rounds) assert.equal(r.options.length, 4);
@@ -86,13 +86,29 @@ test('New charts leaves out the previous game when the pool is big enough', () =
   assert.equal(second.filter((id) => first.has(id)).length, 0);
 });
 
+test('ten games in a row show the 50 charts of the pool, then start over', () => {
+  const q = quiz(bigPool());
+  const seen = new Set(q.state().rounds.map((r) => r.chart.id));
+  for (let game = 2; game <= 10; game++) {
+    q.get('again-button').click();
+    for (const r of q.state().rounds) seen.add(r.chart.id);
+  }
+  // Fair charts may come back sooner (10 in the pool, one or two a game), the others do not.
+  const flawedSeen = [...seen].filter((id) => id.startsWith('m')).length;
+  assert.ok(flawedSeen >= 38, `charts with an issue seen: ${flawedSeen}`);
+  const tenth = new Set(q.state().rounds.map((r) => r.chart.id));
+  q.get('again-button').click();
+  const eleventh = q.state().rounds.map((r) => r.chart.id);
+  assert.equal(eleventh.filter((id) => tenth.has(id)).length, 0);
+});
+
 test('a small pool still gives a full game', () => {
   const pool = [chart('a', '3d', 0.9), chart('b', 'dual axis', 0.9), chart('c', null, 0.1),
     chart('d', 'misrepresentation', 0.9), chart('e', 'truncated axis', 0.9), chart('f', '3d', 0.9),
     chart('g', 'inverted axis', 0.9), chart('h', null, 0.1), chart('i', 'dual axis', 0.9)];
   const q = quiz(pool);
   q.get('again-button').click();
-  assert.equal(q.state().rounds.length, 8);
+  assert.equal(q.state().rounds.length, 5);
 });
 
 test('the tally counts right answers for you and the model, labelled', () => {
@@ -136,13 +152,13 @@ test('Next appears only after answering; Previous shows the stored answer again'
 
 test('the final score compares you with the model and lists the issues of this game only', () => {
   const q = quiz(bigPool());
-  for (let i = 0; i < 8; i++) {
-    q.answer((options, right) => (i < 6 ? right : options.find((o) => o !== right)));
+  for (let i = 0; i < 5; i++) {
+    q.answer((options, right) => (i < 3 ? right : options.find((o) => o !== right)));
     q.get('next-button').click();
   }
   assert.equal(q.get('quiz-end').hidden, false);
-  assert.equal(q.get('end-you').textContent, '6 / 8');
-  assert.equal(q.get('end-model').textContent, '8 / 8');
+  assert.equal(q.get('end-you').textContent, '3 / 5');
+  assert.equal(q.get('end-model').textContent, '5 / 5');
   assert.equal(q.get('end-title').textContent, 'The model wins by 2');
 
   const spotted = q.get('end-spotted-list').children.map(text).join(' | ');
@@ -159,7 +175,7 @@ test('the final score compares you with the model and lists the issues of this g
 
   q.get('review-button').click();
   assert.equal(q.get('quiz-play').hidden, false);
-  assert.equal(q.state().round, 7);
+  assert.equal(q.state().round, 4);
   assert.equal(q.get('next-button').textContent, 'See my score');
 });
 
