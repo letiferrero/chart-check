@@ -354,7 +354,6 @@ nav a[aria-current] { color: var(--action); background: var(--action-soft); }
 .gauge-end { fill: var(--muted); font: 600 9px var(--font); text-anchor: middle; }
 
 .score-note { margin-top: 10px; color: var(--muted); font-size: 1rem; }
-.issues-note { margin-top: -4px; margin-bottom: 10px; color: var(--muted); font-size: 1rem; }
 .levels { display: grid; gap: 6px; margin: 16px 0; }
 .levels li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 8px 14px; background: var(--tone-bg); border-left: 5px solid var(--tone); border-radius: 8px; }
 .levels strong { color: var(--tone); }
