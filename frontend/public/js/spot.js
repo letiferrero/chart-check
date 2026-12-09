@@ -211,9 +211,8 @@ function finish() {
   byId("quiz-end").hidden = false;
   byId("end-you").textContent = `${you} / ${total}`;
   byId("end-model").textContent = `${model} / ${total}`;
-  const gap = Math.abs(you - model);
-  byId("end-title").textContent = you > model ? `You beat the model by ${gap}`
-    : you === model ? "A draw with the model" : `The model wins by ${gap}`;
+  byId("end-title").textContent = you > model ? "You beat the model"
+    : you === model ? "A draw with the model" : "The model wins";
 
   const { spotted, missed } = summary();
   byId("end-spotted").hidden = spotted.size === 0;
@@ -232,8 +231,8 @@ function finish() {
 
   const modelShare = Math.round((100 * pool.filter(modelRight).length) / pool.length);
   byId("end-text").textContent =
-    `To be fair to you: our ${pool.length} quiz charts are mostly ones the model handles well ` +
-    `(it is right on ${modelShare}% of them). Each game draws ${total} at random, so New charts gives you a different set.`;
+    `Over many games the model gets about ${modelShare}% of these charts right: ` +
+    `to beat it, you need about ${Math.round(modelShare / 10)} right answers in 10.`;
   byId("end-title").focus({ preventScroll: true });
 }
 
