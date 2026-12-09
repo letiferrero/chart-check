@@ -40,43 +40,39 @@
   <main class="wrap article" id="main">
     <section id="pipeline" class="card lifted">
       <h2>Four steps, one after the other</h2>
-      <p class="section-lead">Each step only runs if the one before it passed, so a blurry photo or a
-        holiday picture never reaches the model.</p>
+      <p class="section-lead"><span class="line">Each step runs only if the one before it passed.</span><span class="line">A blurry photo or a holiday picture never reaches the model.</span></p>
       <ol class="pipeline">
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5" class="accent"/></svg></div>
           <h3>Sharp image</h3>
-          <p>Your browser checks the size and sharpness of the image. Nothing is sent yet.</p>
+          <p>Your browser checks that the image is large and sharp enough. Nothing leaves your device yet.</p>
         </li>
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-9"/><path class="accent" d="M15 4l2 2 3-3"/></svg></div>
           <h3>Is it a chart?</h3>
-          <p>A small network trained to tell charts from other images (photos, documents, text) checks it.
-            If it is wrong, you can say “analyze anyway”.</p>
+          <p>A small network checks that the image is a chart and not a photo, a document or text.
+            If it gets it wrong, you can analyze the image anyway.</p>
         </li>
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle class="accent" cx="12" cy="12" r="2"/></svg></div>
           <h3>The model looks</h3>
-          <p>The model you chose estimates how likely the chart is to be misleading, and how likely each of
-            the twelve issues is. The image is analyzed in memory and not kept.</p>
+          <p>The model you chose estimates how likely the chart is to mislead, and which of the twelve
+            issues it may have. The image is analyzed in memory and never stored.</p>
         </li>
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L20 20"/><path class="accent" d="M7.5 10h5"/></svg></div>
           <h3>You decide</h3>
-          <p>Each issue comes with what it means and what to check on the chart. The final judgement is yours.</p>
-          <span class="optional">and you can ask all three models</span>
+          <p>Each issue comes with what it means and what to look for on the chart. You can also ask all
+            three models and compare their answers. The final judgement is yours.</p>
         </li>
       </ol>
     </section>
 
     <section id="reading" class="reveal">
       <h2>How to read a result</h2>
-      <p class="section-lead">The model estimates the probability that the chart is misleading. The site does
-        not show that number: it shows one of five verdicts, each covering a range of estimates. From 50% the
-        model calls the chart misleading.</p>
+      <p class="section-lead"><span class="line">The model estimates the probability that the chart is misleading.</span><span class="line">The site does not show that number: it shows one of five verdicts, each covering a range of estimates.</span><span class="line">From 50% the model calls the chart misleading.</span></p>
       <ul class="levels" id="verdict-levels"></ul>
-      <p class="section-lead">The estimates were adjusted on charts the model did not train on, and checked on
-        500 real charts it never saw: for each verdict, the site tells you how often it was right.</p>
+      <p class="section-lead"><span class="line">The estimates were adjusted on charts the model did not train on, and checked on 500 real charts it never saw.</span><span class="line">For each verdict, the site tells you how often it was right.</span></p>
       <div class="reading">
         <div class="card">
           <div id="sample-result"></div>
@@ -118,16 +114,14 @@
 
     <section id="categories" class="reveal">
       <h2>The twelve design issues</h2>
-      <p class="section-lead">They come from Misviz, a research dataset of real charts annotated by experts.
-        A chart can have several. Click a card to see the same chart drawn without the issue.</p>
+      <p class="section-lead"><span class="line">They come from Misviz, a research dataset of real charts annotated by experts.</span><span class="line">A chart can have several of them.</span><span class="line">Click a card to see the same chart drawn without the issue.</span></p>
       <ul class="category-grid" id="category-list"></ul>
       <noscript><p>The category list needs JavaScript.</p></noscript>
     </section>
 
     <section id="models" class="reveal">
       <h2>Three models, three ways of learning</h2>
-      <p class="section-lead">All three were trained by our team on the same split of real charts and tested
-        on the same 500 charts they never saw. Numbers below are from that test.</p>
+      <p class="section-lead"><span class="line">All three were trained by our team on the same real charts, and tested on the same 500 charts they never saw.</span><span class="line">The numbers below come from that test.</span></p>
       <div class="model-cards" id="model-cards"></div>
     </section>
 
@@ -169,11 +163,11 @@
 
     <section id="dataset" class="reveal">
       <h2>Where the knowledge comes from</h2>
-      <p class="section-lead">The categories and the real charts come from
+      <p class="section-lead"><span class="line">The categories and the real charts come from
         <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a>, a dataset of 2,604 real-world
         visualizations published by UKP Lab (TU Darmstadt) for research on misleading charts, with
-        annotations under CC BY-SA 4.0. Two of the models also learned from Misviz-synth, its
-        companion set of synthetic charts.</p>
+        annotations under CC BY-SA 4.0.</span><span class="line">Two of the models also learned from
+        Misviz-synth, its companion set of synthetic charts.</span></p>
     </section>
 
     <div class="cta reveal">
