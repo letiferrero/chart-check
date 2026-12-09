@@ -143,7 +143,7 @@ test('the final score compares you with the model and lists the issues of this g
   assert.equal(q.get('quiz-end').hidden, false);
   assert.equal(q.get('end-you').textContent, '6 / 8');
   assert.equal(q.get('end-model').textContent, '8 / 8');
-  assert.equal(q.get('end-title').textContent, 'The model wins by 2');
+  assert.equal(q.get('end-title').textContent, 'The model wins');
 
   const spotted = q.get('end-spotted-list').children.map(text).join(' | ');
   const missed = q.get('end-missed-list').children.map(text);
@@ -155,7 +155,9 @@ test('the final score compares you with the model and lists the issues of this g
   const inGame = new Set(q.state().rounds.map((r) => r.chart.labels[0]?.toUpperCase() ?? 'Drawn fairly'));
   for (const name of named) assert.ok(inGame.has(name), `${name} was not in this game`);
   assert.ok(spotted.length > 0);
-  assert.match(q.get('end-text').textContent, /our 50 quiz charts .*right on 100% of them/);
+  const endText = q.get('end-text').textContent;
+  assert.match(endText, /the model gets about 100% of these charts right: to beat it, you need about 10 right answers in 10/);
+  assert.doesNotMatch(endText, /fair to you|handles well/);
 
   q.get('review-button').click();
   assert.equal(q.get('quiz-play').hidden, false);
