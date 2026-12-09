@@ -450,13 +450,14 @@ details.soft-box summary:hover { color: var(--action); }
 .stage p { margin-top: 6px; color: var(--muted); font-size: 0.9375rem; }
 .stage .optional { display: inline-block; margin-top: 8px; padding: 1px 10px; font-size: 0.75rem; font-weight: 700; color: var(--warn); background: var(--warn-bg); border-radius: 999px; }
 
-.reading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 28px; align-items: start; }
+.reading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 28px; align-items: stretch; }
 .reading .card { padding: 24px; }
 .callouts { display: grid; gap: 14px; margin-top: 6px; counter-reset: callout; }
 .callouts li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; counter-increment: callout; }
 .callouts li::before { content: counter(callout); display: grid; place-items: center; width: 30px; height: 30px; font-weight: 800; color: #fff; background: var(--action); border-radius: 50%; }
 :root[data-theme="dark"] .callouts li::before { color: #0b1120; }
 .callouts p { color: var(--muted); font-size: 0.9375rem; }
+.callouts.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 24px; margin-top: 28px; }
 .callouts strong { display: block; color: var(--ink); }
 
 .playground h3 { margin-bottom: 4px; }
@@ -546,9 +547,11 @@ input[type="range"] { width: 100%; margin-top: 18px; accent-color: var(--action)
   .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
   .pipeline::before { display: none; }
   .reading, .model-cards { grid-template-columns: minmax(0, 1fr); }
+  .callouts.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
+  .callouts.wide { grid-template-columns: minmax(0, 1fr); }
   .wrap { padding: 0 16px; }
   .site-header .wrap { flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
   nav { order: 3; width: 100%; margin-left: 0; overflow-x: auto; justify-content: space-between; }
