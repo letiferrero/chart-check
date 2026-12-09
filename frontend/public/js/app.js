@@ -20,7 +20,7 @@ let defaultModel = "";       // the API's default model
 let lastResult = null;       // the result on screen, for "Save result as image"
 let compareRun = 0;          // lets us ignore a comparison for an older chart
 let examples = [];           // real test charts offered as examples (media/examples.json)
-const EXAMPLES_SHOWN = 9;    // examples shown before "Show all" (all nine today)
+const EXAMPLES_SHOWN = 10;   // examples shown before "Show all" (all ten today: two rows of five)
 
 // ---------- Showing things ----------
 
