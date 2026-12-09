@@ -51,11 +51,15 @@ function showPanel(name, stepperName = name) {
   for (const panel of document.querySelectorAll("[data-panel]")) {
     panel.hidden = panel.dataset.panel !== name;
   }
+  document.body.dataset.view = name;   // the layout follows it (styles.css)
   showStepper(name === "empty" ? null : stepperName);
   get("chart-actions").hidden = name === "loading";
   get("examples").hidden = name !== "empty" || examples.length === 0;
   for (const id of ["demo-scenario", "model-select", "analyze-button", "retry-button"]) {
     get(id).disabled = name === "loading";
+  }
+  for (const button of document.querySelectorAll("#model-buttons button")) {
+    button.disabled = name === "loading";
   }
 
   // Moves keyboard and screen-reader users to the new content.
@@ -344,11 +348,10 @@ function showResults(result) {
   showTopCategories(isMisleading, count === 0 ? topCategories : []);
   const inactive = isMisleading === false && conditionalCategories;
   get("category-scores-panel").hidden = inactive;
-  get("category-scores-panel").open = false;
   get("inactive-category-scores").hidden = !inactive;
   get("inactive-category-scores").open = false;
   get("inactive-score-list").replaceChildren(
-    ...(inactive ? scores.map((item) => createScoreRow(item, false)) : [])
+    ...(inactive ? [...scores].sort((a, b) => b.score - a.score).map((item) => createScoreRow(item, false)) : [])
   );
   get("category-score-explanation").textContent = conditionalCategories
     ? "Category scores describe possible issues assuming a misleading chart. They are estimates, not certainties, and do not override the overall decision. Multiple categories can be flagged."
@@ -356,7 +359,7 @@ function showResults(result) {
   get("inactive-score-explanation").textContent = conditionalCategories
     ? "No category has been assigned. This category head was trained only on misleading images, so its raw scores may be high even when the binary head is negative. These values are not applied to this result."
     : "No category has been assigned. These raw head scores do not override the model's negative overall decision and are not applied to this result.";
-  get("issues-title").hidden = count === 0;
+  get("issues-box").hidden = count === 0;
   get("issues").replaceChildren(...warnings.map((warning) => createWarning(warning, modelVersion)));
   get("all-scores").replaceChildren(
     ...[...scores].sort((a, b) => b.score - a.score)
@@ -385,7 +388,6 @@ function showNotChart({ modelVersion, isMock, chartScore, message, disclaimer })
   get("results-summary").textContent = `${message} (Chart score ${chartScore.toFixed(2)}.)`;
   get("binary-evidence").hidden = true;
   get("example-truth").hidden = true;
-  get("issues-title").hidden = true;
   get("api-disclaimer").textContent = disclaimer;
   get("model-version").textContent = modelVersion;
   get("model-version").title = modelVersion;
@@ -399,8 +401,8 @@ function showScoreSections(visible) {
     get("top-categories").hidden = true;
     get("inactive-category-scores").hidden = true;
   }
-  get("issues").hidden = !visible;
-  // showResults then decides again whether this panel is shown.
+  // showResults then decides again whether these boxes are shown.
+  get("issues-box").hidden = !visible;
   get("category-scores-panel").hidden = !visible;
 }
 
@@ -619,10 +621,42 @@ get("download-button").addEventListener("click", () => {
   if (lastResult && previewUrl) saveResultImage(lastResult, previewUrl);
 });
 
-// Another model for the same chart: back to "Ready to analyze", chart kept.
+// Another model for the same chart. After a result: analyze again at once with
+// it. Before: back to "Ready to analyze", chart kept.
 get("model-select").addEventListener("change", () => {
-  if (currentFile && !activeRequest && readyToAnalyze) showPanel("ready");
+  if (!currentFile || activeRequest || !readyToAnalyze) return;
+  if (document.body.dataset.view === "results") analyze();
+  else showPanel("ready");
 });
+
+// The model buttons: one per model, in the order of CONFIG.MODEL_NAMES.
+// A click chooses the model in the hidden select, which the rest of the page reads.
+function showModelButtons() {
+  const select = get("model-select");
+  get("model-buttons").replaceChildren(...availableModels.map((id) => {
+    const info = CONFIG.MODEL_NAMES?.find((item) => item.id === id);
+    const button = element("button", "segment");
+    button.type = "button";
+    button.dataset.model = id;
+    button.title = modelName(id);
+    button.append(element("span", "segment-name", info?.short ?? modelName(id)));
+    if (info?.kind) button.append(element("span", "segment-kind", info.kind));
+    button.addEventListener("click", () => {
+      if (select.value === id) return;
+      select.value = id;
+      markChosenModel();
+      select.dispatchEvent(new Event("change"));
+    });
+    return button;
+  }));
+  markChosenModel();
+}
+
+function markChosenModel() {
+  for (const button of document.querySelectorAll("#model-buttons button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.model === get("model-select").value));
+  }
+}
 
 // Accept drops anywhere, so a missed drop does not leave the page.
 window.addEventListener("dragover", (event) => {
@@ -656,6 +690,7 @@ fetchModels().then(({ names, default: defaultName }) => {
   select.replaceChildren(
     ...availableModels.map((name) => new Option(modelName(name), name, false, name === defaultName))
   );
+  showModelButtons();
   get("model-choice").hidden = false;
 });
 

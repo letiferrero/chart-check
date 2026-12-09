@@ -74,7 +74,7 @@ function page({ clear = true, notChart = null } = {}) {
   function element() { return { hidden:false, disabled:false, value:'', listeners:{},
     classList:{toggle(){}}, addEventListener(name,fn){this.listeners[name]=fn;},
     replaceChildren(){}, append(){}, focus(){}, scrollIntoView(){}, removeAttribute(){}, click(){} }; }
-  const document = { getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},
+  const document = { body:{dataset:{}}, getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},
     querySelector(){return element();}, querySelectorAll(){return panels;}, createElement:element };
   const calls = [], steps = [];
   const scope = vm.createContext({ document, AbortController, console,

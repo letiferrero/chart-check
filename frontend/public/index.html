@@ -115,9 +115,14 @@
         <!-- Shown only when the API offers models to choose from (see app.js).
              It stays on screen, so the same chart can be analyzed with another model. -->
         <div class="model-box" id="model-choice" hidden>
-          <label for="model-select">Model</label>
-          <select id="model-select"><option value="">Default</option></select>
-          <a class="hint-text" href="how-it-works.html#models">Which one?</a>
+          <div class="model-box-head">
+            <span class="model-label" id="model-label">Model</span>
+            <a class="hint-text" href="how-it-works.html#models">Which one?</a>
+          </div>
+          <!-- One button per model (see showModelButtons in app.js). The select
+               below holds the choice for the rest of the code; it is not shown. -->
+          <div class="segmented" id="model-buttons" role="group" aria-labelledby="model-label"></div>
+          <select id="model-select" hidden tabindex="-1" aria-hidden="true"><option value="">Default</option></select>
         </div>
 
         <ol class="stepper" id="stepper" aria-label="Progress" hidden>
@@ -184,48 +189,7 @@
             the results may not be meaningful if it is not a chart.
           </p>
 
-          <h3 class="section-title" id="issues-title" hidden>What the model spotted</h3>
-          <ul class="issues" id="issues"></ul>
-
-          <div class="soft-box top-categories" id="top-categories" hidden>
-            <h3>Closest categories</h3>
-            <p>The model thinks the chart is misleading, but no single category reached the threshold.
-              These are its two best guesses, not assigned issues.</p>
-            <ul class="score-list" id="top-category-list"></ul>
-          </div>
-
-          <details class="soft-box all-scores" id="category-scores-panel">
-            <summary>All 12 category scores</summary>
-            <p id="category-score-explanation">Each score is independent and is an estimate, not a certainty.</p>
-            <ul class="score-list" id="all-scores"></ul>
-          </details>
-          <details class="soft-box all-scores" id="inactive-category-scores" hidden>
-            <summary>Raw category scores (not applied)</summary>
-            <p id="inactive-score-explanation"></p>
-            <ul class="score-list" id="inactive-score-list"></ul>
-          </details>
-
-          <div class="compare" id="compare" hidden>
-            <div class="compare-head">
-              <div>
-                <h3>Ask all three models</h3>
-                <p>Do they agree? On our test charts, the models were right much more often when they did.</p>
-              </div>
-              <button type="button" class="button" id="compare-button">Compare models</button>
-            </div>
-            <div class="compare-grid" id="compare-grid" hidden></div>
-            <p class="compare-summary" id="compare-summary" hidden></p>
-          </div>
-
-          <div class="disclaimer">
-            <p id="api-disclaimer"></p>
-            <p>
-              These results concern potential design issues. They do not say whether the data is true
-              or what the author intended. <a href="how-it-works.html#limits">Read about the limits</a>.
-            </p>
-          </div>
-          <p class="model-version">Model: <span id="model-version"></span></p>
-          <div class="actions">
+          <div class="actions result-actions">
             <button type="button" class="button" id="force-button" hidden>It is a chart: analyze anyway</button>
             <button type="button" class="button" id="download-button">Save result as image</button>
             <button type="button" class="button primary" id="another-button">Check another chart</button>
@@ -245,6 +209,57 @@
           </div>
         </div>
       </section>
+    </div>
+
+    <!-- The rest of a result, across the whole width below the chart and the verdict.
+         It is shown and hidden with the results panel (same data-panel). -->
+    <div class="results-more" data-panel="results" hidden>
+      <div class="results-grid">
+        <section class="card result-card" id="issues-box" hidden>
+          <h3 class="card-title" id="issues-title">What the model spotted</h3>
+          <ul class="issues" id="issues"></ul>
+        </section>
+
+        <section class="card result-card" id="top-categories" hidden>
+          <h3 class="card-title">Closest categories</h3>
+          <p class="card-lead">The model thinks the chart is misleading, but no single category reached the threshold.
+            These are its two best guesses, not assigned issues.</p>
+          <ul class="score-list" id="top-category-list"></ul>
+        </section>
+
+        <section class="card result-card" id="category-scores-panel">
+          <h3 class="card-title">All 12 category scores</h3>
+          <p class="card-lead" id="category-score-explanation">Each score is independent and is an estimate, not a certainty.</p>
+          <ul class="score-list" id="all-scores"></ul>
+        </section>
+
+        <details class="card result-card raw-scores" id="inactive-category-scores" hidden>
+          <summary>Raw category scores (not applied)</summary>
+          <p class="card-lead" id="inactive-score-explanation"></p>
+          <ul class="score-list" id="inactive-score-list"></ul>
+        </details>
+      </div>
+
+      <section class="card compare" id="compare" hidden>
+        <div class="compare-head">
+          <div>
+            <h3 class="card-title">Ask all three models</h3>
+            <p>Do they agree? On our test charts, the models were right much more often when they did.</p>
+          </div>
+          <button type="button" class="button" id="compare-button">Compare models</button>
+        </div>
+        <div class="compare-grid" id="compare-grid" hidden></div>
+        <p class="compare-summary" id="compare-summary" hidden></p>
+      </section>
+
+      <div class="disclaimer">
+        <p id="api-disclaimer"></p>
+        <p>
+          These results concern potential design issues. They do not say whether the data is true
+          or what the author intended. <a href="how-it-works.html#limits">Read about the limits</a>.
+          Model: <span id="model-version"></span>.
+        </p>
+      </div>
     </div>
   </main>
 

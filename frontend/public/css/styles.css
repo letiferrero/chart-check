@@ -264,10 +264,21 @@ nav a[aria-current] { color: var(--action); background: var(--action-soft); }
 .panel [data-panel] { animation: slide-in 0.35s ease-out; }
 @keyframes slide-in { from { opacity: 0; transform: translateY(8px); } }
 
-.model-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -6px 0 22px; padding: 10px 14px; background: var(--surface-2); border-radius: var(--radius-small); }
-.model-box label { font-weight: 700; font-size: 0.9375rem; }
-.model-box select { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.model-box { margin: -6px 0 18px; }
+.model-box-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.model-label { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .model-box .hint-text { font-size: 0.875rem; }
+
+/* The model buttons: one segmented control, the chosen model filled in. */
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; }
+.segment { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 52px; padding: 6px 8px; font: inherit; color: var(--muted); text-align: center; background: transparent; border: 0; border-radius: 10px; cursor: pointer; transition: background-color 0.2s, color 0.2s, box-shadow 0.2s; }
+.segment:hover:not(:disabled):not([aria-pressed="true"]) { color: var(--ink); background: var(--surface); }
+.segment:disabled { cursor: default; opacity: 0.6; }
+.segment[aria-pressed="true"] { color: #fff; background: linear-gradient(135deg, var(--action), var(--action-strong)); box-shadow: 0 6px 16px color-mix(in srgb, var(--action) 35%, transparent); }
+:root[data-theme="dark"] .segment[aria-pressed="true"] { color: #0b1120; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .segment[aria-pressed="true"] { color: #0b1120; } }
+.segment-name { font-weight: 750; font-size: 0.9375rem; line-height: 1.2; }
+.segment-kind { font-size: 0.75rem; line-height: 1.2; opacity: 0.85; }
 
 .mini-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin-top: 18px; }
 .mini-list a { display: flex; align-items: center; gap: 12px; padding: 6px 8px; color: var(--ink); font-size: 0.9375rem; line-height: 1.3; text-decoration: none; border-radius: 8px; transition: background-color 0.2s; }
@@ -379,8 +390,36 @@ details.soft-box summary:hover { color: var(--action); }
 .meter-fill { display: block; height: 100%; width: var(--value, 0%); background: var(--action); border-radius: 999px; transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .flagged .meter-fill { background: var(--flag); }
 
+/* ---------- Results: layout ----------
+   Top: the chart and the verdict side by side, the same height, their buttons
+   on one line at the bottom. Below, across the whole width: what the model
+   spotted next to the category scores, then the model comparison. */
+body[data-view="results"] .workspace { align-items: stretch; }
+body[data-view="results"] .chart-pane { position: static; display: flex; flex-direction: column; }
+body[data-view="results"] .preview { flex: 1; display: flex; flex-direction: column; }
+body[data-view="results"] .preview-frame { flex: 1; align-items: center; }
+body[data-view="results"] .preview .actions { margin-top: auto; }
+body[data-view="results"] .panel { display: flex; flex-direction: column; }
+body[data-view="results"] .panel > [data-panel="results"] { flex: 1; display: flex; flex-direction: column; }
+.panel [data-panel] > .result-actions { margin-top: auto; padding-top: 22px; }
+
+.results-more { display: grid; gap: 28px; margin-top: 28px; animation: slide-in 0.35s ease-out; }
+.results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px; }
+.result-card { padding: 24px 28px; }
+.card-title { font-size: 1.125rem; }
+.card-lead { margin-top: 6px; color: var(--muted); font-size: 0.9375rem; }
+.result-card .issues { margin-top: 14px; }
+.result-card .issue-card { background: var(--surface-2); border-color: transparent; box-shadow: none; }
+.result-card .score-list li { grid-template-columns: minmax(0, 1fr) minmax(80px, 140px) 52px; }
+details.raw-scores summary { font-weight: 700; cursor: pointer; list-style-position: inside; }
+details.raw-scores summary:hover { color: var(--action); }
+/* Category scores alone on their row (no issue named): two columns. */
+.results-grid:not(:has(> #issues-box:not([hidden]))):not(:has(> #top-categories:not([hidden]))) .score-list { columns: 2; column-gap: 48px; }
+.score-list li { break-inside: avoid; }
+.results-more .disclaimer { margin-top: 0; }
+
 /* ---------- Results: comparison ---------- */
-.compare { margin-top: 20px; padding: 18px; border: 1px dashed var(--soft); border-radius: var(--radius-small); }
+.compare { padding: 24px 28px; }
 .compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .compare-head p { margin-top: 4px; color: var(--muted); font-size: 0.9375rem; max-width: 30rem; }
 .compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
@@ -396,7 +435,6 @@ details.soft-box summary:hover { color: var(--action); }
 
 .disclaimer { margin-top: 20px; padding: 14px 16px; background: var(--surface-2); border-radius: var(--radius-small); font-size: 0.875rem; color: var(--muted); }
 .disclaimer p + p { margin-top: 8px; }
-.model-version { margin-top: 12px; color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
 
 .error-details { margin-top: 16px; padding: 14px 16px; background: var(--flag-bg); border-radius: var(--radius-small); overflow-wrap: anywhere; }
 .error-details ul { margin-top: 6px; padding-left: 20px; list-style: disc; }
@@ -566,7 +604,10 @@ input[type="range"] { width: 100%; margin-top: 18px; accent-color: var(--action)
   .strength-dots { display: none; }
   .compare-grid, .category-grid, .quiz-options { grid-template-columns: minmax(0, 1fr); }
   .stepper li { font-size: 0.75rem; padding: 6px 8px; }
-  .score-list li { grid-template-columns: minmax(0, 1fr) 60px 46px; }
+  .score-list li, .result-card .score-list li { grid-template-columns: minmax(0, 1fr) 60px 46px; }
+  .results-grid .score-list { columns: 1 !important; }
+  .result-card, .compare { padding: 20px 16px; }
+  .results-more, .results-grid { gap: 16px; }
   .slider-row { grid-template-columns: minmax(0, 1fr); }
 }
 

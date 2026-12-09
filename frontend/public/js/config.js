@@ -15,12 +15,13 @@ const CONFIG = {
   MODELS_URL: "/api/models",
 
   // The names visitors see for the models of GET /models, in the order of the
-  // menu. "id" is the name the API uses (the model's folder or file in the
-  // bucket). A model not listed here appears after these, under its id.
+  // model buttons. "id" is the name the API uses (the model's folder or file in
+  // the bucket); "short" and "kind" are the two lines of its button. A model not
+  // listed here appears after these, under its id.
   MODEL_NAMES: [
-    { id: "cnn_from_scratch_real_only", name: "Basic model (CNN)" },
-    { id: "efficientnet_b0_sequential_10k_real", name: "Vision model (EfficientNet)" },
-    { id: "siglip_sequential_10k_real_binary", name: "Vision-language model (SigLIP)" },
+    { id: "cnn_from_scratch_real_only", name: "Basic model (CNN)", short: "CNN", kind: "Basic" },
+    { id: "efficientnet_b0_sequential_10k_real", name: "Vision model (EfficientNet)", short: "EfficientNet", kind: "Vision" },
+    { id: "siglip_sequential_10k_real_binary", name: "Vision-language model (SigLIP)", short: "SigLIP", kind: "Vision-language" },
   ],
 
   // Says whether an uploaded image looks like a chart (POST /check-chart).

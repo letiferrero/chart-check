@@ -24,7 +24,7 @@ function page() {
     'inconsistent binning size','inconsistent tick intervals','inverted axis','misrepresentation','truncated axis']
     .map(name=>({id:name,label:name,name,check:'Check the chart',explanation:'What it is'}));
   const scope=vm.createContext({console, AbortController, URLSearchParams,
-    document:{getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},
+    document:{body:element(),getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},
       querySelector:element,querySelectorAll:()=>[],createElement:element},
     window:{matchMedia:()=>({matches:false}),addEventListener(){}},
     CONFIG:{MAX_FILE_BYTES:10_000_000,USE_MOCK:true}, CATEGORIES:[],
@@ -171,7 +171,7 @@ test('each flagged category gets a card with its meaning, what to check and a li
   assert.match(texts,/What it means/);
   assert.match(texts,/What to check/);
   assert.equal(card.children.at(-1).href,'how-it-works.html#truncated-axis');
-  assert.equal(p.elements.get('issues-title').hidden,false);
+  assert.equal(p.elements.get('issues-box').hidden,false);
 });
 test('all category scores are listed from the highest',()=>{
   const p=page();
