@@ -49,12 +49,43 @@ EXAMPLES = [
     "real/test/1496",   # no issue, map
 ]
 
-# "Spot the issue": real charts (any split) with one annotated issue that
-# SigLIP C finds with a high score, plus two with none. Not the most obvious ones.
+# "Spot the issue": 50 real test and validation charts (the model never trained
+# on them) with exactly one annotated issue, or none, at least 480 pixels on
+# their long side. Every issue type is there; each game draws eight at random
+# (frontend/public/js/spot.js). Mostly charts SigLIP C gets right (the decision,
+# and the top category when misleading): it is right on 45 of the 50. The five
+# it gets wrong are marked. Types where it is never or rarely right have only one
+# or two charts. real/test/1280 is also an example: it is the only binning chart
+# the model gets right.
 QUIZ = [
-    "real/test/40", "real/train/8", "real/validation/191", "real/test/1043", "real/validation/200",
-    "real/validation/28", "real/test/1136", "real/test/97", "real/validation/159", "real/test/722",
-    "real/validation/135", "real/test/1744", "real/test/1920",
+    # misrepresentation
+    "real/test/1391", "real/test/781", "real/validation/118", "real/validation/90",
+    # 3d
+    "real/test/162", "real/validation/99", "real/test/908", "real/validation/151",
+    # truncated axis (model wrong: real/test/1241)
+    "real/test/131", "real/validation/29", "real/validation/8", "real/validation/216", "real/test/1241",
+    # inappropriate use of pie chart (model wrong: real/test/754)
+    "real/test/925", "real/validation/15", "real/test/1064", "real/validation/161", "real/test/754",
+    # inconsistent tick intervals
+    "real/validation/48", "real/validation/100", "real/test/1088", "real/test/152",
+    # dual axis
+    "real/validation/38", "real/test/122", "real/test/186", "real/test/86",
+    # inappropriate use of line chart
+    "real/validation/223", "real/test/1136", "real/validation/5", "real/validation/178",
+    # discretized continuous variable
+    "real/validation/28", "real/validation/27", "real/validation/39", "real/test/1265",
+    # inconsistent binning size
+    "real/test/1280",
+    # inappropriate item order (model wrong: real/validation/23)
+    "real/test/18", "real/validation/23",
+    # inappropriate axis range (model wrong: real/test/73)
+    "real/test/73",
+    # inverted axis (model wrong: real/test/1178)
+    "real/test/1178",
+    # no issue
+    "real/test/1910", "real/validation/311", "real/validation/334", "real/test/1528",
+    "real/validation/360", "real/test/1626", "real/validation/393", "real/test/1922",
+    "real/validation/387", "real/test/2016", "real/validation/358",
 ]
 
 
