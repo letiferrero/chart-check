@@ -188,8 +188,8 @@ function showAnswer(item, justAnswered) {
   feedback.dataset.tone = right ? "ok" : "flag";
   byId("feedback-drawing").replaceChildren(...(answer ? [createDrawing(answer)] : []));
   byId("feedback-title").textContent = answer
-    ? (right ? `Right: ${answer.name}` : `Not quite: the experts said ${answer.name}`)
-    : (right ? "Right: nothing misleading here" : "Not quite: the experts found nothing misleading");
+    ? (right ? `Right: ${answer.name}` : `Not quite: it is ${answer.name}`)
+    : (right ? "Right: nothing misleading here" : "Not quite: nothing misleading here");
   // The sentence about this very chart, when there is one; else the general one.
   byId("feedback-text").textContent = chart.note || (answer
     ? answer.explanation
@@ -203,7 +203,7 @@ function showAnswer(item, justAnswered) {
     modelLine.push(misleading
       ? `${verdictFor(model.score).title.toLowerCase()}, most likely issue: ${category?.name ?? model.category}.`
       : `${verdictFor(model.score).title.toLowerCase()}.`,
-    modelRight(chart) ? " Right, like the experts." : " Not what the experts said.");
+    modelRight(chart) ? " Right." : " Wrong.");
   } else {
     modelLine.push("no recorded answer for this chart.");
   }
