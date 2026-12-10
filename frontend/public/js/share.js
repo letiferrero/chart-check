@@ -93,7 +93,7 @@ async function saveResultImage(result, chartUrl) {
   context.fillStyle = SHARE_COLOURS.ink;
   context.font = font(20, 700);
   if (result.warnings.length) {
-    context.fillText("What the model spotted", x, y);
+    context.fillText("Possible issues to check", x, y);
     y += 32;
     for (const warning of result.warnings.slice(0, 4)) {
       context.font = font(20, 600);

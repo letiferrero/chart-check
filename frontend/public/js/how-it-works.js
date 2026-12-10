@@ -60,7 +60,7 @@ function sampleResult() {
   meaning.append(element("strong", "", "What it means: "), category.explanation);
   card.append(head, meaning);
 
-  const compare = element("p", "compare-summary", "④ Compare models: the three models agree.");
+  const compare = element("p", "compare-summary", "④ Compare models: all three give the same verdict.");
   $("sample-result").replaceChildren(box, evidence, card, compare);
 }
 

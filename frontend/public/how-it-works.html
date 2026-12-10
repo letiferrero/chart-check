@@ -32,15 +32,39 @@
     <div class="wrap">
       <p class="eyebrow">How it works</p>
       <h1>From a picture of a chart to a second opinion</h1>
-      <p class="hero-lead">What happens to your chart, how to read the numbers that come back,
-        and the twelve design issues the models were trained to recognise.</p>
+      <p class="hero-lead">The short version first: what it does, what it does not, how to read a result.
+        Then, <a href="#deeper">if you want more</a>, the issues and the models, and the
+        <a href="#details">project details</a>.</p>
     </div>
   </section>
 
   <main class="wrap article" id="main">
+    <!-- Three levels: the short version for everyone (1), an optional deeper
+         part (2) and the project details (3). -->
     <section id="pipeline" class="card lifted">
-      <h2>Four steps, one after the other</h2>
-      <p class="section-lead"><span class="line">Each step runs only if the one before it passed.</span><span class="line">A blurry photo or a holiday picture never reaches the model.</span></p>
+      <p class="level-tag">1 · In short</p>
+      <h2>What it does, and what it does not</h2>
+      <div class="quick">
+        <div class="quick-col">
+          <h3>What it does</h3>
+          <ul>
+            <li>Checks that your image is sharp and is a chart.</li>
+            <li>Estimates how likely the chart’s design is to mislead.</li>
+            <li>If it calls the chart misleading, names the issues worth checking, among twelve.</li>
+          </ul>
+        </div>
+        <div class="quick-col quick-no">
+          <h3>What it does not do</h3>
+          <ul>
+            <li>Check whether the data is true.</li>
+            <li>Read the numbers on the axes.</li>
+            <li>Show where the problem is on your chart.</li>
+            <li>Know the context or what the author meant.</li>
+          </ul>
+        </div>
+      </div>
+      <h3 class="steps-title">Four steps, one after the other</h3>
+      <p class="section-lead"><span class="line">Each step runs only if the one before it passed.</span><span class="line">An image that is too small or blurry is stopped in your browser; one that does not look like a chart is stopped before the analysis, unless you choose to analyze it anyway.</span></p>
       <ol class="pipeline">
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5" class="accent"/></svg></div>
@@ -72,15 +96,41 @@
       <h2>How to read a result</h2>
       <p class="section-lead"><span class="line">The model estimates the probability that the chart is misleading.</span><span class="line">The site does not show that number: it shows one of five verdicts, each covering a range of estimates.</span><span class="line">From 50% the model calls the chart misleading.</span></p>
       <ul class="levels" id="verdict-levels"></ul>
-      <p class="section-lead"><span class="line">The estimates were adjusted on charts the model did not train on, and checked on 500 real charts it never saw.</span><span class="line">For each verdict, the site tells you how often it was right.</span></p>
       <div class="reading">
         <div class="card">
           <div id="sample-result"></div>
         </div>
-        <div class="card playground">
-          <h3>Try an estimate</h3>
-          <p>Move the slider to see which verdict each estimate gives, and how often that verdict was right on
-            our 500 test charts, for each model.</p>
+        <div>
+          <p class="eyebrow callouts-title">What each part of the example means</p>
+          <ol class="callouts">
+        <li><strong>The overall verdict</strong><p>The model’s answer in plain words. The fuller the gauge,
+          the surer the model is that the chart misleads; past the mark at the top, it calls it misleading.</p></li>
+        <li><strong>How reliable it is</strong><p>How often this same answer turned out to be right on the
+          charts we tested the model on.</p></li>
+        <li><strong>Possible issues to check</strong><p>The tricks the model thinks the chart uses, shown only
+          when it calls the chart misleading. Each percentage says how likely that trick is, if the chart is
+          misleading. The model does not show where the trick is: check the chart yourself.</p></li>
+        <li><strong>Ask the other models</strong><p>A second and third opinion on the verdict. When all three give the same
+          verdict, it is right <span id="agree-accuracy">94%</span> of the time. When they disagree, take extra care:
+          the default model is then right only <span id="disagree-accuracy">74%</span> of the time. Agreeing on the
+          verdict does not mean agreeing on the issue.</p></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <div class="level-head reveal" id="deeper">
+      <p class="level-tag">2 · Go deeper <span>optional</span></p>
+      <h2>How estimates become verdicts, the twelve issues, the three models</h2>
+      <p class="section-lead">You do not need this part to use the site.</p>
+    </div>
+
+    <section id="demo" class="reveal">
+      <div class="card playground">
+        <p class="demo-tag">Demo · not a real chart</p>
+        <h3>Try an estimate</h3>
+        <p>Pick a made-up estimate with the slider to see which verdict the site would show, and how often
+          that verdict was right on our 500 test charts, for each model.</p>
           <div class="model-tabs" id="model-tabs" role="group" aria-label="Model"></div>
           <div class="slider-row">
             <div class="verdict" id="play-verdict">
@@ -96,20 +146,6 @@
           <div class="slider-scale"><span>0% · not misleading</span><span>50%</span><span>100% · misleading</span></div>
           <div class="evidence" id="play-evidence"></div>
         </div>
-      </div>
-      <p class="eyebrow callouts-title">What each part of the example means</p>
-      <ol class="callouts wide">
-        <li><strong>The overall verdict</strong><p>The model’s answer in plain words. The fuller the gauge,
-          the surer the model is that the chart misleads; past the mark at the top, it calls it misleading.</p></li>
-        <li><strong>How reliable it is</strong><p>How often this same answer turned out to be right on the
-          charts we tested the model on.</p></li>
-        <li><strong>The issues it spotted</strong><p>The tricks the model thinks the chart uses, each with how
-          sure it is. Shown only when the chart is called misleading. A chart can use more than one trick, so
-          the numbers do not add up to 100%.</p></li>
-        <li><strong>Ask the other models</strong><p>A second and third opinion. When all three models agree,
-          they are right <span id="agree-accuracy">94%</span> of the time. When they disagree, take extra care:
-          the default model is then right only <span id="disagree-accuracy">74%</span> of the time.</p></li>
-      </ol>
     </section>
 
     <section id="categories" class="reveal">
@@ -125,6 +161,25 @@
       <div class="model-cards" id="model-cards"></div>
     </section>
 
+    <div class="level-head reveal" id="details">
+      <p class="level-tag">3 · Project details</p>
+      <h2>Data, evaluation and limits</h2>
+    </div>
+
+    <section id="dataset" class="reveal">
+      <h2>Where the knowledge comes from</h2>
+      <p class="section-lead"><span class="line">The categories and the real charts come from
+        <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a>, a dataset of 2,604 real-world
+        visualizations published by UKP Lab (TU Darmstadt) for research on misleading charts, with
+        annotations under CC BY-SA 4.0.</span><span class="line">Two of the models also learned from
+        Misviz-synth, its companion set of synthetic charts.</span></p>
+    </section>
+
+    <section id="evaluation" class="reveal">
+      <h2>How we tested it</h2>
+      <p class="section-lead"><span class="line">The estimates were adjusted on charts the models did not train on, so that they match reality: out of 100 charts estimated at 80%, about 80 are misleading.</span><span class="line">Then all three models were tested on the same 500 real charts they never saw.</span><span class="line">The reliability shown with each verdict, the figures on the model cards and the agreement figures all come from that test.</span></p>
+    </section>
+
     <section id="limits" class="reveal">
       <h2>Limits and questions</h2>
       <div class="faq">
@@ -134,12 +189,14 @@
         <details><summary>What does “Likely misleading” mean?</summary>
           <p>The model estimated between 70% and 90% that the chart is misleading. The estimates were adjusted
             on charts the model did not train on so that they match reality: out of 100 charts estimated at 80%,
-            about 80 are really misleading. We checked this on 500 test charts (the slider above). It holds for
+            about 80 are really misleading. We checked this on 500 test charts (try it in the demo above). It holds for
             charts like those in our dataset; on very different charts it is less reliable.</p></details>
         <details><summary>What does “82%” next to an issue mean?</summary>
-          <p>The model’s estimate that this issue is in the chart. Each issue is estimated on its own and a chart
-            can have several, so the percentages do not add up to 100%. Only issues at 50% or more are shown as cards;
-            all twelve are under “All 12 category scores”.</p></details>
+          <p>The model’s estimate that this issue is in the chart, <em>if the chart is misleading</em>: the issue
+            scores were learned on misleading charts only, so they are applied only when the overall verdict is
+            misleading. Each issue is estimated on its own and a chart can have several, so the percentages do not
+            add up to 100%. Only issues at 50% or more are shown under “Possible issues to check”; all twelve are
+            under “All 12 category scores”.</p></details>
         <details><summary>If no issue is found, is the chart fine?</summary>
           <p>Not necessarily. The models can miss problems, and some kinds of misleading design are not among
             the twelve categories. Treat “likely not misleading” as “nothing obvious found”.</p></details>
@@ -151,7 +208,8 @@
             give it away. Reading the axis numbers is a possible next step for the project.</p></details>
         <details><summary>Why do the models sometimes disagree?</summary>
           <p>They learned in different ways (see above). Disagreement is useful information: on our test
-            charts, the models were wrong much more often when they disagreed.</p></details>
+            charts, the verdict was wrong much more often when the models disagreed on it. The models can also give
+            the same verdict but point to different issues.</p></details>
         <details><summary>Is the context taken into account?</summary>
           <p>No. Some flagged choices are reasonable for a particular subject or audience: a non-zero axis
             for body temperature, for example. Use the result as a reason to look again, not as a verdict.</p></details>
@@ -159,15 +217,6 @@
           <p>The sharpness check runs in your browser. The image is then sent to our analysis service,
             analyzed in memory and not stored. “Save result as image” is made in your browser.</p></details>
       </div>
-    </section>
-
-    <section id="dataset" class="reveal">
-      <h2>Where the knowledge comes from</h2>
-      <p class="section-lead"><span class="line">The categories and the real charts come from
-        <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a>, a dataset of 2,604 real-world
-        visualizations published by UKP Lab (TU Darmstadt) for research on misleading charts, with
-        annotations under CC BY-SA 4.0.</span><span class="line">Two of the models also learned from
-        Misviz-synth, its companion set of synthetic charts.</span></p>
     </section>
 
     <div class="cta reveal">

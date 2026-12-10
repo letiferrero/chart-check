@@ -95,16 +95,42 @@ function showTally() {
   byId("quiz-bar").style.setProperty("--done", `${(100 * answered) / rounds.length}%`);
 }
 
+// The chart, its number and its answers change together: the new image is
+// loaded first, and until then the previous chart stays with its own answers
+// (locked), so nobody can answer the wrong chart. The next image is fetched ahead.
+let showRun = 0;
 function show() {
+  const run = ++showRun;
+  const src = `media/${rounds[round].chart.file}`;
+  const image = byId("quiz-image");
+  if (typeof Image === "undefined" || image.getAttribute?.("src") === src) {
+    render();
+    return;
+  }
+  for (const option of byId("quiz-options").children) option.disabled = true;
+  byId("quiz-play").dataset.loading = "true";
+  byId("next-button").disabled = byId("prev-button").disabled = true;
+  const next = new Image();
+  next.src = src;
+  const ready = next.decode ? next.decode() : Promise.resolve();
+  ready.catch(() => {}).then(() => {
+    if (run !== showRun) return;
+    image.src = src;
+    render();
+  });
+}
+
+function render() {
   const item = rounds[round];
+  delete byId("quiz-play").dataset.loading;
+  byId("next-button").disabled = byId("prev-button").disabled = false;
   byId("quiz-count").textContent = `Chart ${round + 1} of ${rounds.length}`;
-  byId("quiz-image").src = `media/${item.chart.file}`;
-  byId("quiz-options").replaceChildren(...item.options.map((text) => {
-    const button = element("button", "", text);
-    button.type = "button";
-    button.addEventListener("click", () => choose(text));
-    return button;
-  }));
+  if (typeof Image !== "undefined") {
+    byId("quiz-image").src = `media/${item.chart.file}`;
+    const upcoming = rounds[round + 1];
+    if (upcoming) new Image().src = `media/${upcoming.chart.file}`;
+  }
+  byId("quiz-options").replaceChildren(...item.options.map(optionButton));
   showTally();
   if (item.choice === null) {
     byId("quiz-feedback").hidden = true;
@@ -112,6 +138,18 @@ function show() {
     showAnswer(item, false);
   }
   showNav();
+}
+
+// An answer: the issue's name, with a few everyday words under it.
+function optionButton(text) {
+  const button = element("button");
+  button.type = "button";
+  button.dataset.answer = text;
+  const category = CATEGORIES.find((c) => c.name === text);
+  button.append(element("span", "option-name", text),
+    ...(category?.plain ? [element("span", "option-plain", category.plain)] : []));
+  button.addEventListener("click", () => choose(text));
+  return button;
 }
 
 function showNav() {
@@ -139,8 +177,8 @@ function showAnswer(item, justAnswered) {
   const right = choice === correct;
   for (const option of byId("quiz-options").children) {
     option.disabled = true;
-    if (option.textContent === correct) option.classList.add("right");
-    if (!right && option.textContent === choice) {
+    if (option.dataset.answer === correct) option.classList.add("right");
+    if (!right && option.dataset.answer === choice) {
       option.classList.add("wrong");
       if (justAnswered) option.classList.add("just");
     }
@@ -152,9 +190,10 @@ function showAnswer(item, justAnswered) {
   byId("feedback-title").textContent = answer
     ? (right ? `Right: ${answer.name}` : `Not quite: the experts said ${answer.name}`)
     : (right ? "Right: nothing misleading here" : "Not quite: the experts found nothing misleading");
-  byId("feedback-text").textContent = answer
+  // The sentence about this very chart, when there is one; else the general one.
+  byId("feedback-text").textContent = chart.note || (answer
     ? answer.explanation
-    : "Some charts are simply drawn fairly. Being suspicious of everything is not the goal either.";
+    : "Nothing here bends the data: the scale, the order and the shapes match the numbers.");
 
   const model = chart.model;
   const modelLine = [element("strong", "", `${MODEL_NAME}: `)];

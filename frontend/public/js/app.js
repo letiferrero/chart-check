@@ -514,6 +514,7 @@ function fillCompareCard(card, result) {
   const described = describeResult(result);
   card.dataset.tone = described.tone;
   const issue = described.warnings[0];
+  card.dataset.issue = issue ? issue.category.name : "";
   card.replaceChildren(
     card.firstChild,
     ...(described.score === null ? [] : [createGauge(described.score, described.tone, true)]),
@@ -538,7 +539,8 @@ async function compareModels() {
     try {
       const result = await analyzeChart(file, new AbortController(), get("demo-scenario").value, model, forceAnalyze);
       if (run !== compareRun) return undefined;
-      return { model, decision: fillCompareCard(cards[index], result) };
+      const decision = fillCompareCard(cards[index], result);
+      return { model, decision, issue: cards[index].dataset.issue || null };
     } catch (error) {
       if (run !== compareRun) return undefined;
       cards[index].dataset.state = "error";
@@ -553,9 +555,11 @@ async function compareModels() {
   get("compare-summary").hidden = false;
 }
 
-// What the comparison says. answers: [{ model, decision }] with decision true
-// (misleading), false (not misleading) or null (the model gave no answer: an
-// error, or "not a chart"). The test-chart figures describe the three recorded
+// What the comparison says. answers: [{ model, decision, issue }] with decision
+// true (misleading), false (not misleading) or null (the model gave no answer: an
+// error, or "not a chart"), and issue the top issue named, if any. Agreement is
+// about the verdict only; when the models call the chart misleading, the text
+// says whether they also name the same issue. The test-chart figures describe the three recorded
 // website models answering together (EVIDENCE.agreement.models), so they are
 // shown only when exactly those models all answered.
 function agreementText(answers) {
@@ -572,15 +576,28 @@ function agreementText(answers) {
   const sameModels = missing.length === 0 && recorded.length === known.length &&
     recorded.every((model) => known.some((answer) => answer.model === model));
   const who = missing.length ? `The ${known.length} models that answered` : "The models";
-  if (!agreement || !sameModels) return `${who} ${agree ? "agree" : "disagree"}.` + missingText;
+  const issues = agree && known[0].decision === true ? issueAgreementText(known) : "";
+  if (!agreement || !sameModels) {
+    return `${who} ${agree ? "agree" : "disagree"} on the overall verdict.` + issues + missingText;
+  }
 
   return agree
-    ? `The models agree. On our test charts, when all three agreed, the default model was right ` +
-      `${percent(Math.round(agreement.agreeAccuracy * agreement.agreeCharts), agreement.agreeCharts)}% of the time ` +
-      `(${agreement.agreeCharts} of ${EVIDENCE.charts} charts).`
-    : `The models disagree, so treat this result with extra care. On our test charts, when they disagreed, ` +
-      `the default model was right only ${percent(Math.round(agreement.disagreeAccuracy * agreement.disagreeCharts), agreement.disagreeCharts)}% ` +
+    ? `The models agree on the overall verdict. On our test charts, when all three gave the same verdict, ` +
+      `it was right ${percent(Math.round(agreement.agreeAccuracy * agreement.agreeCharts), agreement.agreeCharts)}% ` +
+      `of the time (${agreement.agreeCharts} of ${EVIDENCE.charts} charts).` + issues
+    : `The models disagree on the overall verdict, so treat this result with extra care. On our test charts, ` +
+      `when they disagreed, the default model was right only ${percent(Math.round(agreement.disagreeAccuracy * agreement.disagreeCharts), agreement.disagreeCharts)}% ` +
       `of the time (${agreement.disagreeCharts} of ${EVIDENCE.charts} charts).`;
+}
+
+// All the models call the chart misleading: do they also point to the same issue?
+// The agreement figures are about the verdict, so this is said apart.
+function issueAgreementText(known) {
+  const names = known.map((answer) => answer.issue);
+  if (names.every((name) => name && name === names[0])) {
+    return ` They also name the same top issue, ${names[0]}; the figures above are about the verdict only.`;
+  }
+  return " They do not name the same issue, though: agreeing on the verdict does not confirm any of the issues.";
 }
 
 function listNames(names) {
@@ -723,6 +740,16 @@ function showExamples(all) {
 }
 
 get("more-examples").addEventListener("click", () => showExamples(true));
+
+// "Try an example", beside "Choose a file": a real chart at random, never the
+// same one twice in a row.
+let lastExample = null;
+get("example-button").addEventListener("click", () => {
+  const pool = examples.length > 1 ? examples.filter((item) => item !== lastExample) : examples;
+  if (pool.length === 0) return;
+  lastExample = pool[Math.floor(Math.random() * pool.length)];
+  loadExample(lastExample);
+});
 if (typeof fetch === "function") {
   fetch("media/examples.json")
     .then((response) => (response.ok ? response.json() : []))
@@ -730,6 +757,7 @@ if (typeof fetch === "function") {
       examples = Array.isArray(list) ? list.filter((item) => item && item.file && Array.isArray(item.labels)) : [];
       showExamples(false);
       get("examples").hidden = examples.length === 0;
+      get("example-button").hidden = get("examples-jump").hidden = examples.length === 0;
     })
     .catch(() => {});
 }

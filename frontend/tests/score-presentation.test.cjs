@@ -219,7 +219,7 @@ const SIGLIP='siglip_sequential_10k_real_binary', EFFNET='efficientnet_b0_sequen
 const answers=(siglip,effnet,cnn)=>[{model:SIGLIP,decision:siglip},{model:EFFNET,decision:effnet},{model:CNN,decision:cnn}];
 test('model agreement is explained with the test-chart accuracy',()=>{
   const p=page();
-  assert.match(p.scope.agreementText(answers(true,true,true)),/agree\. .*right 94% of the time \(363 of 500/);
+  assert.match(p.scope.agreementText(answers(true,true,true)),/agree on the overall verdict\. .*right 94% of the time \(363 of 500/);
   assert.match(p.scope.agreementText(answers(false,false,false)),/right 94% of the time/);
   assert.match(p.scope.agreementText(answers(true,false,true)),/disagree.*only 74%/);
   assert.match(p.scope.agreementText(answers(true,null,null)),/Not enough/);
@@ -228,7 +228,7 @@ test('a partial comparison does not get the three-model figures',()=>{
   const p=page();
   const missingCnn=p.scope.agreementText(answers(true,true,null));
   assert.doesNotMatch(missingCnn,/94%|363/);
-  assert.match(missingCnn,/2 models that answered agree\. cnn_from_scratch_real_only gave no answer/);
+  assert.match(missingCnn,/2 models that answered agree on the overall verdict\..* cnn_from_scratch_real_only gave no answer/);
   // The default model itself failed.
   const missingSiglip=p.scope.agreementText(answers(null,true,true));
   assert.doesNotMatch(missingSiglip,/94%|default model was right/);
@@ -247,6 +247,15 @@ test('a "not a chart" answer counts as no answer',()=>{
 test('a site with two models gets no three-model figures',()=>{
   const p=page();
   const two=[{model:SIGLIP,decision:true},{model:EFFNET,decision:true}];
-  assert.equal(p.scope.agreementText(two),'The models agree.');
-  assert.equal(p.scope.agreementText([{model:SIGLIP,decision:true},{model:EFFNET,decision:false}]),'The models disagree.');
+  assert.match(p.scope.agreementText(two),/^The models agree on the overall verdict\./);
+  assert.equal(p.scope.agreementText([{model:SIGLIP,decision:true},{model:EFFNET,decision:false}]),'The models disagree on the overall verdict.');
+});
+test('agreeing on the verdict is not presented as agreeing on the issue',()=>{
+  const p=page();
+  const same=[{model:SIGLIP,decision:true,issue:'Truncated axis'},{model:EFFNET,decision:true,issue:'Truncated axis'},{model:CNN,decision:true,issue:'Truncated axis'}];
+  assert.match(p.scope.agreementText(same),/same top issue, Truncated axis; the figures above are about the verdict only/);
+  const different=[{model:SIGLIP,decision:true,issue:'Truncated axis'},{model:EFFNET,decision:true,issue:'Dual axis'},{model:CNN,decision:true,issue:null}];
+  assert.match(p.scope.agreementText(different),/do not name the same issue.*does not confirm any of the issues/);
+  // Not misleading: no issue sentence at all.
+  assert.doesNotMatch(p.scope.agreementText(answers(false,false,false)),/issue/);
 });

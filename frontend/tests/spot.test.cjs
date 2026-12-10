@@ -50,7 +50,7 @@ function quiz(pool) {
     const item = rounds[round];
     const right = vm.runInContext('rightText', scope)(item.chart);
     const choice = pick(item.options, right);
-    getElementById('quiz-options').children.find((b) => b.textContent === choice).click();
+    getElementById('quiz-options').children.find((b) => b.dataset.answer === choice).click();
   };
   return { get: getElementById, state, answer };
 }
@@ -144,7 +144,7 @@ test('Next appears only after answering; Previous shows the stored answer again'
   assert.equal(q.get('quiz-feedback').hidden, false);
   const buttons = q.get('quiz-options').children;
   assert.ok(buttons.every((b) => b.disabled));
-  const wrong = buttons.find((b) => b.textContent === wrongChoice);
+  const wrong = buttons.find((b) => b.dataset.answer === wrongChoice);
   assert.ok(wrong.classList.contains('wrong'));
   assert.ok(!wrong.classList.contains('just'), 'no shake when looking back');
   assert.equal(q.get('tally-you').textContent, '0');
@@ -189,4 +189,12 @@ test('a fair chart counts as "Drawn fairly" in the summary', () => {
   assert.equal(q.get('end-title').textContent, 'A draw with the model');
   assert.equal(q.get('end-missed').hidden, true);
   assert.match(q.get('end-spotted-list').children.map(text).join(' '), /Drawn fairly/);
+});
+
+test('the feedback explains the chart itself when it has a note', () => {
+  const pool = bigPool().map((c) => ({ ...c, note: `About ${c.id}` }));
+  const q = quiz(pool);
+  q.answer((options, right) => right);
+  const id = q.state().rounds[0].chart.id;
+  assert.equal(q.get('feedback-text').textContent, `About ${id}`);
 });

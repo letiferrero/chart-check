@@ -81,10 +81,15 @@
           <div class="dropzone-icon" aria-hidden="true">
             <svg viewBox="0 0 64 64"><path class="axis" d="M8 56h48"/><path class="bar" d="M14 56V38h9v18zM27 56V26h9v30z"/><path class="bar flag" d="M40 56V12h9v44z"/></svg>
           </div>
-          <p class="dropzone-title">Drop a chart here</p>
-          <p class="hint">or paste a screenshot with <kbd>Ctrl</kbd> + <kbd>V</kbd></p>
-          <button type="button" class="button primary" id="choose-button">Choose a file</button>
+          <p class="dropzone-title"><span class="no-touch">Drop a chart here</span><span class="touch-only">Check a chart</span></p>
+          <p class="hint no-touch">or paste a screenshot with <kbd>Ctrl</kbd> + <kbd>V</kbd></p>
+          <div class="dropzone-actions">
+            <button type="button" class="button primary" id="choose-button">Choose a file</button>
+            <!-- Loads one of the real example charts at random (shown once they load, see app.js). -->
+            <button type="button" class="button" id="example-button" hidden>Try an example</button>
+          </div>
           <p class="hint small">PNG or JPEG, up to <span id="max-size"></span></p>
+          <p class="hint small" id="examples-jump" hidden><a href="#examples">See all the examples</a></p>
         </div>
 
         <figure class="preview" id="preview" hidden>
@@ -123,7 +128,7 @@
           <li data-step="model"><span class="step-dot" aria-hidden="true"></span><span>Analysis</span></li>
         </ol>
 
-        <div data-panel="empty">
+        <div data-panel="empty" class="empty-panel">
           <h2>What it looks for</h2>
           <p>Twelve design choices that researchers found in misleading charts on the web.
             <a href="how-it-works.html#categories">See them explained</a>.</p>
@@ -217,7 +222,8 @@
       <div class="results-grid">
         <div class="results-col">
         <section class="card result-card" id="issues-box" hidden>
-          <h3 class="card-title" id="issues-title">What the model spotted</h3>
+          <h3 class="card-title" id="issues-title">Possible issues to check</h3>
+          <p class="card-lead">The model points to these issues; it does not show where they are. Look for them on the chart yourself.</p>
           <ul class="issues" id="issues"></ul>
         </section>
 
@@ -232,7 +238,8 @@
           <div class="compare-head">
             <div>
               <h3 class="card-title">Ask all three models</h3>
-              <p>Do they agree? On our test charts, the models were right much more often when they did.</p>
+              <p>Do they reach the same verdict, misleading or not? On our test charts, that verdict was right much
+                more often when all three gave it.</p>
             </div>
             <button type="button" class="button" id="compare-button">Compare models</button>
           </div>

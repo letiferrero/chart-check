@@ -160,7 +160,10 @@ def main():
                 "archive": record.get("wayback_image_url") or None}
 
     examples = [entry(image_id) for image_id in EXAMPLES]
-    quiz = [{**entry(image_id), "model": answers.get(image_id)} for image_id in QUIZ]
+    # A sentence about each quiz chart itself, written by hand after looking at it.
+    notes = json.loads((Path(__file__).parent / "quiz_notes.json").read_text(encoding="utf-8"))
+    quiz = [{**entry(image_id), "model": answers.get(image_id), "note": notes.get(image_id)}
+            for image_id in QUIZ]
     (out / "examples.json").write_text(json.dumps(examples, indent=1))
     (out / "quiz.json").write_text(json.dumps(quiz, indent=1))
     print(f"wrote {len(examples)} examples and {len(quiz)} quiz charts to {out}")

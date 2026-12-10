@@ -180,14 +180,14 @@ nav a[aria-current] { color: var(--action); background: var(--action-soft); }
 /* Every page has the same hero: same height (the home page, the tallest, sets it)
    and the first card of the page rises into it by --hero-overlap. */
 :root { --hero-overlap: 88px; }
-.hero .wrap { position: relative; padding-top: 52px; padding-bottom: 60px; min-height: 470px; }
+.hero .wrap { position: relative; padding-top: 40px; padding-bottom: 48px; min-height: 380px; }
 .hero .eyebrow { color: #aab9dc; }
 .hero h1 { max-width: 24ch; margin-top: 14px; }
 .hero-mark { position: relative; white-space: nowrap; color: #ffb3a2; }
 .hero-mark::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.02em; height: 0.14em; background: #ff7b5e; border-radius: 4px; transform-origin: left; animation: underline 1s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes underline { from { transform: scaleX(0); } }
 .hero-lead { max-width: 40rem; margin-top: 18px; font-size: 1.1875rem; color: #d3dcf0; }
-.hero-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
 .hero-stats li { display: flex; align-items: baseline; gap: 8px; padding: 10px 18px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; backdrop-filter: blur(4px); }
 .hero-stats strong { font-size: 1.25rem; }
 .hero-stats span { color: #c3cee6; font-size: 1rem; }
@@ -245,6 +245,13 @@ nav a[aria-current] { color: var(--action); background: var(--action-soft); }
 .dropzone-icon .bar.flag { fill: var(--flag); animation-delay: 0.3s; }
 @keyframes grow { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.75); } }
 .dropzone-title { font-size: 1.375rem; font-weight: 750; }
+.dropzone-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+/* Phones and tablets cannot drop files or press Ctrl + V. */
+.touch-only { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .no-touch { display: none; }
+  .touch-only { display: inline; }
+}
 .hint { color: var(--muted); }
 .hint.small { font-size: 0.9375rem; }
 .dragging .dropzone { border-color: var(--action); background-color: var(--action-soft); transform: scale(1.01); }
@@ -484,6 +491,21 @@ details.raw-scores summary:hover { color: var(--action); }
 .article section:first-child { margin-top: 0; }
 .article section.lifted { position: relative; margin-top: calc(-1 * var(--hero-overlap)); padding: 32px; }
 .section-lead { max-width: 62rem; margin-top: 10px; color: var(--muted); font-size: 1.0625rem; }
+/* How it works, in three levels: a tag over each level's first title. */
+.level-tag { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.875rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--action); }
+.level-tag span { padding: 2px 8px; font-size: 0.75rem; letter-spacing: 0.04em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; }
+.level-head { margin-top: 96px; padding-top: 28px; border-top: 2px solid var(--line); }
+.level-head + section { margin-top: 32px; }
+.quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.quick-col { padding: 18px 20px; background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid var(--ok, #2f9e6b); border-radius: var(--radius-small); }
+.quick-col.quick-no { border-left-color: var(--flag); }
+.quick-col h3 { font-size: 1.125rem; }
+.quick-col ul { margin-top: 8px; padding-left: 1.1em; list-style: disc; }
+.quick-col li { margin-top: 4px; font-size: 1.0625rem; }
+.steps-title { margin-top: 30px; font-size: 1.25rem; }
+#demo .playground { max-width: 760px; padding: 24px; }
+.demo-tag { display: inline-block; margin-bottom: 10px; padding: 3px 10px; font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--warn-bg); border-radius: 999px; }
+.hero-lead a { color: #fff; }
 /* One sentence per line: a line ends where a sentence ends (long ones still wrap). */
 .section-lead .line { display: block; }
 
@@ -506,6 +528,8 @@ details.raw-scores summary:hover { color: var(--action); }
 .callouts li::before { content: counter(callout); display: grid; place-items: center; width: 30px; height: 30px; font-weight: 800; color: #fff; background: var(--action); border-radius: 50%; }
 :root[data-theme="dark"] .callouts li::before { color: #0b1120; }
 .callouts p { color: var(--muted); font-size: 1rem; }
+.callouts li > p { grid-column: 2; }
+.reading .callouts { gap: 18px; margin-top: 12px; }
 .callouts-title { margin-top: 32px; color: var(--muted); }
 /* Number and title on one line, the explanation below. The cards share their
    title row and their (equal) text rows, so every card is the same size and the
@@ -589,6 +613,11 @@ input[type="range"] { width: 100%; margin-top: 18px; accent-color: var(--action)
 .quiz-options button { min-height: 56px; padding: 10px 16px; font: inherit; font-weight: 650; color: var(--ink); text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius-small); cursor: pointer; transition: transform 0.15s, border-color 0.2s, background-color 0.2s; }
 .quiz-options button:hover:not(:disabled) { border-color: var(--action); transform: translateY(-2px); }
 .quiz-options button:disabled { cursor: default; }
+.quiz-options .option-name { display: block; }
+.quiz-options .option-plain { display: block; margin-top: 2px; font-size: 0.9375rem; font-weight: 500; color: var(--muted); }
+.quiz-options button.right .option-plain, .quiz-options button.wrong .option-plain { color: inherit; opacity: 0.85; }
+/* While the next chart loads, the previous one is dimmed and locked. */
+#quiz-play[data-loading] .quiz-figure img, #quiz-play[data-loading] .quiz-options { opacity: 0.45; transition: opacity 0.2s; }
 .quiz-options button.right { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
 .quiz-options button.wrong { color: var(--flag); background: var(--flag-bg); border-color: var(--flag); }
 .quiz-options button.wrong.just { animation: shake 0.4s; }
@@ -626,13 +655,13 @@ input[type="range"] { width: 100%; margin-top: 18px; accent-color: var(--action)
 /* ---------- Small screens ---------- */
 @media (max-width: 900px) {
   :root { --hero-overlap: 56px; }
-  .hero .wrap { min-height: 440px; }
+  .hero .wrap { min-height: 0; padding-bottom: 72px; }
   .workspace, .results-grid { grid-template-columns: minmax(0, 1fr); }
   .workspace > .card { min-height: 0; }
   .chart-pane .dropzone { flex: none; }
   .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
   .pipeline::before { display: none; }
-  .reading, .model-cards { grid-template-columns: minmax(0, 1fr); }
+  .reading, .model-cards, .quick { grid-template-columns: minmax(0, 1fr); }
   .callouts.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -649,11 +678,30 @@ input[type="range"] { width: 100%; margin-top: 18px; accent-color: var(--action)
   .hero-stats span { font-size: 0.875rem; }
   .theme-toggle { margin-left: auto; }
   /* On phones the text wraps differently on each page: the hero follows its content. */
-  .hero .wrap { padding-top: 40px; padding-bottom: 80px; min-height: 0; }
+  .hero .wrap { padding-top: 22px; padding-bottom: 66px; min-height: 0; }
+  .hero h1 { font-size: 1.875rem; margin-top: 8px; }
+  .hero-lead { margin-top: 10px; font-size: 1.0625rem; }
+  /* The three figures are repeated in How it works: on a phone the upload comes first. */
+  .hero-stats { display: none; }
   .hero-mark { white-space: normal; }
   .panel, .quiz, .article section.lifted { padding: 20px 16px; }
-  .dropzone { min-height: 260px; }
-  .mini-list { grid-template-columns: minmax(0, 1fr); }
+  .dropzone { min-height: 0; padding: 22px 16px; }
+  .dropzone-icon svg { width: 52px; height: 52px; }
+  .dropzone-actions { flex-wrap: nowrap; width: 100%; }
+  .dropzone-actions .button { flex: 1 1 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; font-size: 0.9375rem; }
+  /* The twelve issues as a compact list of names: the drawings are in How it works. */
+  .mini-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; margin-top: 10px; }
+  .mini-list .drawing { display: none; }
+  .mini-list a { padding: 5px 4px; font-size: 0.9375rem; }
+  .empty-panel h2 { font-size: 1.25rem; }
+  /* Three models side by side in 300px: smaller names, no clipping. */
+  .segment { padding: 6px 4px; min-height: 54px; }
+  .segment-name { font-size: 0.9375rem; overflow-wrap: anywhere; }
+  .segment-kind { font-size: 0.8125rem; }
+  /* The twelve issue cards: as tall as their text, with a smaller drawing. */
+  .flip-inner { min-height: 0; }
+  .flip-face { padding: 16px; }
+  .flip-face .drawing { max-width: 130px; margin: 0 auto 8px; padding: 6px; }
   .verdict { flex-direction: column; align-items: flex-start; }
   .gauge { width: 130px; }
   .issue-head { grid-template-columns: 56px minmax(0, 1fr); }
