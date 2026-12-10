@@ -65,26 +65,23 @@
       </div>
       <div class="steps-block">
         <div class="steps-head">
-          <div>
-            <p class="steps-kicker">The path of your chart</p>
-            <h3 class="steps-title">Four steps, one after the other</h3>
-          </div>
-          <p class="steps-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-            <span><strong>Each step runs only if the one before it passed.</strong> An image that is too small or
-            blurry is stopped in your browser; one that does not look like a chart is stopped before the analysis,
-            unless you choose to analyze it anyway.</span></p>
+          <p class="steps-kicker">The path of your chart</p>
+          <h3 class="steps-title">Four steps, one after the other</h3>
+          <p class="steps-sub">Each step runs only if the one before it passed.<span class="gate-hint"> The locks on the path show where a chart can be stopped.</span></p>
         </div>
       <ol class="pipeline">
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5" class="accent"/></svg></div>
           <h3>Sharp image</h3>
-          <p>Your browser checks that the image is large and sharp enough. Nothing leaves your device yet.</p>
+          <p>Your browser checks that the image is large and sharp enough; if not, it stops here. Nothing leaves your device yet.</p>
+          <span class="gate"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>if sharp</span>
         </li>
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-9"/><path class="accent" d="M15 4l2 2 3-3"/></svg></div>
           <h3>Is it a chart?</h3>
-          <p>A small network checks that the image is a chart and not a photo, a document or text.
-            If it gets it wrong, you can analyze the image anyway.</p>
+          <p>A small network checks that the image is a chart, not a photo, a document or text. If not, it
+            stops here, unless you choose to analyze it anyway.</p>
+          <span class="gate"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>if a chart</span>
         </li>
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle class="accent" cx="12" cy="12" r="2"/></svg></div>
