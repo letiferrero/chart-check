@@ -63,8 +63,17 @@
           </ul>
         </div>
       </div>
-      <h3 class="steps-title">Four steps, one after the other</h3>
-      <p class="section-lead"><span class="line">Each step runs only if the one before it passed.</span><span class="line">An image that is too small or blurry is stopped in your browser; one that does not look like a chart is stopped before the analysis, unless you choose to analyze it anyway.</span></p>
+      <div class="steps-block">
+        <div class="steps-head">
+          <div>
+            <p class="steps-kicker">The path of your chart</p>
+            <h3 class="steps-title">Four steps, one after the other</h3>
+          </div>
+          <p class="steps-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <span><strong>Each step runs only if the one before it passed.</strong> An image that is too small or
+            blurry is stopped in your browser; one that does not look like a chart is stopped before the analysis,
+            unless you choose to analyze it anyway.</span></p>
+        </div>
       <ol class="pipeline">
         <li class="stage">
           <div class="stage-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5" class="accent"/></svg></div>
@@ -90,6 +99,7 @@
             three models and compare their answers. The final judgement is yours.</p>
         </li>
       </ol>
+      </div>
     </section>
 
     <section id="reading" class="reveal">
@@ -100,8 +110,8 @@
         <div class="card">
           <div id="sample-result"></div>
         </div>
-        <div>
-          <p class="eyebrow callouts-title">What each part of the example means</p>
+        <div class="card legend">
+          <p class="legend-title"><span aria-hidden="true">←</span> What each part of the example means</p>
           <ol class="callouts">
         <li><strong>The overall verdict</strong><p>The model’s answer in plain words. The fuller the gauge,
           the surer the model is that the chart misleads; past the mark at the top, it calls it misleading.</p></li>
@@ -166,19 +176,32 @@
       <h2>Data, evaluation and limits</h2>
     </div>
 
-    <section id="dataset" class="reveal">
-      <h2>Where the knowledge comes from</h2>
-      <p class="section-lead"><span class="line">The categories and the real charts come from
-        <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a>, a dataset of 2,604 real-world
-        visualizations published by UKP Lab (TU Darmstadt) for research on misleading charts, with
-        annotations under CC BY-SA 4.0.</span><span class="line">Two of the models also learned from
-        Misviz-synth, its companion set of synthetic charts.</span></p>
-    </section>
-
-    <section id="evaluation" class="reveal">
-      <h2>How we tested it</h2>
-      <p class="section-lead"><span class="line">The estimates were adjusted on charts the models did not train on, so that they match reality: out of 100 charts estimated at 80%, about 80 are misleading.</span><span class="line">Then all three models were tested on the same 500 real charts they never saw.</span><span class="line">The reliability shown with each verdict, the figures on the model cards and the agreement figures all come from that test.</span></p>
-    </section>
+    <div class="details-grid reveal">
+      <section id="dataset" class="card detail-card">
+        <h3>Where the knowledge comes from</h3>
+        <ul class="detail-stats">
+          <li><strong>2,604</strong><span>real-world charts</span></li>
+          <li><strong>12</strong><span>design issues</span></li>
+          <li><strong>+ synth</strong><span>synthetic charts for two models</span></li>
+        </ul>
+        <p>The categories and the real charts come from
+          <a href="https://github.com/UKPLab/acl2026-misviz">Misviz</a>, a dataset of real-world visualizations
+          published by UKP Lab (TU Darmstadt) for research on misleading charts, with annotations under
+          CC BY-SA 4.0. Two of the models also learned from Misviz-synth, its companion set of synthetic charts.</p>
+      </section>
+      <section id="evaluation" class="card detail-card">
+        <h3>How we tested it</h3>
+        <ul class="detail-stats">
+          <li><strong>500</strong><span>test charts no model saw</span></li>
+          <li><strong>80 in 100</strong><span>charts at 80% that are misleading</span></li>
+          <li><strong>3</strong><span>models, same test</span></li>
+        </ul>
+        <p>The estimates were adjusted on charts the models did not train on, so that they match reality: out
+          of 100 charts estimated at 80%, about 80 are misleading. Then all three models were tested on the same
+          500 real charts they never saw. The reliability shown with each verdict, the figures on the model cards
+          and the agreement figures all come from that test.</p>
+      </section>
+    </div>
 
     <section id="limits" class="reveal">
       <h2>Limits and questions</h2>
