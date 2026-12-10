@@ -202,8 +202,7 @@ function showAnswer(item, justAnswered) {
     const category = findCategory(model.category);
     modelLine.push(misleading
       ? `${verdictFor(model.score).title.toLowerCase()}, most likely issue: ${category?.name ?? model.category}.`
-      : `${verdictFor(model.score).title.toLowerCase()}.`,
-    modelRight(chart) ? " Right." : " Wrong.");
+      : `${verdictFor(model.score).title.toLowerCase()}.`);
   } else {
     modelLine.push("no recorded answer for this chart.");
   }
